@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gerin assistant screen and WebView controller -->
+<string name="gerin_web_load_failed">Не удалось загрузить сайт</string>
+    <string name="gerin_http_error">HTTP %1$d</string>
+    <string name="gerin_download_failed">Не удалось начать скачивание</string>
+    <string name="gerin_link_open_failed">Не удалось открыть ссылку</string>
+
+    <!-- Identity status on onboarding + QR identity migration -->
+<!-- Built-in file viewer -->
+    <string name="file_default_name">Файл</string>
+    <string name="file_missing">Файл больше недоступен на устройстве.</string>
+    <string name="file_unsupported_reason">Встроенный просмотрщик не умеет открывать этот тип файла - ты можешь скачать его или открыть в другом приложении.</string>
+    <string name="file_office_fallback">Этот документ не удалось прочитать в приложении. Можно скачать его или открыть в другом приложении.</string>
+    <string name="file_download">Скачать</string>
+    <string name="file_open_external">Открыть в другом приложении</string>
+    <string name="file_preview_truncated">Предпросмотр сокращён (первые %1$d КБ)</string>
+    <string name="file_pdf_open_failed">Не удалось открыть PDF</string>
+    <string name="file_pdf_page_content_desc">Страница %1$d</string>
+    <string name="file_pdf_previous_page">Предыдущая страница</string>
+    <string name="file_pdf_next_page">Следующая страница</string>
+    <string name="file_not_available">Файл больше недоступен</string>
+    <string name="file_saved_to">Сохранено в %1$s</string>
+    <string name="file_save_failed">Не удалось сохранить</string>
+
+    <!-- Update available dialog -->
+    <string name="update_title">Доступна новая версия %1$s</string>
+    <string name="update_message">У тебя старая версия - обновись, новые версии также содержат исправления безопасности.</string>
+    <string name="update_downloading">Скачивание версии %1$s…</string>
+    <string name="update_install_blocked">Разреши установку из этого источника и повтори попытку.</string>
+    <string name="update_now">Обновить</string>
+    <string name="update_open_github">Открыть GitHub</string>
+    <string name="update_later">Позже</string>
+
+    <!-- Crash report dialog -->
+    <string name="crash_title">Приложение в прошлый раз аварийно завершилось</string>
+    <string name="crash_message">Это отчёт о сбое. Скопируй его и отправь разработчику - в нём точная причина.</string>
+    <string name="crash_copy">Копировать</string>
+
+    <!-- Notification channels and foreground service -->
+<string name="service_preview_file">📎 Файл</string>
+</resources>

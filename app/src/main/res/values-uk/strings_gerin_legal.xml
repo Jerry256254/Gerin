@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gerin assistant screen and WebView controller -->
+<string name="gerin_web_load_failed">Не вдалося завантажити сайт</string>
+    <string name="gerin_http_error">HTTP %1$d</string>
+    <string name="gerin_download_failed">Не вдалося почати завантаження</string>
+    <string name="gerin_link_open_failed">Не вдалося відкрити посилання</string>
+
+    <!-- Identity status on onboarding + QR identity migration -->
+<!-- Built-in file viewer -->
+    <string name="file_default_name">Файл</string>
+    <string name="file_missing">Файл більше недоступний на пристрої.</string>
+    <string name="file_unsupported_reason">Вбудований переглядач не вміє відкривати цей тип файлу - ти можеш завантажити його або відкрити в іншому застосунку.</string>
+    <string name="file_office_fallback">Цей документ не вдалося прочитати в застосунку. Його можна завантажити або відкрити в іншому застосунку.</string>
+    <string name="file_download">Завантажити</string>
+    <string name="file_open_external">Відкрити в іншому застосунку</string>
+    <string name="file_preview_truncated">Попередній перегляд скорочено (перші %1$d КБ)</string>
+    <string name="file_pdf_open_failed">Не вдалося відкрити PDF</string>
+    <string name="file_pdf_page_content_desc">Сторінка %1$d</string>
+    <string name="file_pdf_previous_page">Попередня сторінка</string>
+    <string name="file_pdf_next_page">Наступна сторінка</string>
+    <string name="file_not_available">Файл більше недоступний</string>
+    <string name="file_saved_to">Збережено до %1$s</string>
+    <string name="file_save_failed">Не вдалося зберегти</string>
+
+    <!-- Update available dialog -->
+    <string name="update_title">Доступна нова версія %1$s</string>
+    <string name="update_message">У тебе стара версія - онови, нові версії також містять виправлення безпеки.</string>
+    <string name="update_downloading">Завантаження версії %1$s…</string>
+    <string name="update_install_blocked">Дозволь встановлення з цього джерела та спробуй ще раз.</string>
+    <string name="update_now">Оновити</string>
+    <string name="update_open_github">Відкрити GitHub</string>
+    <string name="update_later">Пізніше</string>
+
+    <!-- Crash report dialog -->
+    <string name="crash_title">Застосунок минулого разу аварійно завершився</string>
+    <string name="crash_message">Це звіт про збій. Скопіюй його та надішли розробнику - у ньому точна причина.</string>
+    <string name="crash_copy">Копіювати</string>
+
+    <!-- Notification channels and foreground service -->
+<string name="service_preview_file">📎 Файл</string>
+</resources>

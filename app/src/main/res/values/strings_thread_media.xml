@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1:1 chat thread: ChatScreen, ChatViewModel, CollapsibleText -->
+<string name="chat_attach">Přiložit</string>
+    <string name="chat_show_full_message">Zobrazit celou zprávu</string>
+    <string name="chat_hide_message">Skrýt zprávu</string>
+
+    <!-- Group chat thread: GroupChatScreen, GroupChatViewModel -->
+<plurals name="group_member_count">
+        <item quantity="one">%1$d člen</item>
+        <item quantity="few">%1$d členové</item>
+        <item quantity="many">%1$d členu</item>
+        <item quantity="other">%1$d členů</item>
+    </plurals>
+
+    <!-- Media bubbles, fullscreen viewer and download notices -->
+    <string name="media_play_video">Přehrát video</string>
+    <string name="media_download_voice">Stáhnout hlasovku</string>
+    <string name="media_download_file">Stáhnout soubor</string>
+    <string name="media_viewer_title">Náhled</string>
+    <string name="media_fullscreen_image">Obrázek na celou obrazovku</string>
+    <!-- Photo editor -->
+<!-- Attachment tray and staging -->
+    <string name="attachment_remove">Odebrat přílohu</string>
+    </resources>

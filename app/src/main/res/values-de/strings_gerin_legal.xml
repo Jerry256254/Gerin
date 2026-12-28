@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gerin assistant screen and WebView controller -->
+<string name="gerin_web_load_failed">Die Website konnte nicht geladen werden</string>
+    <string name="gerin_http_error">HTTP %1$d</string>
+    <string name="gerin_download_failed">Der Download konnte nicht gestartet werden</string>
+    <string name="gerin_link_open_failed">Der Link konnte nicht geöffnet werden</string>
+
+    <!-- Identity status on onboarding + QR identity migration -->
+<!-- Built-in file viewer -->
+    <string name="file_default_name">Datei</string>
+    <string name="file_missing">Die Datei ist auf dem Gerät nicht mehr verfügbar.</string>
+    <string name="file_unsupported_reason">Der integrierte Viewer kann diesen Dateityp nicht öffnen - du kannst die Datei herunterladen oder in einer anderen App öffnen.</string>
+    <string name="file_office_fallback">Dieses Dokument konnte in der App nicht gelesen werden. Du kannst es herunterladen oder in einer anderen App öffnen.</string>
+    <string name="file_download">Herunterladen</string>
+    <string name="file_open_external">In anderer App öffnen</string>
+    <string name="file_preview_truncated">Vorschau gekürzt (erste %1$d kB)</string>
+    <string name="file_pdf_open_failed">Die PDF-Datei konnte nicht geöffnet werden</string>
+    <string name="file_pdf_page_content_desc">Seite %1$d</string>
+    <string name="file_pdf_previous_page">Vorherige Seite</string>
+    <string name="file_pdf_next_page">Nächste Seite</string>
+    <string name="file_not_available">Die Datei ist nicht mehr verfügbar</string>
+    <string name="file_saved_to">Gespeichert unter %1$s</string>
+    <string name="file_save_failed">Speichern fehlgeschlagen</string>
+
+    <!-- Update available dialog -->
+    <string name="update_title">Neue Version %1$s verfügbar</string>
+    <string name="update_message">Du hast eine alte Version - aktualisiere, denn neue Versionen bringen auch Sicherheitskorrekturen.</string>
+    <string name="update_downloading">Version %1$s wird heruntergeladen…</string>
+    <string name="update_install_blocked">Erlaube die Installation aus dieser Quelle und versuche es erneut.</string>
+    <string name="update_now">Aktualisieren</string>
+    <string name="update_open_github">GitHub öffnen</string>
+    <string name="update_later">Später</string>
+
+    <!-- Crash report dialog -->
+    <string name="crash_title">Die App ist zuletzt abgestürzt</string>
+    <string name="crash_message">Dies ist der Absturzbericht. Kopiere ihn bitte und sende ihn an den Entwickler - er enthält die genaue Ursache.</string>
+    <string name="crash_copy">Kopieren</string>
+
+    <!-- Notification channels and foreground service -->
+<string name="service_preview_file">📎 Datei</string>
+</resources>
