@@ -1,0 +1,135 @@
+package cz.kuclab.hertzchat.ui.navigation
+
+import android.net.Uri
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.IntOffset
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import cz.kuclab.hertzchat.ui.assistant.agent.GerinAgentScreen
+import cz.kuclab.hertzchat.ui.assistant.agent.GerinFeature
+import cz.kuclab.hertzchat.ui.assistant.agent.GerinFeatureContent
+import cz.kuclab.hertzchat.ui.assistant.agent.GerinFeaturesViewModel
+import cz.kuclab.hertzchat.ui.home.GerinAccountScreen
+import cz.kuclab.hertzchat.ui.home.GerinHomeScreen
+import cz.kuclab.hertzchat.ui.settings.SettingsScreen
+import cz.kuclab.hertzchat.ui.theme.HertzMotion
+
+@Composable
+fun HertzNavHost(
+    viewModel: RootViewModel = hiltViewModel(),
+    notificationTarget: NotificationTarget? = null,
+    onNotificationTargetHandled: () -> Unit = {},
+    gerinOAuthCallback: Uri? = null,
+    onGerinOAuthCallbackHandled: () -> Unit = {},
+    openGerinAgent: Boolean = false,
+    onOpenGerinAgentHandled: () -> Unit = {},
+    onHomeReady: () -> Unit = {},
+) {
+    val startDestination by viewModel.startDestination.collectAsState()
+    val destination = startDestination ?: return
+
+    val navController = rememberNavController()
+    val enterOffsetSpec = HertzMotion.screenEnterSpec<IntOffset>()
+    val enterFadeSpec = HertzMotion.screenEnterSpec<Float>()
+    val exitOffsetSpec = HertzMotion.screenExitSpec<IntOffset>()
+    val exitFadeSpec = HertzMotion.screenExitSpec<Float>()
+    NavHost(
+        navController = navController,
+        startDestination = destination,
+        enterTransition = {
+            slideInHorizontally(animationSpec = enterOffsetSpec) { it / 4 } +
+                fadeIn(animationSpec = enterFadeSpec)
+        },
+        exitTransition = {
+            slideOutHorizontally(animationSpec = exitOffsetSpec) { -it / 4 } +
+                fadeOut(animationSpec = exitFadeSpec)
+        },
+        popEnterTransition = {
+            slideInHorizontally(animationSpec = exitOffsetSpec) { -it / 4 } +
+                fadeIn(animationSpec = exitFadeSpec)
+        },
+        popExitTransition = {
+            slideOutHorizontally(animationSpec = exitOffsetSpec) { it / 4 } +
+                fadeOut(animationSpec = exitFadeSpec)
+        },
+    ) {
+        composable(Routes.HOME) {
+            GerinHomeScreen(
+                onOpenAccount = { navController.navigate(Routes.ACCOUNT) },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenChat = { navController.navigate(Routes.GERIN_AGENT) },
+                onReady = onHomeReady,
+            )
+        }
+        composable(Routes.ACCOUNT) {
+            GerinAccountScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenFeature = { feature -> navController.navigate(Routes.settingsFeature(feature.name)) },
+            )
+        }
+        composable(
+            route = Routes.SETTINGS_FEATURE,
+            arguments = listOf(navArgument("feature") { type = NavType.StringType }),
+        ) { entry ->
+            val feature = runCatching {
+                GerinFeature.valueOf(entry.arguments?.getString("feature").orEmpty())
+            }.getOrNull()
+            val featureViewModel: GerinFeaturesViewModel = hiltViewModel()
+            if (feature == null) {
+                androidx.compose.runtime.LaunchedEffect(Unit) { navController.popBackStack() }
+            } else {
+                androidx.compose.runtime.LaunchedEffect(feature) { featureViewModel.open(feature) }
+                GerinFeatureContent(
+                    feature = feature,
+                    viewModel = featureViewModel,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+        }
+        composable(Routes.GERIN_AGENT) {
+            GerinAgentScreen(
+                onBack = { navController.popBackStack() },
+                oauthCallback = gerinOAuthCallback,
+                onOAuthCallbackHandled = onGerinOAuthCallbackHandled,
+            )
+        }
+    }
+
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    LaunchedEffect(currentRoute, gerinOAuthCallback) {
+        val callback = gerinOAuthCallback ?: return@LaunchedEffect
+        if (currentRoute == null) return@LaunchedEffect
+        if (currentRoute != Routes.GERIN_AGENT) {
+            navController.navigate(Routes.GERIN_AGENT) { launchSingleTop = true }
+        }
+    }
+
+    LaunchedEffect(currentRoute, openGerinAgent) {
+        if (!openGerinAgent || currentRoute == null) return@LaunchedEffect
+        if (currentRoute != Routes.GERIN_AGENT) {
+            navController.navigate(Routes.GERIN_AGENT) { launchSingleTop = true }
+        }
+        onOpenGerinAgentHandled()
+    }
+
+    LaunchedEffect(notificationTarget) {
+        if (notificationTarget != null) onNotificationTargetHandled()
+    }
+}
