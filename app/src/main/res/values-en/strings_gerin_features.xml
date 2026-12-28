@@ -201,7 +201,7 @@
     <string name="gerin_account_timezone_value_label">Time zone</string>
     <string name="gerin_account_usage_subtitle">Subscription, allowance and usage of your Gerin account.</string>
     <string name="gerin_account_usage_title">Usage</string>
-    <string name="gerin_account_usage_totals">Messages: %1$d · Input tokens: %2$d · Output tokens: %3$d</string>
+    <string name="gerin_account_usage_totals">Messages: %1$d</string>
     <string name="gerin_profile_drawer_workspace">Workspace</string>
     <string name="gerin_profile_drawer_connectors">Connectors</string>
     <string name="gerin_profile_drawer_account">Account</string>

@@ -201,7 +201,7 @@
     <string name="gerin_account_timezone_value_label">Часовой пояс</string>
     <string name="gerin_account_usage_subtitle">Подписка, лимит и использование твоего аккаунта Gerin.</string>
     <string name="gerin_account_usage_title">Usage</string>
-    <string name="gerin_account_usage_totals">Сообщений: %1$d · Входящих токенов: %2$d · Исходящих токенов: %3$d</string>
+    <string name="gerin_account_usage_totals">Сообщений: %1$d</string>
     <string name="gerin_profile_drawer_workspace">Рабочее пространство</string>
     <string name="gerin_profile_drawer_connectors">Коннекторы</string>
     <string name="gerin_profile_drawer_account">Аккаунт</string>

@@ -201,7 +201,7 @@
     <string name="gerin_account_timezone_value_label">Fuseau horaire</string>
     <string name="gerin_account_usage_subtitle">Abonnement, quota et utilisation de ton compte Gerin.</string>
     <string name="gerin_account_usage_title">Usage</string>
-    <string name="gerin_account_usage_totals">Messages : %1$d · Tokens d\'entrée : %2$d · Tokens de sortie : %3$d</string>
+    <string name="gerin_account_usage_totals">Messages : %1$d</string>
     <string name="gerin_profile_drawer_workspace">Espace de travail</string>
     <string name="gerin_profile_drawer_connectors">Connecteurs</string>
     <string name="gerin_profile_drawer_account">Compte</string>

@@ -21,9 +21,9 @@ class GerinAccountJsonTest {
     // ---------- usage ----------
 
     @Test
-    fun `usage parses the documented shape`() {
+    fun `usage parses with or without removed token fields`() {
         val usage = GerinAccountJson.parseUsage(
-            """{"subscription":{"active":true,"state":"trial","expiresAt":"2026-12-31T23:59:59Z","lifetime":false},"allowance":{"remainingPercent":42.5,"resetAt":"2026-12-23T00:00:00Z","active":true,"lifetime":false,"connected":true},"usage":{"messages":10,"inputTokens":100,"outputTokens":50,"days":[{"date":"2026-12-22","messages":4,"inputTokens":40,"outputTokens":20}]}}""",
+            """{"subscription":{"active":true,"state":"trial","expiresAt":"2026-12-31T23:59:59Z","lifetime":false},"allowance":{"remainingPercent":42.5,"resetAt":"2026-12-23T00:00:00Z","active":true,"lifetime":false,"connected":true},"usage":{"messages":10,"days":[{"date":"2026-12-22","messages":4}]}}""",
         )
         assertTrue(usage.subscription.active)
         assertEquals("trial", usage.subscription.state)
@@ -33,7 +33,14 @@ class GerinAccountJsonTest {
         assertEquals(10L, usage.usage.messages)
         assertEquals(1, usage.usage.days.size)
         assertEquals("2026-12-22", usage.usage.days[0].date)
-        assertEquals(20L, usage.usage.days[0].outputTokens)
+        assertEquals(4L, usage.usage.days[0].messages)
+
+        // Also succeeds if the server omits the entire usage counters block
+        val minimal = GerinAccountJson.parseUsage(
+            """{"subscription":{"active":true,"lifetime":true},"allowance":{"remainingPercent":88.0,"active":true,"lifetime":true,"connected":true}}""",
+        )
+        assertEquals(0L, minimal.usage.messages)
+        assertTrue(minimal.usage.days.isEmpty())
     }
 
     @Test

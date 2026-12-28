@@ -128,16 +128,12 @@ data class AccountAllowance(
 
 data class AccountUsageCounters(
     val messages: Long,
-    val inputTokens: Long,
-    val outputTokens: Long,
     val days: List<AccountUsageDay>,
 )
 
 data class AccountUsageDay(
     val date: String,
     val messages: Long,
-    val inputTokens: Long,
-    val outputTokens: Long,
 )
 
 /** GET /account/connectors. Secrets are never part of this model. */

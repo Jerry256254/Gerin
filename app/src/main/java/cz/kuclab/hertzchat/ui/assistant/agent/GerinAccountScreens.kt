@@ -267,8 +267,6 @@ internal fun AccountUsageFeature(
                         text = stringResource(
                             R.string.gerin_account_usage_totals,
                             usage.usage.messages,
-                            usage.usage.inputTokens,
-                            usage.usage.outputTokens,
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(HertzDimensions.CardPadding),

@@ -40,10 +40,8 @@ object GerinAccountJson {
             ?: throw AgentContractException("subscription is missing")
         val allowance = root.obj("allowance")
             ?: throw AgentContractException("allowance is missing")
-        val usage = root.obj("usage")
-            ?: throw AgentContractException("usage is missing")
-        val days = usage.array("days")
-            ?: throw AgentContractException("usage.days is missing")
+        val usage = root.optionalObject("usage")
+        val days = usage?.array("days").orEmpty()
         if (days.size > MAX_USAGE_DAYS) throw AgentContractException("Too many usage days")
         return AccountUsage(
             subscription = AccountSubscription(
@@ -62,16 +60,12 @@ object GerinAccountJson {
                 connected = allowance.requiredBool("connected"),
             ),
             usage = AccountUsageCounters(
-                messages = usage.requiredNonNegativeLong("messages"),
-                inputTokens = usage.requiredNonNegativeLong("inputTokens"),
-                outputTokens = usage.requiredNonNegativeLong("outputTokens"),
+                messages = usage?.optionalNonNegativeLong("messages") ?: 0L,
                 days = days.map { element ->
                     val day = element.asObject("usage day")
                     AccountUsageDay(
                         date = day.requiredString("date", 64),
-                        messages = day.requiredNonNegativeLong("messages"),
-                        inputTokens = day.requiredNonNegativeLong("inputTokens"),
-                        outputTokens = day.requiredNonNegativeLong("outputTokens"),
+                        messages = day.optionalNonNegativeLong("messages") ?: 0L,
                     )
                 },
             ),

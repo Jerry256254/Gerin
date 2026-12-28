@@ -201,7 +201,7 @@
     <string name="gerin_account_timezone_value_label">Časová zóna</string>
     <string name="gerin_account_usage_subtitle">Předplatné, limit a spotřeba tvého Gerin účtu.</string>
     <string name="gerin_account_usage_title">Usage</string>
-    <string name="gerin_account_usage_totals">Zprávy: %1$d · Vstupní tokeny: %2$d · Výstupní tokeny: %3$d</string>
+    <string name="gerin_account_usage_totals">Zprávy: %1$d</string>
     <string name="gerin_profile_drawer_workspace">Workspace</string>
     <string name="gerin_profile_drawer_connectors">Konektory</string>
     <string name="gerin_profile_drawer_account">Účet</string>
