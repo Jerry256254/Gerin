@@ -56,4 +56,5 @@
     <string name="gerin_rooms_badge_soon">Скоро</string>
     <string name="gerin_rooms_subtitle">Проекты с собственной папкой в Gerin Cloud и чатами, которые Gerin называет автоматически.</string>
     <string name="gerin_rooms_waiting_note">Функция станет доступна в следующей версии после подключения серверных эндпоинтов.</string>
+    <string name="gerin_connection_error_banner">Ошибка подключения. Попробуй чуть позже.</string>
 </resources>

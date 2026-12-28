@@ -179,6 +179,23 @@ fun GerinHomeScreen(
                         ),
                     verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
                 ) {
+                    val showConnectionError = signedIn &&
+                        state.status == GerinAgentStatus.OFFLINE &&
+                        (!state.networkOnline || !state.errorCode.isNullOrBlank())
+                    AnimatedVisibility(
+                        visible = showConnectionError,
+                        enter = expandVertically(HertzMotion.containerSpec()),
+                        exit = shrinkVertically(HertzMotion.overlayExitSpec()),
+                    ) {
+                        HomeConnectionErrorBanner(
+                            busy = state.busy,
+                            onRetry = {
+                                agentViewModel.retrySync()
+                                featureViewModel.loadHomeWidgets(silentErrorIfCached = true)
+                            },
+                        )
+                    }
+
                     HomeCalendarWidget(
                         signedIn = signedIn,
                         viewModel = featureViewModel,
@@ -256,6 +273,47 @@ fun GerinHomeScreen(
                     )
                 },
                 modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeConnectionErrorBanner(
+    busy: Boolean,
+    onRetry: () -> Unit,
+) {
+    GlassSurface(
+        shape = HertzShapes.CardInner,
+        fill = HertzGlass.fill(),
+        accentEdge = true,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.GridMedium),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+        ) {
+            Icon(
+                imageVector = HertzIcons.ErrorOutline,
+                contentDescription = null,
+                tint = HertzGlass.accentText(),
+                modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+            )
+            Text(
+                text = stringResource(R.string.gerin_connection_error_banner),
+                style = MaterialTheme.typography.bodySmall,
+                color = HertzGlass.contentOnGlass(),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            GlassTextButton(
+                text = stringResource(R.string.common_retry),
+                onClick = onRetry,
+                enabled = !busy,
             )
         }
     }

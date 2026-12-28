@@ -56,13 +56,13 @@ import kotlinx.coroutines.delay
  * uniform hairline edges, and zero gradients or 3D shadows.
  */
 object HertzGlass {
-    /** Smoked frosted glass pane over OLED black: lets ambient ASCII waves breathe softly without hurting readability. */
+    /** Smoked frosted glass pane over OLED black: lets ambient ASCII waves breathe softly while keeping text crisp. */
     @Composable
-    fun fill(): Color = Color(0xFF17171B).copy(alpha = 0.74f)
+    fun fill(): Color = Color(0xFF141418).copy(alpha = 0.62f)
 
     /** Slightly denser frosted glass for raised surfaces, inputs, and pills. */
     @Composable
-    fun fillRaised(): Color = Color(0xFF242429).copy(alpha = 0.80f)
+    fun fillRaised(): Color = Color(0xFF202026).copy(alpha = 0.72f)
 
     /** Subtle frosted crimson tint for active inline highlights. */
     @Composable
@@ -403,27 +403,27 @@ private fun AsciiAmbientWaveBackground(modifier: Modifier = Modifier) {
         val maxColorIdx = palette.lastIndex
         val invCols = 1f / (cols - 1)
         val invRows = 1f / (rows - 1)
-        val t1 = t * 0.82f
-        val t2 = t * 0.52f
-        val t3 = t * 0.34f
+        val t1 = t * 0.85f
+        val t2 = t * 0.58f
+        val t3 = t * 0.40f
 
         for (y in 0 until rows) {
             val ny = y * invRows
-            val ny1 = -ny * 3.8f + t1
-            val ny2 = ny * 5.2f - t2 + 1.7f
-            val ny3 = -ny * 3.1f + t3 + 3.1f
+            val ny1 = -ny * 4.8f + t1
+            val ny2 = ny * 6.6f - t2 + 1.5f
+            val ny3 = -ny * 5.2f + t3 + 3.0f
             val baselineY = (y + 0.72f) * cellH
             for (x in 0 until cols) {
                 val nx = x * invCols
-                val r1 = sin(nx * 5.0f + ny1) * 0.5f + 0.5f
-                val r2 = sin(nx * 2.7f + ny2) * 0.5f + 0.5f
-                val r3 = sin(nx * 3.1f + ny3) * 0.5f + 0.5f
-                val raw = r1 * 0.48f + r2 * 0.34f + r3 * 0.18f
-                if (raw <= 0.52f) continue
-                val crest = (raw - 0.52f) * 2.0833333f
-                val intensity = crest * crest
-                if (intensity <= 0.05f) continue
-                val glyphIdx = (intensity * maxGlyphIdx + 0.5f).toInt().coerceIn(1, maxGlyphIdx)
+                val r1 = sin(nx * 6.4f + ny1) * 0.5f + 0.5f
+                val r2 = sin(nx * 3.8f + ny2) * 0.5f + 0.5f
+                val r3 = sin(nx * 2.5f + ny3) * 0.5f + 0.5f
+                val raw = r1 * 0.45f + r2 * 0.35f + r3 * 0.20f
+                if (raw <= 0.30f) continue
+                val crest = (raw - 0.30f) * 1.4285715f
+                // Mild gamma curve (~1.18) keeps ribbons rich while preserving soft ember edges.
+                val intensity = crest * (0.82f + 0.18f * crest)
+                val glyphIdx = (intensity * maxGlyphIdx + 0.45f).toInt().coerceIn(1, maxGlyphIdx)
                 val colorIdx = (intensity * maxColorIdx).toInt().coerceIn(0, maxColorIdx)
                 paint.color = palette[colorIdx]
                 native.drawText(
@@ -437,20 +437,20 @@ private fun AsciiAmbientWaveBackground(modifier: Modifier = Modifier) {
     }
 }
 
-private const val AMBIENT_WAVE_COLS = 28
-private const val AMBIENT_WAVE_ROWS = 54
+private const val AMBIENT_WAVE_COLS = 32
+private const val AMBIENT_WAVE_ROWS = 60
 private const val AMBIENT_WAVE_FRAME_MS = 95L
 
 private val AMBIENT_WAVE_GLYPHS = arrayOf(" ", ".", ":", "-", "~", "=", "+", "*")
 
 private val AMBIENT_WAVE_PALETTE = intArrayOf(
-    0xFF340000.toInt(),
-    0xFF4F0000.toInt(),
-    0xFF6E0000.toInt(),
-    0xFF900000.toInt(),
-    0xFFB30000.toInt(),
-    0xFFD40606.toInt(),
-    0xFFEE1818.toInt(),
+    0xFF360000.toInt(),
+    0xFF520000.toInt(),
+    0xFF740000.toInt(),
+    0xFF980000.toInt(),
+    0xFFBE0000.toInt(),
+    0xFFDE0808.toInt(),
+    0xFFF61A1A.toInt(),
 )
 
 /** Glass-tinted container for modal content using the same neutral bounded material as menus. */

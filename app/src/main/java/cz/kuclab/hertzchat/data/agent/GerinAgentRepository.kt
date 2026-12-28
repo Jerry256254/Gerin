@@ -287,37 +287,47 @@ class GerinAgentRepository @Inject constructor(
     fun restore() {
         if (!restored.compareAndSet(false, true)) return
         scope.launch {
+            var localRestoredOk = false
             try {
                 if (!restoreLocalSession()) {
                     _state.value = GerinAgentState(networkOnline = queryNetworkOnline())
                     _sessionLoaded.value = true
                     return@launch
                 }
+                localRestoredOk = true
                 _sessionLoaded.value = true
                 val restoredLink = currentLink
                 if (restoredLink != null && !oauthStore.isPushUserDisabled(restoredLink.linkId)) {
                     if (!restoredLink.notifyEnabled || restoredLink.notifyTopic.isNullOrBlank()) {
-                        registerNotifyTopic()
+                        runCatching { registerNotifyTopic() }
                     }
                     GerinAgentSyncWorker.schedule(context)
                     GerinNtfyFallbackControl.kick(context)
                 }
                 _state.update { it.copy(busy = true) }
-                syncNowInternal()
-                retryOutboxInternal()
-                ensureStreamStarted()
-                // Local Room history is already on screen. A completed backfill
-                // stays cached; cloud catch-up after that is the event cursor.
-                val restoredLinkId = currentLink?.linkId
-                if (restoredLinkId != null &&
-                    (_messages.value.isEmpty() || !oauthStore.isHistoryBackfilled(restoredLinkId))
-                ) {
-                    backfillHistory(silentIfCached = true)
+                try {
+                    syncNowInternal()
+                    retryOutboxInternal()
+                    // Local Room history is already on screen. A completed backfill
+                    // stays cached; cloud catch-up after that is the event cursor.
+                    val restoredLinkId = currentLink?.linkId
+                    if (restoredLinkId != null &&
+                        (_messages.value.isEmpty() || !oauthStore.isHistoryBackfilled(restoredLinkId))
+                    ) {
+                        backfillHistory(silentIfCached = true)
+                    }
+                } finally {
+                    // Always arm stream/poll reconnection even if the server was
+                    // unreachable during cold start or right after an app update.
+                    ensureStreamStarted()
                 }
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
                 _sessionLoaded.value = true
-                restored.set(false) // A transient process-start failure must be retryable.
+                if (!localRestoredOk) {
+                    // Only retry cold local restore if local hydration itself failed.
+                    restored.set(false)
+                }
                 handleFailure(error)
             }
         }
@@ -326,12 +336,8 @@ class GerinAgentRepository @Inject constructor(
     private suspend fun restoreLocalSession(): Boolean {
         val session = oauthStore.loadSession() ?: return false
         currentSession = session
-        val link = ensureLink(session)
-        currentLink = link
-        terminalJobs.replaceForLink(link.linkId, oauthStore.loadTerminatedJobs(link.linkId))
-        loadMessages(link.linkId)
-        if (foreground) notifier.cancelAllForLink(link.linkId)
-        val activeJobs = oauthStore.loadActiveJobs(link.linkId)
+        // Publish signed-in local state immediately so a transient Room/metadata
+        // error during app update can never bounce the user to the Sign-In screen.
         _state.update {
             it.copy(
                 status = if (it.status == GerinAgentStatus.CONNECTED) {
@@ -340,12 +346,33 @@ class GerinAgentRepository @Inject constructor(
                     GerinAgentStatus.OFFLINE
                 },
                 hasLink = true,
-                accountLabel = link.accountLabel,
-                deviceName = link.deviceName,
-                notifyEnabled = link.notifyEnabled,
-                activeJobs = activeJobs,
                 busy = false,
             )
+        }
+        val link = runCatching { ensureLink(session) }.getOrNull()
+        if (link != null) {
+            currentLink = link
+            runCatching {
+                terminalJobs.replaceForLink(link.linkId, oauthStore.loadTerminatedJobs(link.linkId))
+            }
+            runCatching { loadMessages(link.linkId) }
+            if (foreground) runCatching { notifier.cancelAllForLink(link.linkId) }
+            val activeJobs = runCatching { oauthStore.loadActiveJobs(link.linkId) }.getOrDefault(emptyList())
+            _state.update {
+                it.copy(
+                    status = if (it.status == GerinAgentStatus.CONNECTED) {
+                        GerinAgentStatus.CONNECTED
+                    } else {
+                        GerinAgentStatus.OFFLINE
+                    },
+                    hasLink = true,
+                    accountLabel = link.accountLabel,
+                    deviceName = link.deviceName,
+                    notifyEnabled = link.notifyEnabled,
+                    activeJobs = activeJobs,
+                    busy = false,
+                )
+            }
         }
         return true
     }
@@ -573,6 +600,9 @@ class GerinAgentRepository @Inject constructor(
 
     fun startForeground() {
         foreground = true
+        if (currentSession == null) {
+            restore()
+        }
         scope.launch {
             markCurrentMessagesNotified()
             currentLink?.linkId?.let { notifier.cancelAllForLink(it) }
@@ -886,11 +916,13 @@ class GerinAgentRepository @Inject constructor(
     fun syncNow() {
         scope.launch {
             try {
+                if (currentSession == null) restoreLocalSession()
                 syncNowInternal()
                 retryOutboxInternal(echoedOnly = true)
                 ensureStreamStarted()
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
+                ensureStreamStarted()
                 handleFailure(error, notify = true)
             }
         }
@@ -2844,15 +2876,13 @@ class GerinAgentRepository @Inject constructor(
                     latestSeq = error.latestSeq,
                 )
             }
-            error.code in REVOKED_CODES -> {
-                // Do not acquire operationLock here: sync callers already hold it.
-                finishLocalRevocationLocked(
-                    currentSession?.linkId ?: currentLink?.linkId,
-                    error.code,
-                )
-            }
-            else -> _state.update {
-                it.copy(status = GerinAgentStatus.OFFLINE, busy = false, errorCode = error.code)
+            else -> {
+                // Keep the stored login intact whenever the server is down,
+                // restarting, or returns an unexpected error. Only explicit
+                // user sign-out or device revocation clears local credentials.
+                _state.update {
+                    it.copy(status = GerinAgentStatus.OFFLINE, busy = false, errorCode = error.code)
+                }
             }
         }
     }

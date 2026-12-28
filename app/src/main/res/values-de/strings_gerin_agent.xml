@@ -56,4 +56,5 @@
     <string name="gerin_rooms_badge_soon">Demnächst</string>
     <string name="gerin_rooms_subtitle">Projekte mit eigenem Ordner in der Gerin Cloud und Chats, die Gerin automatisch benennt.</string>
     <string name="gerin_rooms_waiting_note">Diese Funktion wird im nächsten Update aktiviert, sobald die Server-Endpunkte angebunden sind.</string>
+    <string name="gerin_connection_error_banner">Verbindungsfehler. Bitte gleich erneut versuchen.</string>
 </resources>

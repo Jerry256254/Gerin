@@ -663,6 +663,56 @@ fun GerinAgentScreen(
                     modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { composerHeightPx = it.height },
                 )
             }
+            val showOfflineBanner = state.hasLink &&
+                state.status == GerinAgentStatus.OFFLINE &&
+                (!state.networkOnline || !state.errorCode.isNullOrBlank())
+            if (showOfflineBanner) {
+                GlassSurface(
+                    shape = HertzShapes.CardInner,
+                    fill = HertzGlass.fillPinned(),
+                    hazeState = hazeState,
+                    accentEdge = true,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(
+                            top = topSpace,
+                            start = HertzDimensions.ScreenPadding,
+                            end = HertzDimensions.ScreenPadding,
+                        )
+                        .fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = HertzDimensions.GridLarge,
+                                vertical = HertzDimensions.GridMedium,
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                    ) {
+                        Icon(
+                            imageVector = HertzIcons.ErrorOutline,
+                            contentDescription = null,
+                            tint = HertzGlass.accentText(),
+                            modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+                        )
+                        Text(
+                            text = stringResource(R.string.gerin_connection_error_banner),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = HertzGlass.contentOnGlass(),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        GlassTextButton(
+                            text = stringResource(R.string.common_retry),
+                            onClick = viewModel::retrySync,
+                            enabled = !state.busy,
+                        )
+                    }
+                }
+            }
             GlassSnackbarHost(
                 hostState = snackbar,
                 hazeState = hazeState,
