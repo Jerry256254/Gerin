@@ -1,0 +1,38 @@
+# --- Base (keep in every repo regardless of stack) ---
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+.claude/
+.agents/
+skills-lock.json
+
+# --- Android / Gradle ---
+.gradle/
+local.properties
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+/app/release/
+/app/debug/
+
+# --- Kotlin/Gradle build cache ---
+.kotlin/
+
+# --- Signing keys - never commit ---
+keystore/
+*.jks
+*.keystore
+
+# Native binaries unpacked into jniLibs by Gradle tasks
+app/src/main/jniLibs/
+
+# Alternate Gradle home
+.gradle-home/

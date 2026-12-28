@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1:1 chat thread: ChatScreen, ChatViewModel, CollapsibleText -->
+<string name="chat_attach">Anhängen</string>
+    <string name="chat_show_full_message">Ganze Nachricht anzeigen</string>
+    <string name="chat_hide_message">Nachricht ausblenden</string>
+
+    <!-- Group chat thread: GroupChatScreen, GroupChatViewModel -->
+<plurals name="group_member_count">
+        <item quantity="one">%1$d Mitglied</item>
+        <item quantity="other">%1$d Mitglieder</item>
+    </plurals>
+
+    <!-- Media bubbles, fullscreen viewer and download notices -->
+    <string name="media_play_video">Video abspielen</string>
+    <string name="media_download_voice">Sprachnachricht herunterladen</string>
+    <string name="media_download_file">Datei herunterladen</string>
+    <string name="media_viewer_title">Vorschau</string>
+    <string name="media_fullscreen_image">Bild im Vollbild</string>
+    <!-- Photo editor -->
+<!-- Attachment tray and staging -->
+    <string name="attachment_remove">Anhang entfernen</string>
+    </resources>
