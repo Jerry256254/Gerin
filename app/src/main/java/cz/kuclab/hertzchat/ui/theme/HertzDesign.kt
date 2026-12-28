@@ -148,9 +148,9 @@ object HertzDimensions {
     val ComposerControlVisualSize = ControlVisualSize
     val ComposerIconSize = ControlIconSize
     val ComposerRowHorizontalPadding = Grid
-    /** Alpha-centroid corrections measured from the supplied SVG artwork at 20 dp. */
-    val ComposerSendIconOffset = DpOffset((-1.25).dp, 1.5.dp)
-    val ComposerAttachIconOffset = DpOffset(0.dp, (-0.25).dp)
+    /** Symmetrical modern Attach (+) and Send (↑) glyphs need zero optical shift. */
+    val ComposerSendIconOffset = DpOffset.Zero
+    val ComposerAttachIconOffset = DpOffset.Zero
     val VoiceCompactHeight = 32.dp
     val VoiceWaveHeight = 24.dp
     val VoiceBarWidth = 3.dp

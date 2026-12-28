@@ -59,7 +59,10 @@ import cz.kuclab.hertzchat.ui.assistant.agent.GerinFeature
 import cz.kuclab.hertzchat.ui.assistant.agent.GerinFeaturesViewModel
 import cz.kuclab.hertzchat.ui.assistant.agent.buildCalendarMonth
 import cz.kuclab.hertzchat.ui.assistant.agent.defaultCalendarSelectedDate
+import cz.kuclab.hertzchat.ui.assistant.agent.gerinActivePhase
+import cz.kuclab.hertzchat.ui.assistant.agent.gerinActivityLabel
 import cz.kuclab.hertzchat.ui.assistant.agent.gerinMascotState
+import cz.kuclab.hertzchat.data.agent.currentStopJob
 import cz.kuclab.hertzchat.ui.assistant.agent.parseCalendarEventSpan
 import cz.kuclab.hertzchat.ui.assistant.agent.selectedTodoList
 import cz.kuclab.hertzchat.ui.assistant.agent.toInput
@@ -88,7 +91,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-private const val HOME_AUTO_REFRESH_MS = 2_000L
+private const val HOME_AUTO_REFRESH_MS = 5_000L
 
 @Composable
 fun GerinHomeScreen(
@@ -99,6 +102,10 @@ fun GerinHomeScreen(
     featureViewModel: GerinFeaturesViewModel = hiltViewModel(),
 ) {
     val state by agentViewModel.state.collectAsState()
+    val currentProgress by agentViewModel.progress.collectAsState()
+    val serverActivityLabel by agentViewModel.activityLabel.collectAsState()
+    val serverActivityStep by agentViewModel.activityStep.collectAsState()
+    val activityTools by agentViewModel.activityTools.collectAsState()
     val calendarState by featureViewModel.accountCalendarEvents.collectAsState()
     val todosState by featureViewModel.accountTodos.collectAsState()
     val month by featureViewModel.agendaMonth.collectAsState()
@@ -108,14 +115,38 @@ fun GerinHomeScreen(
         state.status != GerinAgentStatus.NOT_PAIRED &&
         state.status != GerinAgentStatus.REVOKED &&
         state.status != GerinAgentStatus.PAIRING
-    val mascotState = gerinMascotState(
-        connected = state.networkOnline && signedIn,
+    val stopUnconfirmed = state.activeJobs.currentStopJob()?.stopUnconfirmed == true
+    val effectiveActivityPhase = currentProgress?.phase
+        ?: if (activityTools.any { it.value }) "using_tools" else null
+    val activityPhase = gerinActivePhase(
+        connected = state.networkOnline && state.status == GerinAgentStatus.CONNECTED,
         hasLink = state.hasLink,
-        phase = null,
+        phase = effectiveActivityPhase,
         errorCode = state.errorCode,
-        stopped = false,
+        stopped = stopUnconfirmed,
+    )
+    val mascotState = gerinMascotState(
+        connected = state.networkOnline && state.status == GerinAgentStatus.CONNECTED,
+        hasLink = state.hasLink,
+        phase = effectiveActivityPhase,
+        errorCode = state.errorCode,
+        stopped = stopUnconfirmed,
         doneMessageVisible = false,
     )
+    val serverLabel = gerinActivityLabel(serverActivityLabel, currentProgress?.phase)
+    val liveActivityLabel = when {
+        serverLabel != null -> serverLabel
+        activityPhase != null && !serverActivityStep.isNullOrBlank() -> serverActivityStep
+        activityPhase == "thinking" -> stringResource(R.string.gerin_agent_activity_thinking)
+        activityPhase == "using_tools" -> stringResource(R.string.gerin_agent_activity_using_tools)
+        activityPhase == "done" -> stringResource(R.string.gerin_agent_activity_done)
+        else -> null
+    }
+    val barTitle = if (liveActivityLabel == null) {
+        stringResource(R.string.app_name)
+    } else {
+        stringResource(R.string.gerin_agent_activity_format, liveActivityLabel)
+    }
 
     // Quiet continuous background refresh while Home is visible: cached data stays
     // permanently visible and silently updates whenever server state changes.
@@ -191,15 +222,17 @@ fun GerinHomeScreen(
                 }
             }
 
-            // Unified 3-slot top bar: identical 48 dp left circle, center title pill,
-            // and 48 dp right circle on Home, Chat, Settings, and every section screen.
+            // Unified 3-slot Home top bar: live animated Gerin mascot + live activity title
+            // (both open Chat on tap) and Settings button on the right.
             GlassBar(
-                title = stringResource(R.string.app_name),
+                title = barTitle,
                 hazeState = hazeState,
+                onTitleClick = onOpenChat,
                 leading = {
                     GlassSurface(
                         shape = HertzShapes.Pill,
                         hazeState = hazeState,
+                        onClick = onOpenChat,
                         modifier = Modifier.size(HertzDimensions.TouchTarget),
                     ) {
                         Box(
@@ -208,7 +241,7 @@ fun GerinHomeScreen(
                         ) {
                             GerinContactAvatar(
                                 size = HertzDimensions.AvatarSizeSmall,
-                                contentDescription = stringResource(R.string.app_name),
+                                contentDescription = stringResource(R.string.gerin_home_open_chat),
                                 state = mascotState,
                             )
                         }
@@ -271,7 +304,12 @@ private fun HomeCalendarWidget(
     AppCard(modifier = modifier) {
         Column(
             modifier = Modifier
-                .padding(HertzDimensions.CardPadding)
+                .padding(
+                    start = HertzDimensions.CardPadding,
+                    end = HertzDimensions.CardPadding,
+                    top = HertzDimensions.GridLarge,
+                    bottom = HertzDimensions.GridLarge,
+                )
                 .animateContentSize(HertzMotion.containerSpec()),
             verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
         ) {
@@ -400,7 +438,7 @@ private fun HomeCalendarWidget(
                             .clickable(enabled = !busy) {
                                 editorTarget = CalendarEditorTarget(event = null, date = selectedDate.toString())
                             }
-                            .padding(vertical = HertzDimensions.Grid),
+                            .padding(vertical = HertzDimensions.NoSpace),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
                     ) {
@@ -545,7 +583,7 @@ private fun HomeExpandableCalendarEvent(
                 .fillMaxWidth()
                 .clip(HertzShapes.Small)
                 .clickable(onClick = onToggleExpand)
-                .padding(vertical = HertzDimensions.GridMedium),
+                .padding(vertical = HertzDimensions.Grid),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
         ) {
@@ -593,7 +631,7 @@ private fun HomeExpandableCalendarEvent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = HertzDimensions.GridMedium),
+                    .padding(top = HertzDimensions.Grid),
                 verticalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
             ) {
                 Text(

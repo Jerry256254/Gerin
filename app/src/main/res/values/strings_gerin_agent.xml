@@ -2,7 +2,7 @@
 <resources>
 <string name="gerin_agent_not_paired_title">Připoj Gerina</string>
     <string name="gerin_agent_not_paired_body">Přihlas se ke svému Gerin účtu.</string>
-    <string name="gerin_agent_connect">Připojit Gerina</string>
+    <string name="gerin_agent_connect">Přihlásit</string>
     <string name="gerin_agent_pairing_title">Přihlašování…</string>
     <string name="gerin_agent_pairing_body">Dokonči přihlášení. Pak tu můžeš psát.</string>
     <string name="gerin_agent_revoked">Odpojeno</string>
@@ -43,7 +43,7 @@
     <string name="gerin_agent_handle_with_care">PŘISTUPOVAT OPATRNĚ</string>
     <string name="gerin_agent_spaces">Spaces</string>
     <string name="gerin_agent_password_manager">Vault</string>
-    <string name="gerin_agent_logout">Odhlásit Gerin účet</string>
+    <string name="gerin_agent_logout">Odhlásit</string>
     <string name="gerin_agent_stop_work">Stop práce</string>
     <string name="gerin_agent_notice_stop_confirmed">Práce zastavená.</string>
     <string name="gerin_agent_notice_stop_unconfirmed">Zastavení se nepotvrdilo. Zkus to znovu.</string>

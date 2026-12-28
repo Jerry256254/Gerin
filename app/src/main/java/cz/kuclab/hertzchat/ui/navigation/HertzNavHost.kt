@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,6 +19,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.IntOffset
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -53,17 +55,49 @@ fun HertzNavHost(
     val startupUpdate by viewModel.startupUpdate.collectAsState()
     val startupUpdateState by viewModel.startupUpdateState.collectAsState()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val destination = startDestination ?: return
     val agentViewModel: GerinAgentViewModel = hiltViewModel()
     val agentState by agentViewModel.state.collectAsState()
+    val sessionLoaded by agentViewModel.sessionLoaded.collectAsState()
+
+    // Wait for local session storage hydration before deciding sign-in vs home so
+    // cold start or Activity recreation never flashes the login screen.
+    if (!sessionLoaded) {
+        GlassAmbientBackground()
+        return
+    }
+
     val signedIn = agentState.hasLink &&
         agentState.status != GerinAgentStatus.NOT_PAIRED &&
         agentState.status != GerinAgentStatus.REVOKED &&
         agentState.status != GerinAgentStatus.PAIRING
+
+    // Single app-wide foreground lifecycle owner: keeps live SSE + mascot + activity
+    // running smoothly across Home, Chat, and Settings without dropping on back navigation.
+    DisposableEffect(lifecycleOwner, agentViewModel, signedIn) {
+        if (signedIn && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            agentViewModel.startForeground()
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> if (signedIn) agentViewModel.startForeground()
+                Lifecycle.Event.ON_PAUSE -> agentViewModel.stopForeground()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            if (!signedIn) agentViewModel.stopForeground()
+        }
+    }
+
     if (!signedIn) {
         GerinSignInScreen(
             oauthCallback = gerinOAuthCallback,
             onOAuthCallbackHandled = onGerinOAuthCallbackHandled,
+            viewModel = agentViewModel,
         )
         startupUpdate?.let { info ->
             UpdateAvailableDialog(
@@ -104,12 +138,14 @@ fun HertzNavHost(
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenChat = { navController.navigate(Routes.GERIN_AGENT) },
                 onOpenFeature = { feature -> navController.navigate(Routes.settingsFeature(feature.name)) },
+                agentViewModel = agentViewModel,
             )
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
                 onOpenFeature = { feature -> navController.navigate(Routes.settingsFeature(feature.name)) },
+                agentViewModel = agentViewModel,
             )
         }
         composable(
@@ -120,15 +156,15 @@ fun HertzNavHost(
                 GerinFeature.valueOf(entry.arguments?.getString("feature").orEmpty())
             }.getOrNull()
             val featureViewModel: GerinFeaturesViewModel = hiltViewModel()
-            val lifecycleOwner = LocalLifecycleOwner.current
+            val featureLifecycleOwner = LocalLifecycleOwner.current
             if (feature == null) {
                 LaunchedEffect(Unit) { navController.popBackStack() }
             } else {
                 LaunchedEffect(feature) { featureViewModel.open(feature) }
-                LaunchedEffect(lifecycleOwner, feature) {
-                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                LaunchedEffect(featureLifecycleOwner, feature) {
+                    featureLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                         while (true) {
-                            delay(3_000L)
+                            delay(5_000L)
                             featureViewModel.refreshActive(silentErrorIfCached = true)
                         }
                     }
@@ -150,6 +186,7 @@ fun HertzNavHost(
                 onBack = { navController.popBackStack() },
                 oauthCallback = gerinOAuthCallback,
                 onOAuthCallbackHandled = onGerinOAuthCallbackHandled,
+                viewModel = agentViewModel,
             )
         }
     }

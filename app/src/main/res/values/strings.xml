@@ -82,4 +82,6 @@
     <string name="voice_delete">Smazat nahrávku</string>
     <string name="voice_hold_to_record">Podrž pro nahrání hlasovky</string>
     <string name="voice_recording_elapsed">%1$s (pusť)</string>
+    <string name="gerin_spaces_mine">Moje Spaces</string>
+    <string name="gerin_account_timezone_search">Hledat město nebo časovou zónu…</string>
     </resources>

@@ -58,12 +58,14 @@ data class GlassMenuPlacement(
     val horizontal: GlassMenuHorizontal = GlassMenuHorizontal.End,
     val vertical: GlassMenuVertical = GlassMenuVertical.Auto,
     val gap: Dp = HertzDimensions.GridMedium,
+    val horizontalOffset: Dp = 0.dp,
 )
 
 internal class GlassMenuPositionProvider(
     private val placement: GlassMenuPlacement,
     private val marginPx: Int,
     private val gapPx: Int,
+    private val horizontalOffsetPx: Int = 0,
     private val onAboveAnchorChange: (Boolean) -> Unit = {},
     private val onPositioned: () -> Unit = {},
 ) : PopupPositionProvider {
@@ -78,18 +80,19 @@ internal class GlassMenuPositionProvider(
         val rtl = layoutDirection == LayoutDirection.Rtl
         val minX = marginPx
         val maxX = (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(minX)
+        val signedOffset = if (rtl) -horizontalOffsetPx else horizontalOffsetPx
         val desiredX = when (placement.horizontal) {
             GlassMenuHorizontal.Start -> if (rtl) {
-                anchorBounds.right - popupContentSize.width
+                anchorBounds.right - popupContentSize.width + signedOffset
             } else {
-                anchorBounds.left
+                anchorBounds.left + signedOffset
             }
             GlassMenuHorizontal.End -> if (rtl) {
-                anchorBounds.left
+                anchorBounds.left + signedOffset
             } else {
-                anchorBounds.right - popupContentSize.width
+                anchorBounds.right - popupContentSize.width + signedOffset
             }
-            GlassMenuHorizontal.Center -> (windowSize.width - popupContentSize.width) / 2
+            GlassMenuHorizontal.Center -> (windowSize.width - popupContentSize.width) / 2 + signedOffset
         }
         val x = desiredX.coerceIn(minX, maxX)
 
@@ -139,6 +142,7 @@ fun GlassMenu(
     )
     val marginPx = with(density) { HertzDimensions.ScreenPadding.roundToPx() }
     val gapPx = with(density) { placement.gap.roundToPx() }
+    val horizontalOffsetPx = with(density) { placement.horizontalOffset.roundToPx() }
     var aboveAnchor by remember(placement.vertical) {
         mutableStateOf(placement.vertical == GlassMenuVertical.Above)
     }
@@ -147,11 +151,12 @@ fun GlassMenu(
     val animation = remember { Animatable(0f) }
     val enterSpec = HertzMotion.overlayEnterSpec<Float>()
     val exitSpec = HertzMotion.overlayExitSpec<Float>()
-    val positionProvider = remember(placement, marginPx, gapPx, expanded) {
+    val positionProvider = remember(placement, marginPx, gapPx, horizontalOffsetPx, expanded) {
         GlassMenuPositionProvider(
             placement,
             marginPx,
             gapPx,
+            horizontalOffsetPx = horizontalOffsetPx,
             onAboveAnchorChange = { aboveAnchor = it },
             onPositioned = { positionReady = true },
         )
@@ -245,6 +250,7 @@ fun GlassMenuItem(
     icon: ImageVector? = null,
     secondaryText: String? = null,
     trailingIcon: ImageVector? = null,
+    compact: Boolean = false,
 ) {
     val contentColor = HertzGlass.contentOnGlass()
     val color = when {
@@ -253,25 +259,25 @@ fun GlassMenuItem(
         else -> contentColor
     }
     val interactionSource = remember { MutableInteractionSource() }
-    val press = glassPressAlpha(interactionSource)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = HertzDimensions.MenuItemMinHeight)
+            .heightIn(min = if (compact) 40.dp else HertzDimensions.MenuItemMinHeight)
             .clip(HertzShapes.CardInner)
-            .background(contentColor.copy(alpha = 0.08f * press), HertzShapes.CardInner)
             .clickable(interactionSource = interactionSource, indication = null, enabled = enabled, onClick = onClick)
             .padding(
-                horizontal = HertzDimensions.MenuHorizontalPadding,
-                vertical = HertzDimensions.GridMedium,
+                horizontal = if (compact) HertzDimensions.GridLarge else HertzDimensions.MenuHorizontalPadding,
+                vertical = if (compact) HertzDimensions.Grid else HertzDimensions.GridMedium,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
+            val badgeSize = if (compact) 30.dp else 36.dp
+            val glyphSize = if (compact) HertzDimensions.IconSizeSmall else HertzDimensions.IconSize
             Box(
                 modifier = Modifier
                     .padding(end = HertzDimensions.GridLarge)
-                    .size(36.dp)
+                    .size(badgeSize)
                     .clip(HertzShapes.Pill)
                     .background(
                         if (enabled) HertzGlass.fillRaised() else contentColor.copy(alpha = 0.04f),
@@ -283,7 +289,7 @@ fun GlassMenuItem(
                     imageVector = icon,
                     contentDescription = null,
                     tint = color,
-                    modifier = Modifier.size(HertzDimensions.IconSize),
+                    modifier = Modifier.size(glyphSize),
                 )
             }
         }

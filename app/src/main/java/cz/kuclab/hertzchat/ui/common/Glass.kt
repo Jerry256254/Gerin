@@ -157,9 +157,6 @@ fun GlassSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val interactive = enabled && (onClick != null || onLongClick != null)
-    val press = if (interactive) glassPressAlpha(source) else 0f
-    val pressColor = HertzGlass.contentOnGlass()
     val defaultFill = HertzGlass.fill()
     val useHaze = hazeState != null && !internalBlur
     val resolvedHazeTint = if (fill == defaultFill) {
@@ -204,22 +201,12 @@ fun GlassSurface(
         if (internalBlur) {
             Box(Modifier.matchParentSize().then(edgeMod))
         }
-        if (press > 0f) {
-            Box(Modifier.matchParentSize().background(pressColor.copy(alpha = 0.08f * press), shape))
-        }
     }
 }
 
-/**
- * Press feedback for glass: no ripple wash (gone app-wide, it read as a grey
- * shadow blooming over the frost). Instead the surface tints a breath brighter
- * while held. Returns the animated pressed-ness 0..1 for overlays.
- */
+/** Press tint disabled app-wide so taps/holds never paint a grey ghost highlight. */
 @Composable
-fun glassPressAlpha(interactionSource: MutableInteractionSource): Float {
-    val pressed by interactionSource.collectIsPressedAsState()
-    return animateFloatAsState(if (pressed) 1f else 0f, HertzMotion.pressSpec(), label = "glassPress").value
-}
+fun glassPressAlpha(interactionSource: MutableInteractionSource): Float = 0f
 
 /** Click handling with no ripple indication - the caller draws the press tint itself. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -303,8 +290,6 @@ fun GlassCircleButton(
     }
     val underlay = if (blurred) HertzGlass.hazeTint() else fill
     val interactionSource = remember { MutableInteractionSource() }
-    val press = if (enabled) glassPressAlpha(interactionSource) else 0f
-    val pressColor = HertzGlass.contentOnGlass()
     val effectiveIconTint = if (enabled) iconTint else iconTint.copy(alpha = 0.38f)
     val discSize = visualSize ?: size
     val isSolidFill = (accent || danger) && enabled
@@ -335,9 +320,6 @@ fun GlassCircleButton(
                 tint = effectiveIconTint,
                 modifier = Modifier.offset(x = iconOffset.x, y = iconOffset.y).size(iconSize),
             )
-            if (press > 0f) {
-                Box(Modifier.matchParentSize().background(pressColor.copy(alpha = 0.10f * press), buttonShape))
-            }
         }
     }
 }

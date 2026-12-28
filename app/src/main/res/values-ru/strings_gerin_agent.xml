@@ -2,7 +2,7 @@
 <resources>
 <string name="gerin_agent_not_paired_title">Подключить Gerin</string>
     <string name="gerin_agent_not_paired_body">Войди в свой аккаунт Gerin.</string>
-    <string name="gerin_agent_connect">Подключить Gerin</string>
+    <string name="gerin_agent_connect">Войти</string>
     <string name="gerin_agent_pairing_title">Вход…</string>
     <string name="gerin_agent_pairing_body">Заверши вход. Затем можно писать.</string>
     <string name="gerin_agent_revoked">Отключено</string>
@@ -43,7 +43,7 @@
     <string name="gerin_agent_handle_with_care">ИСПОЛЬЗОВАТЬ ОСТОРОЖНО</string>
     <string name="gerin_agent_spaces">Spaces</string>
     <string name="gerin_agent_password_manager">Vault</string>
-    <string name="gerin_agent_logout">Выйти из аккаунта Gerin</string>
+    <string name="gerin_agent_logout">Выйти</string>
     <string name="gerin_agent_stop_work">Остановить работу</string>
     <string name="gerin_agent_notice_stop_confirmed">Работа остановлена.</string>
     <string name="gerin_agent_notice_stop_unconfirmed">Остановка не подтверждена. Попробуй ещё раз.</string>

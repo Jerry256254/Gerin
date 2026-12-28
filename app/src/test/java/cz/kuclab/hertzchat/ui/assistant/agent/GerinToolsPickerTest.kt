@@ -121,6 +121,7 @@ class GerinToolsPickerTest {
             HertzIcons.BarChart,
             HertzIcons.Storage,
             HertzIcons.Update,
+            HertzIcons.Search,
         ).forEach { assertNotNull(it) }
     }
 }

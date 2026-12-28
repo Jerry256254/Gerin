@@ -6,6 +6,10 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.IndicationInstance
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.ripple.LocalRippleTheme
@@ -23,6 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -131,6 +136,7 @@ fun HertzChatTheme(
     }
 
     CompositionLocalProvider(
+        LocalIndication provides NoIndication,
         LocalRippleTheme provides HertzRippleTheme,
         LocalHertzReducedMotion provides reducedMotion,
     ) {
@@ -139,9 +145,10 @@ fun HertzChatTheme(
             typography = HertzTypography,
             shapes = HertzThemeShapes,
         ) {
-            // MaterialTheme installs primary selection handles. Override them so a
-            // focused field does not pick up the accent as leftover focus chrome.
+            // Override both Material indication and selection handles so tapping or
+            // holding anywhere never draws a grey ghost overlay.
             CompositionLocalProvider(
+                LocalIndication provides NoIndication,
                 LocalTextSelectionColors provides TextSelectionColors(
                     handleColor = GerinDarkColors.onSurface,
                     backgroundColor = GerinDarkColors.onSurface.copy(alpha = 0.24f),
@@ -152,16 +159,28 @@ fun HertzChatTheme(
     }
 }
 
-/** Material controls keep subtle feedback; custom glass controls draw their own 120 ms tint. */
+private object NoIndication : Indication {
+    private object EmptyInstance : IndicationInstance {
+        override fun ContentDrawScope.drawIndication() {
+            drawContent()
+        }
+    }
+
+    @Composable
+    override fun rememberUpdatedInstance(interactionSource: InteractionSource): IndicationInstance =
+        EmptyInstance
+}
+
+/** Disable grey ripple overlays app-wide. */
 private object HertzRippleTheme : RippleTheme {
     @Composable
-    override fun defaultColor() = MaterialTheme.colorScheme.primary
+    override fun defaultColor() = Color.Transparent
 
     @Composable
     override fun rippleAlpha() = RippleAlpha(
-        draggedAlpha = 0.04f,
-        focusedAlpha = 0.08f,
-        hoveredAlpha = 0.04f,
-        pressedAlpha = 0.08f,
+        draggedAlpha = 0f,
+        focusedAlpha = 0f,
+        hoveredAlpha = 0f,
+        pressedAlpha = 0f,
     )
 }

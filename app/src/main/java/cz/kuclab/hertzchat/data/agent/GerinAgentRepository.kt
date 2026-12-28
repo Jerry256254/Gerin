@@ -208,6 +208,8 @@ class GerinAgentRepository @Inject constructor(
 
     private val _state = MutableStateFlow(GerinAgentState())
     val state: StateFlow<GerinAgentState> = _state.asStateFlow()
+    private val _sessionLoaded = MutableStateFlow(false)
+    val sessionLoaded: StateFlow<Boolean> = _sessionLoaded.asStateFlow()
     private val _messages = MutableStateFlow<List<AgentMessage>>(emptyList())
     val messages: StateFlow<List<AgentMessage>> = _messages.asStateFlow()
     private val _authorizationUrl = MutableStateFlow<String?>(null)
@@ -275,6 +277,8 @@ class GerinAgentRepository @Inject constructor(
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
                 handleFailure(error)
+            } finally {
+                _sessionLoaded.value = true
             }
         }
     }
@@ -285,8 +289,10 @@ class GerinAgentRepository @Inject constructor(
             try {
                 if (!restoreLocalSession()) {
                     _state.value = GerinAgentState(networkOnline = queryNetworkOnline())
+                    _sessionLoaded.value = true
                     return@launch
                 }
+                _sessionLoaded.value = true
                 GerinAgentSyncWorker.schedule(context)
                 GerinNtfyFallbackControl.kick(context)
                 _state.update { it.copy(busy = true) }
@@ -303,6 +309,7 @@ class GerinAgentRepository @Inject constructor(
                 }
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
+                _sessionLoaded.value = true
                 restored.set(false) // A transient process-start failure must be retryable.
                 handleFailure(error)
             }
@@ -320,7 +327,12 @@ class GerinAgentRepository @Inject constructor(
         val activeJobs = oauthStore.loadActiveJobs(link.linkId)
         _state.update {
             it.copy(
-                status = GerinAgentStatus.OFFLINE,
+                status = if (it.status == GerinAgentStatus.CONNECTED) {
+                    GerinAgentStatus.CONNECTED
+                } else {
+                    GerinAgentStatus.OFFLINE
+                },
+                hasLink = true,
                 accountLabel = link.accountLabel,
                 deviceName = link.deviceName,
                 notifyEnabled = link.notifyEnabled,
@@ -533,6 +545,7 @@ class GerinAgentRepository @Inject constructor(
                             latestSeq = null,
                         ).withBootstrapProgress(bootstrap, session.linkId)
                     }
+                    _sessionLoaded.value = true
                 }
             }
             registerNotifyTopic()
@@ -1511,7 +1524,9 @@ class GerinAgentRepository @Inject constructor(
     fun setNotifyEnabled(enabled: Boolean) {
         scope.launch {
             try {
-                val session = currentSession ?: throw NotPairedException()
+                val session = currentSession
+                    ?: oauthStore.loadSession()?.also { currentSession = it }
+                    ?: throw NotPairedException()
                 val link = ensureLink(session)
                 if (enabled) {
                     operationLock.withLock {
@@ -2724,7 +2739,16 @@ class GerinAgentRepository @Inject constructor(
     }
 
     private suspend fun refreshSession(session: AgentSession): AgentSession = sessionLock.withLock {
-        refreshLocked(currentSession ?: session)
+        val latest = currentSession ?: oauthStore.loadSession()?.also { currentSession = it }
+        // Another concurrent caller already rotated the token while we waited on sessionLock;
+        // reuse the fresh token instead of double-rotating and triggering E_REFRESH_REUSED.
+        if (latest != null && latest.linkId == session.linkId &&
+            latest.accessToken != session.accessToken &&
+            !GerinOAuth.accessTokenExpiring(latest.expiresAtEpochMs, System.currentTimeMillis())
+        ) {
+            return@withLock latest
+        }
+        refreshLocked(latest ?: session)
     }
 
     private suspend fun refreshLocked(session: AgentSession): AgentSession {
@@ -2825,13 +2849,27 @@ class GerinAgentRepository @Inject constructor(
         }
         when (error) {
             is AgentApiException -> handleApiError(error)
-            is NotPairedException -> _state.update {
-                it.copy(
-                    status = GerinAgentStatus.NOT_PAIRED,
-                    hasLink = currentLink != null,
-                    busy = false,
-                    errorCode = "NOT_PAIRED",
-                )
+            is NotPairedException -> {
+                val stored = runCatching { oauthStore.loadSession() }.getOrNull()
+                if (stored != null) {
+                    currentSession = stored
+                    _state.update {
+                        it.copy(
+                            status = if (it.status == GerinAgentStatus.NOT_PAIRED) GerinAgentStatus.OFFLINE else it.status,
+                            hasLink = true,
+                            busy = false,
+                        )
+                    }
+                } else {
+                    _state.update {
+                        it.copy(
+                            status = GerinAgentStatus.NOT_PAIRED,
+                            hasLink = currentLink != null,
+                            busy = false,
+                            errorCode = "NOT_PAIRED",
+                        )
+                    }
+                }
             }
             is OAuthCallbackException -> markPairingFailed("PAIRING_FAILED")
             else -> _state.update {

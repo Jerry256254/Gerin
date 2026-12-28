@@ -2,7 +2,7 @@
 <resources>
 <string name="gerin_agent_not_paired_title">Connect Gerin</string>
     <string name="gerin_agent_not_paired_body">Sign in to your Gerin account.</string>
-    <string name="gerin_agent_connect">Connect Gerin</string>
+    <string name="gerin_agent_connect">Sign in</string>
     <string name="gerin_agent_pairing_title">Signing in…</string>
     <string name="gerin_agent_pairing_body">Finish signing in. Then you can chat.</string>
     <string name="gerin_agent_revoked">Disconnected</string>
@@ -43,7 +43,7 @@
     <string name="gerin_agent_handle_with_care">HANDLE WITH CARE</string>
     <string name="gerin_agent_spaces">Spaces</string>
     <string name="gerin_agent_password_manager">Vault</string>
-    <string name="gerin_agent_logout">Log out of Gerin</string>
+    <string name="gerin_agent_logout">Sign out</string>
     <string name="gerin_agent_stop_work">Stop work</string>
     <string name="gerin_agent_notice_stop_confirmed">Work stopped.</string>
     <string name="gerin_agent_notice_stop_unconfirmed">Stopping wasn’t confirmed. Try again.</string>

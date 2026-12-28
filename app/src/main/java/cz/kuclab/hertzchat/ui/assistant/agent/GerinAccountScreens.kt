@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import java.text.Normalizer
+import java.time.Instant
+import java.time.ZoneId
 import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.network.agent.account.AccountBrainNode
 import cz.kuclab.hertzchat.network.agent.account.AccountConnectorProvider
@@ -285,7 +290,7 @@ internal fun AccountConnectorsFeature(
     var disconnectTarget by remember { mutableStateOf<AccountConnectorProvider?>(null) }
     FeaturePage(
         title = stringResource(R.string.gerin_account_connectors_title),
-        subtitle = stringResource(R.string.gerin_account_connectors_subtitle),
+        subtitle = "",
         onBack = onBack,
         busy = state.busy && state.data == null,
         errorCode = state.errorCode,
@@ -295,73 +300,116 @@ internal fun AccountConnectorsFeature(
         if (providers.isEmpty() && !state.busy) {
             item(key = "empty") { FeatureEmpty(stringResource(R.string.gerin_account_connectors_empty)) }
         }
-        items(providers.size, key = { index -> providers[index].id }) { index ->
-            HertzListRow {
-            val provider = providers[index]
-            AppCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+        if (providers.isNotEmpty()) {
+            item(key = "connectors-list") {
+                AppCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = HertzDimensions.CardPadding, vertical = HertzDimensions.GridMedium),
                     ) {
-                        Text(
-                            text = provider.name,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = stringResource(
-                                if (provider.connected) {
-                                    R.string.gerin_account_status_connected
-                                } else {
-                                    R.string.gerin_account_status_not_connected
-                                },
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (provider.connected) {
-                                HertzGlass.accentText()
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                    }
-                    AccountStatusLine(null, provider.description)
-                    AccountStatusLine(null, provider.hint)
-                    AccountStatusLine(
-                        stringResource(R.string.gerin_account_connector_account_label),
-                        provider.account,
-                    )
-                    provider.connectedAtEpochMs?.let {
-                        AccountStatusLine(
-                            stringResource(R.string.gerin_account_connector_connected_at_label),
-                            formatTimestamp(it),
-                        )
-                    }
-                    GlassTextButton(
-                        text = stringResource(
-                            if (provider.connected) {
-                                R.string.gerin_account_connector_disconnect
-                            } else {
-                                R.string.gerin_account_connector_connect
-                            },
-                        ),
-                        onClick = {
-                            if (provider.connected) {
-                                disconnectTarget = provider
-                            } else {
-                                connectTarget = provider
+                        providers.forEachIndexed { index, provider ->
+                            if (index > 0) GlassDivider()
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = HertzDimensions.GridLarge),
+                                verticalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                                        ) {
+                                            Text(
+                                                text = provider.name,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false),
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(HertzShapes.Pill)
+                                                    .background(
+                                                        if (provider.connected) HertzGlass.fillAccentTint()
+                                                        else HertzGlass.fillRaised(),
+                                                    )
+                                                    .padding(horizontal = HertzDimensions.GridMedium, vertical = 2.dp),
+                                            ) {
+                                                Text(
+                                                    text = stringResource(
+                                                        if (provider.connected) {
+                                                            R.string.gerin_account_status_connected
+                                                        } else {
+                                                            R.string.gerin_account_status_not_connected
+                                                        },
+                                                    ),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = if (provider.connected) {
+                                                        HertzGlass.accentText()
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    },
+                                                    maxLines = 1,
+                                                )
+                                            }
+                                        }
+                                        val detail = provider.account?.takeIf { it.isNotBlank() }
+                                            ?: provider.description?.takeIf { it.isNotBlank() }
+                                            ?: provider.hint?.takeIf { it.isNotBlank() }
+                                        if (detail != null) {
+                                            Text(
+                                                text = detail,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(top = HertzDimensions.Grid),
+                                            )
+                                        }
+                                    }
+                                    val canAct = !state.busy && (provider.connected || provider.fields.isNotEmpty())
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(HertzShapes.Pill)
+                                            .background(
+                                                if (provider.connected) HertzGlass.fillRaised()
+                                                else MaterialTheme.colorScheme.primary.copy(alpha = if (canAct) 1f else 0.35f),
+                                            )
+                                            .clickable(enabled = canAct) {
+                                                if (provider.connected) disconnectTarget = provider
+                                                else connectTarget = provider
+                                            }
+                                            .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.GridMedium),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = stringResource(
+                                                if (provider.connected) R.string.gerin_account_connector_disconnect
+                                                else R.string.gerin_account_connector_connect,
+                                            ),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (provider.connected) {
+                                                MaterialTheme.colorScheme.error
+                                            } else {
+                                                MaterialTheme.colorScheme.onPrimary
+                                            },
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
                             }
-                        },
-                        enabled = !state.busy && (provider.connected || provider.fields.isNotEmpty()),
-                        destructive = provider.connected,
-                        modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridMedium),
-                    )
+                        }
+                    }
                 }
-            }
             }
         }
     }
@@ -649,7 +697,7 @@ internal fun AccountGmailFeature(
     var disconnectAddress by remember { mutableStateOf<String?>(null) }
     FeaturePage(
         title = stringResource(R.string.gerin_account_gmail_title),
-        subtitle = stringResource(R.string.gerin_account_gmail_subtitle),
+        subtitle = "",
         onBack = onBack,
         busy = state.busy && connections == null,
         errorCode = state.errorCode,
@@ -662,111 +710,168 @@ internal fun AccountGmailFeature(
         if (gmail != null) {
             item(key = "status") {
                 AppCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
-                        Text(
-                            text = stringResource(
-                                if (gmail.connected) {
-                                    R.string.gerin_account_status_connected
-                                } else {
-                                    R.string.gerin_account_status_not_connected
-                                },
-                            ),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (gmail.connected) {
-                                HertzGlass.accentText()
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                        AccountStatusLine(
-                            stringResource(R.string.gerin_account_gmail_address_label),
-                            gmail.address,
-                        )
-                        AccountStatusLine(
-                            stringResource(R.string.gerin_account_gmail_accounts_label),
-                            gmail.accounts.size.toString(),
-                        )
-                        gmail.lastCheckAtEpochMs?.let {
-                            AccountStatusLine(
-                                stringResource(R.string.gerin_account_gmail_last_check_label),
-                                formatTimestamp(it),
-                            )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(HertzDimensions.CardPadding),
+                        verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            if (gmail.connected) R.string.gerin_account_status_connected
+                                            else R.string.gerin_account_status_not_connected,
+                                        ),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (gmail.connected) {
+                                            HertzGlass.accentText()
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(HertzShapes.Pill)
+                                            .background(HertzGlass.fillRaised())
+                                            .padding(horizontal = HertzDimensions.GridMedium, vertical = 2.dp),
+                                    ) {
+                                        Text(
+                                            text = "${gmail.accounts.size}/${GerinAccountContract.MAX_GMAIL_ACCOUNTS}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                gmail.lastCheckAtEpochMs?.let {
+                                    Text(
+                                        text = "${stringResource(R.string.gerin_account_gmail_last_check_label)}: ${formatTimestamp(it)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = HertzDimensions.Grid),
+                                    )
+                                }
+                            }
                         }
                         AccountErrorLine(gmail.lastError)
+                        GlassPillButton(
+                            text = stringResource(R.string.gerin_account_gmail_connect),
+                            icon = HertzIcons.Plus,
+                            onClick = { connectOpen = true },
+                            enabled = !state.busy &&
+                                gmail.accounts.size < GerinAccountContract.MAX_GMAIL_ACCOUNTS,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (gmail.accounts.size >= GerinAccountContract.MAX_GMAIL_ACCOUNTS) {
+                            Text(
+                                text = stringResource(R.string.gerin_account_gmail_limit),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
             if (gmail.accounts.isNotEmpty()) {
-                items(
-                    gmail.accounts.size,
-                    key = { index -> "gmail-${gmail.accounts[index].address}-[$index]" },
-                ) { index ->
-                    HertzListRow {
-                    val account = gmail.accounts[index]
+                item(key = "gmail-accounts-card") {
                     AppCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
-                            Text(
-                                text = account.label?.takeIf { it.isNotBlank() }
-                                    ?: account.address
-                                    ?: stringResource(R.string.gerin_account_gmail_unknown_account),
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (account.label != null && account.address != null) {
-                                AccountStatusLine(null, account.address)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = HertzDimensions.CardPadding, vertical = HertzDimensions.GridMedium),
+                        ) {
+                            gmail.accounts.forEachIndexed { index, account ->
+                                if (index > 0) GlassDivider()
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = HertzDimensions.GridLarge),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = account.label?.takeIf { it.isNotBlank() }
+                                                ?: account.address
+                                                ?: stringResource(R.string.gerin_account_gmail_unknown_account),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (!account.label.isNullOrBlank() && !account.address.isNullOrBlank()) {
+                                            Text(
+                                                text = account.address,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(top = 2.dp),
+                                            )
+                                        }
+                                    }
+                                    if (account.address != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(HertzShapes.Pill)
+                                                .background(HertzGlass.fillRaised())
+                                                .clickable(enabled = !state.busy) {
+                                                    disconnectAddress = account.address
+                                                }
+                                                .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.GridMedium),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.gerin_account_gmail_disconnect),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.error,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                            if (account.address != null) {
-                                GlassTextButton(
-                                    text = stringResource(R.string.gerin_account_gmail_disconnect),
-                                    onClick = { disconnectAddress = account.address },
-                                    enabled = !state.busy,
-                                    destructive = true,
-                                    modifier = Modifier.fillMaxWidth()
-                                        .padding(top = HertzDimensions.GridMedium),
+                        }
+                    }
+                }
+            }
+            val email = connections.email
+            if (email != null && (email.accounts.isNotEmpty() || !email.lastError.isNullOrBlank())) {
+                item(key = "email-status") {
+                    AppCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(HertzDimensions.CardPadding),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.gerin_account_email_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = email.accounts.size.toString(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                        }
-                    }
-                }
-            }
-            item(key = "email-status") {
-                val email = connections?.email
-                if (email != null) {
-                    AppCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
-                            Text(
-                                text = stringResource(R.string.gerin_account_email_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            AccountStatusLine(
-                                stringResource(R.string.gerin_account_gmail_accounts_label),
-                                email.accounts.size.toString(),
-                            )
                             AccountErrorLine(email.lastError)
                         }
-                    }
-                    }
-                }
-            }
-            item(key = "connect") {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    GlassPillButton(
-                        text = stringResource(R.string.gerin_account_gmail_connect),
-                        onClick = { connectOpen = true },
-                        enabled = !state.busy &&
-                            gmail.accounts.size < GerinAccountContract.MAX_GMAIL_ACCOUNTS,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (gmail.accounts.size >= GerinAccountContract.MAX_GMAIL_ACCOUNTS) {
-                        Text(
-                            text = stringResource(R.string.gerin_account_gmail_limit),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = HertzDimensions.Grid),
-                        )
                     }
                 }
             }
@@ -1472,6 +1577,20 @@ private fun DreamFileCard(file: AccountDreamFile, onOpen: () -> Unit) {
 
 // ---------- timezone ----------
 
+private data class TimeZoneOption(
+    val id: String,
+    val offsetLabel: String,
+    val searchKey: String,
+    val citySearchKey: String,
+)
+
+private fun normalizeZoneSearch(raw: String): String =
+    Normalizer.normalize(raw, Normalizer.Form.NFD)
+        .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+        .replace('_', ' ')
+        .lowercase(Locale.ROOT)
+        .trim()
+
 @Composable
 internal fun AccountTimeZoneFeature(
     viewModel: GerinFeaturesViewModel,
@@ -1480,77 +1599,168 @@ internal fun AccountTimeZoneFeature(
 ) {
     val state by viewModel.accountTimeZone.collectAsState()
     val timeZone = state.data
-    var expanded by remember { mutableStateOf(false) }
-    val zones = remember {
-        // getAvailableZoneIds already returns the IANA set; do not rebuild and
-        // revalidate that same set once per zone during composition.
-        java.time.ZoneId.getAvailableZoneIds().distinct().sorted()
+    var query by remember { mutableStateOf("") }
+    val allZones = remember {
+        val now = Instant.now()
+        val deviceZone = ZoneId.systemDefault().id
+        val priority = listOf(
+            deviceZone,
+            "Europe/Prague",
+            "Europe/Bratislava",
+            "Europe/Berlin",
+            "Europe/Vienna",
+            "Europe/Warsaw",
+            "Europe/London",
+            "UTC",
+            "America/New_York",
+            "America/Los_Angeles",
+            "Asia/Tokyo",
+        ).distinct()
+        val priorityIndex = priority.withIndex().associate { it.value to it.index }
+        ZoneId.getAvailableZoneIds()
+            .distinct()
+            .sortedWith(
+                compareBy<String>(
+                    { priorityIndex[it] ?: Int.MAX_VALUE },
+                    { it },
+                ),
+            )
+            .map { id ->
+                val offset = runCatching {
+                    val raw = ZoneId.of(id).rules.getOffset(now).id
+                    if (raw == "Z") "UTC+00:00" else "UTC$raw"
+                }.getOrDefault("")
+                val city = id.substringAfterLast('/')
+                TimeZoneOption(
+                    id = id,
+                    offsetLabel = offset,
+                    searchKey = normalizeZoneSearch("$id $offset"),
+                    citySearchKey = normalizeZoneSearch(city),
+                )
+            }
+    }
+    val filteredZones = remember(query, allZones) {
+        val q = normalizeZoneSearch(query)
+        if (q.isEmpty()) {
+            allZones
+        } else {
+            val tokens = q.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            allZones
+                .filter { option -> tokens.all { token -> option.searchKey.contains(token) } }
+                .sortedWith(
+                    compareBy<TimeZoneOption>(
+                        { if (it.citySearchKey.startsWith(q)) 0 else if (it.searchKey.startsWith(q)) 1 else 2 },
+                        { it.id },
+                    ),
+                )
+        }
     }
     val selected = timeZone?.timeZone
     FeaturePage(
         title = stringResource(R.string.gerin_account_timezone_title),
-        subtitle = stringResource(R.string.gerin_account_timezone_subtitle),
+        subtitle = "",
         onBack = onBack,
         busy = state.busy && timeZone == null,
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
         item(key = "current") {
-            AppCard(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { expanded = !expanded },
-            ) {
+            AppCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(HertzDimensions.CardPadding),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = HertzDimensions.CardPadding, vertical = HertzDimensions.GridLarge),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.gerin_account_timezone_current_label),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
                             text = selected ?: stringResource(R.string.gerin_account_timezone_default),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = HertzGlass.accentText(),
-                            modifier = Modifier.padding(top = HertzDimensions.Grid),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp),
                         )
                     }
-                    Icon(
-                        imageVector = if (expanded) HertzIcons.ScrollUp else HertzIcons.ScrollDown,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (selected != null) {
+                        Box(
+                            modifier = Modifier
+                                .clip(HertzShapes.Pill)
+                                .background(HertzGlass.fillRaised())
+                                .clickable(enabled = !state.busy) {
+                                    viewModel.updateTimeZone(null) {}
+                                }
+                                .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.GridMedium),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.gerin_account_timezone_default),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = HertzGlass.contentOnGlass(),
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
             }
         }
-        if (expanded) {
+        item(key = "search") {
+            HertzTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text(stringResource(R.string.gerin_account_timezone_search)) },
+                leadingIcon = { Icon(HertzIcons.Search, contentDescription = null) },
+                trailingIcon = if (query.isNotEmpty()) {
+                    {
+                        Icon(
+                            HertzIcons.Close,
+                            contentDescription = stringResource(R.string.common_close),
+                            modifier = Modifier.clickable { query = "" },
+                        )
+                    }
+                } else {
+                    null
+                },
+                singleLine = true,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (query.isBlank()) {
             item(key = "zone-default") {
                 TimeZoneRow(
                     text = stringResource(R.string.gerin_account_timezone_default),
+                    offset = null,
                     selected = selected == null,
                     enabled = !state.busy,
-                    onClick = {
-                        viewModel.updateTimeZone(null) { success ->
-                            if (success) expanded = false
-                        }
-                    },
+                    onClick = { viewModel.updateTimeZone(null) {} },
                 )
             }
-            items(zones, key = { zone -> zone }) { zone ->
+        }
+        if (filteredZones.isEmpty()) {
+            item(key = "zones-empty") {
+                FeatureEmpty(stringResource(R.string.gerin_feature_empty))
+            }
+        } else {
+            items(filteredZones, key = { zone -> zone.id }) { zone ->
                 HertzListRow {
-                TimeZoneRow(
-                    text = zone,
-                    selected = selected == zone,
-                    enabled = !state.busy,
-                    onClick = {
-                        viewModel.updateTimeZone(zone) { success ->
-                            if (success) expanded = false
-                        }
-                    },
-                )
+                    TimeZoneRow(
+                        text = zone.id,
+                        offset = zone.offsetLabel,
+                        selected = selected == zone.id,
+                        enabled = !state.busy,
+                        onClick = {
+                            viewModel.updateTimeZone(zone.id) { success ->
+                                if (success) query = ""
+                            }
+                        },
+                    )
                 }
             }
         }
@@ -1560,6 +1770,7 @@ internal fun AccountTimeZoneFeature(
 @Composable
 private fun TimeZoneRow(
     text: String,
+    offset: String?,
     selected: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -1572,8 +1783,8 @@ private fun TimeZoneRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = HertzDimensions.TouchTarget)
-                .padding(horizontal = HertzDimensions.CardPadding),
+                .heightIn(min = 44.dp)
+                .padding(horizontal = HertzDimensions.CardPadding, vertical = HertzDimensions.GridMedium),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
         ) {
@@ -1582,15 +1793,24 @@ private fun TimeZoneRow(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (selected) HertzGlass.accentText() else HertzGlass.contentOnGlass(),
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            if (!offset.isNullOrBlank()) {
+                Text(
+                    text = offset,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
             if (selected) {
                 Icon(
                     HertzIcons.Check,
                     contentDescription = null,
                     tint = HertzGlass.accentText(),
+                    modifier = Modifier.size(HertzDimensions.IconSizeSmall),
                 )
             }
         }

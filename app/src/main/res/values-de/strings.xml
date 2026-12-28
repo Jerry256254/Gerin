@@ -80,4 +80,6 @@
     <string name="gerin_home_logout_confirm">Abmelden beendet den Chat mit Gerin auf diesem Gerät.</string>
     <string name="settings_section_agent">Agent-Einstellungen</string>
     <string name="settings_about_repo_pending">Gerin hat noch keinen eigenen Update-Kanal.</string>
+    <string name="gerin_spaces_mine">Meine Spaces</string>
+    <string name="gerin_account_timezone_search">Stadt oder Zeitzone suchen…</string>
 </resources>

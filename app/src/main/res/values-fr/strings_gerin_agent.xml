@@ -2,7 +2,7 @@
 <resources>
 <string name="gerin_agent_not_paired_title">Connecter Gerin</string>
     <string name="gerin_agent_not_paired_body">Connecte-toi à ton compte Gerin.</string>
-    <string name="gerin_agent_connect">Connecter Gerin</string>
+    <string name="gerin_agent_connect">Se connecter</string>
     <string name="gerin_agent_pairing_title">Connexion…</string>
     <string name="gerin_agent_pairing_body">Termine la connexion. Ensuite, tu pourras écrire.</string>
     <string name="gerin_agent_revoked">Déconnecté</string>
@@ -43,7 +43,7 @@
     <string name="gerin_agent_handle_with_care">À UTILISER AVEC PRUDENCE</string>
     <string name="gerin_agent_spaces">Spaces</string>
     <string name="gerin_agent_password_manager">Vault</string>
-    <string name="gerin_agent_logout">Se déconnecter de Gerin</string>
+    <string name="gerin_agent_logout">Se déconnecter</string>
     <string name="gerin_agent_stop_work">Arrêter le travail</string>
     <string name="gerin_agent_notice_stop_confirmed">Travail arrêté.</string>
     <string name="gerin_agent_notice_stop_unconfirmed">L’arrêt n’a pas été confirmé. Réessaie.</string>

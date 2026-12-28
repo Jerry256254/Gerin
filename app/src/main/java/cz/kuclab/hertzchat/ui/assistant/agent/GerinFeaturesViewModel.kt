@@ -172,9 +172,15 @@ class GerinFeaturesViewModel @Inject constructor(
     /** Calendar and TODO widgets on the home screen, keeping cached items permanently visible. */
     fun loadHomeWidgets(silentErrorIfCached: Boolean = false) {
         viewModelScope.launch {
-            launch { loadAgendaMonth(_agendaMonth.value, silentErrorIfCached = silentErrorIfCached) }
-            launch { accountRepository.loadTodos(silentErrorIfCached = silentErrorIfCached) }
-            launch { accountRepository.loadUsage(silentErrorIfCached = silentErrorIfCached) }
+            if (!accountCalendarEvents.value.busy) {
+                launch { loadAgendaMonth(_agendaMonth.value, silentErrorIfCached = silentErrorIfCached) }
+            }
+            if (!accountTodos.value.busy) {
+                launch { accountRepository.loadTodos(silentErrorIfCached = silentErrorIfCached) }
+            }
+            if (!accountUsage.value.busy) {
+                launch { accountRepository.loadUsage(silentErrorIfCached = silentErrorIfCached) }
+            }
         }
     }
 
@@ -271,7 +277,10 @@ class GerinFeaturesViewModel @Inject constructor(
         when (feature) {
             GerinFeature.MEMORY -> memorySoulRepository.loadMemory()
             GerinFeature.SOUL -> memorySoulRepository.loadSoul()
-            GerinFeature.SPACES -> spacesRepository.load()
+            GerinFeature.SPACES -> {
+                galleryRepository.load()
+                spacesRepository.load()
+            }
             GerinFeature.FILES -> filesRepository.load()
             GerinFeature.GALLERY -> galleryRepository.load()
             GerinFeature.DEVICES -> devicesRepository.load()

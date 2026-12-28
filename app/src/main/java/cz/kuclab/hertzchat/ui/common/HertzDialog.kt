@@ -144,6 +144,7 @@ fun HertzModalBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    fullScreen: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     GlassDialogTheme {
@@ -168,7 +169,7 @@ fun HertzModalBottomSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .statusBarsPadding()
+                        .then(if (fullScreen) Modifier.statusBarsPadding() else Modifier)
                         .navigationBarsPadding(),
                 ) {
                     Box(

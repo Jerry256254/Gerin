@@ -2,7 +2,7 @@
 <resources>
 <string name="gerin_agent_not_paired_title">Gerin verbinden</string>
     <string name="gerin_agent_not_paired_body">Melde dich bei deinem Gerin-Konto an.</string>
-    <string name="gerin_agent_connect">Gerin verbinden</string>
+    <string name="gerin_agent_connect">Anmelden</string>
     <string name="gerin_agent_pairing_title">Anmeldung…</string>
     <string name="gerin_agent_pairing_body">Schließe die Anmeldung ab. Dann kannst du schreiben.</string>
     <string name="gerin_agent_revoked">Getrennt</string>
@@ -43,7 +43,7 @@
     <string name="gerin_agent_handle_with_care">VORSICHTIG VERWENDEN</string>
     <string name="gerin_agent_spaces">Spaces</string>
     <string name="gerin_agent_password_manager">Vault</string>
-    <string name="gerin_agent_logout">Gerin-Konto abmelden</string>
+    <string name="gerin_agent_logout">Abmelden</string>
     <string name="gerin_agent_stop_work">Arbeit stoppen</string>
     <string name="gerin_agent_notice_stop_confirmed">Arbeit gestoppt.</string>
     <string name="gerin_agent_notice_stop_unconfirmed">Stoppen wurde nicht bestätigt. Versuch es erneut.</string>

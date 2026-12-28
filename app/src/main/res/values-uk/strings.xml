@@ -80,4 +80,6 @@
     <string name="gerin_home_logout_confirm">Вихід завершить чат із Gerin на цьому пристрої.</string>
     <string name="settings_section_agent">Налаштування агента</string>
     <string name="settings_about_repo_pending">У Gerin ще немає власного каналу оновлень.</string>
+    <string name="gerin_spaces_mine">Мої Spaces</string>
+    <string name="gerin_account_timezone_search">Пошук міста або часового поясу…</string>
 </resources>

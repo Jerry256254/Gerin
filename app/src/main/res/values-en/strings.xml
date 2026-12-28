@@ -80,4 +80,6 @@
     <string name="voice_delete">Delete recording</string>
     <string name="voice_hold_to_record">Hold to record a voice message</string>
     <string name="voice_recording_elapsed">%1$s (release)</string>
+    <string name="gerin_spaces_mine">My Spaces</string>
+    <string name="gerin_account_timezone_search">Search city or time zone…</string>
     </resources>

@@ -76,7 +76,7 @@ fun GerinStructuredSpaceCard(
     HertzCompactPill(
         text = space.name,
         modifier = modifier,
-        leadingIcon = HertzIcons.Spaces,
+        leadingIcon = null,
         trailingIcon = if (actionable) HertzIcons.ChevronRight else null,
         trailingDescription = if (actionable) labels.openSpace else null,
         onClick = if (actionable) { { onOpen?.invoke(space) } } else null,

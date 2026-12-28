@@ -51,7 +51,6 @@ fun GlassSwitch(
     enabled: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val press = if (enabled) glassPressAlpha(interaction) else 0f
     val position by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
         animationSpec = HertzMotion.containerSpec(),
@@ -89,16 +88,6 @@ fun GlassSwitch(
                 .clip(HertzShapes.Pill)
                 .background(thumb.copy(alpha = if (enabled) 1f else 0.38f)),
         )
-        if (press > 0f) {
-            Box(
-                Modifier
-                    .size(width = HertzDimensions.SwitchWidth, height = HertzDimensions.SwitchHeight)
-                    .background(
-                        HertzGlass.contentOnGlass().copy(alpha = 0.08f * press),
-                        HertzShapes.Pill,
-                    ),
-            )
-        }
     }
 }
 
@@ -112,7 +101,6 @@ fun GlassCheckbox(
     enabled: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val press = if (enabled && onCheckedChange != null) glassPressAlpha(interaction) else 0f
     val change = onCheckedChange
     Box(
         modifier = modifier
@@ -150,16 +138,6 @@ fun GlassCheckbox(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(HertzDimensions.IconSizeSmall),
-                )
-            }
-            if (press > 0f) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .background(
-                            HertzGlass.contentOnGlass().copy(alpha = 0.10f * press),
-                            HertzShapes.Small,
-                        ),
                 )
             }
         }

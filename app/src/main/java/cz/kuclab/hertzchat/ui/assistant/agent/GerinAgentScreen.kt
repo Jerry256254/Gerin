@@ -66,7 +66,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -278,7 +280,7 @@ fun GerinAgentScreen(
         if (activeFeature == null) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                delay(3_000L)
+                delay(5_000L)
                 featureViewModel.refreshActive(silentErrorIfCached = true)
             }
         }
@@ -352,21 +354,15 @@ fun GerinAgentScreen(
     }
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> {
-                    viewModel.startForeground()
-                    featureViewModel.prefetchAll()
-                    featureViewModel.refreshActive()
-                    browserViewModel.refreshManualHandover()
-                }
-                Lifecycle.Event.ON_PAUSE -> viewModel.stopForeground()
-                else -> Unit
+            if (event == Lifecycle.Event.ON_RESUME) {
+                featureViewModel.prefetchAll()
+                featureViewModel.refreshActive(silentErrorIfCached = true)
+                browserViewModel.refreshManualHandover()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            viewModel.stopForeground()
         }
     }
 
@@ -609,32 +605,6 @@ fun GerinAgentScreen(
                         )
                     }
                 },
-                actions = {
-                    Box {
-                        GlassCircleButton(
-                            icon = HertzIcons.MoreVert,
-                            contentDescription = stringResource(R.string.gerin_chat_menu_title),
-                            onClick = { chatMenuOpen = true },
-                            hazeState = hazeState,
-                        )
-                        GlassMenu(
-                            expanded = chatMenuOpen,
-                            onDismissRequest = { chatMenuOpen = false },
-                            modifier = Modifier.width(HertzDimensions.MenuMaxWidth),
-                            placement = GlassMenuPlacement(
-                                horizontal = GlassMenuHorizontal.End,
-                                vertical = GlassMenuVertical.Below,
-                            ),
-                        ) {
-                            ChatAgentMenuContent(
-                                onSelect = { feature ->
-                                    chatMenuOpen = false
-                                    featureViewModel.open(feature)
-                                },
-                            )
-                        }
-                    }
-                },
                 modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { chromeHeightPx = it.height },
             )
 
@@ -690,6 +660,20 @@ fun GerinAgentScreen(
                 )
             },
         )
+    }
+
+    if (chatMenuOpen) {
+        HertzModalBottomSheet(
+            onDismissRequest = { chatMenuOpen = false },
+            fullScreen = false,
+        ) {
+            ChatAgentMenuSheet(
+                onSelect = { feature ->
+                    chatMenuOpen = false
+                    featureViewModel.open(feature)
+                },
+            )
+        }
     }
 
     val currentFeature = activeFeature
@@ -972,7 +956,7 @@ private fun AgentComposer(
                     )
                     GlassMenu(
                         expanded = attachMenuOpen,
-                        modifier = Modifier.width(HertzDimensions.MenuMaxWidth),
+                        modifier = Modifier.width(264.dp),
                         onDismissRequest = {
                             if (agentToolMenuShouldCloseOnDismiss(toolPage)) {
                                 onAttachMenuChange(false)
@@ -981,8 +965,9 @@ private fun AgentComposer(
                             }
                         },
                         placement = GlassMenuPlacement(
-                            horizontal = GlassMenuHorizontal.Center,
+                            horizontal = GlassMenuHorizontal.Start,
                             vertical = GlassMenuVertical.Above,
+                            horizontalOffset = -HertzDimensions.ComposerRowHorizontalPadding,
                         ),
                     ) {
                         GerinToolsPicker(
@@ -1269,7 +1254,7 @@ private fun GerinMessageSpaceCard(
     HertzCompactPill(
         text = space.name,
         modifier = modifier,
-        leadingIcon = HertzIcons.Spaces,
+        leadingIcon = null,
         trailingIcon = HertzIcons.ChevronRight,
         trailingDescription = stringResource(R.string.gerin_feature_open),
         onClick = onClick,
@@ -1469,71 +1454,85 @@ private fun AgentHistoryRow(
     }
 }
 
-/** Compact floating Chat menu: exclusively Chat/Agent features (no duplicated Settings). */
+private data class ChatMenuTile(
+    val feature: GerinFeature,
+    val labelRes: Int,
+    val icon: ImageVector,
+)
+
+/** Compact, centered slide-up bottom sheet for Chat/Agent features only. */
 @Composable
-private fun ChatAgentMenuContent(
+private fun ChatAgentMenuSheet(
     onSelect: (GerinFeature) -> Unit,
 ) {
+    val tiles = listOf(
+        ChatMenuTile(GerinFeature.SOUL, R.string.gerin_agent_soul, HertzIcons.Soul),
+        ChatMenuTile(GerinFeature.MEMORY, R.string.gerin_agent_memory, HertzIcons.Memory),
+        ChatMenuTile(GerinFeature.SPACES, R.string.gerin_agent_spaces, HertzIcons.Spaces),
+        ChatMenuTile(GerinFeature.FILES, R.string.gerin_files_title, HertzIcons.Files),
+        ChatMenuTile(GerinFeature.SCHEDULES, R.string.gerin_account_schedules_title, HertzIcons.Clock),
+        ChatMenuTile(GerinFeature.SKILLS, R.string.gerin_account_skills_title, HertzIcons.Sparkles),
+        ChatMenuTile(GerinFeature.BEHAVIOR, R.string.gerin_account_agent_behavior_label, HertzIcons.Sliders),
+        ChatMenuTile(GerinFeature.DREAMS, R.string.gerin_account_dreams_title, HertzIcons.Moon),
+        ChatMenuTile(GerinFeature.BRAIN, R.string.gerin_account_brain_title, HertzIcons.BrainMap),
+    )
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = HertzDimensions.ScreenPadding)
+            .padding(bottom = HertzDimensions.CardPadding),
+        verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
     ) {
-        GlassMenuItem(
-            text = stringResource(R.string.gerin_agent_soul),
-            icon = HertzIcons.Soul,
-            trailingIcon = HertzIcons.ChevronRight,
-            onClick = { onSelect(GerinFeature.SOUL) },
-        )
-        GlassMenuItem(
-            text = stringResource(R.string.gerin_agent_memory),
-            icon = HertzIcons.Memory,
-            trailingIcon = HertzIcons.ChevronRight,
-            onClick = { onSelect(GerinFeature.MEMORY) },
-        )
-        GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge))
-        GlassMenuItem(
-            text = stringResource(R.string.gerin_agent_spaces),
-            icon = HertzIcons.Spaces,
-            trailingIcon = HertzIcons.ChevronRight,
-            onClick = { onSelect(GerinFeature.SPACES) },
-        )
-        GlassMenuItem(
-            text = stringResource(R.string.gerin_files_title),
-            icon = HertzIcons.Files,
-            trailingIcon = HertzIcons.ChevronRight,
-            onClick = { onSelect(GerinFeature.FILES) },
-        )
-        GlassMenuItem(
-            text = stringResource(R.string.gerin_account_schedules_title),
-            icon = HertzIcons.Clock,
-            trailingIcon = HertzIcons.ChevronRight,
-            onClick = { onSelect(GerinFeature.SCHEDULES) },
-        )
-        GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge))
-        GlassMenuItem(
-            text = stringResource(R.string.gerin_account_skills_title),
-            icon = HertzIcons.Sparkles,
-            trailingIcon = HertzIcons.ChevronRight,
-            onClick = { onSelect(GerinFeature.SKILLS) },
-        )
-        GlassMenuItem(
-            text = stringResource(R.string.gerin_account_agent_behavior_label),
-            icon = HertzIcons.Sliders,
-            trailingIcon = HertzIcons.ChevronRight,
-            onClick = { onSelect(GerinFeature.BEHAVIOR) },
-        )
-        GlassMenuItem(
-            text = stringResource(R.string.gerin_account_dreams_title),
-            icon = HertzIcons.Moon,
-            trailingIcon = HertzIcons.ChevronRight,
-            onClick = { onSelect(GerinFeature.DREAMS) },
-        )
-        GlassMenuItem(
-            text = stringResource(R.string.gerin_account_brain_title),
-            icon = HertzIcons.BrainMap,
-            trailingIcon = HertzIcons.ChevronRight,
-            onClick = { onSelect(GerinFeature.BRAIN) },
-        )
+        tiles.chunked(3).forEach { rowTiles ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+            ) {
+                rowTiles.forEach { tile ->
+                    GlassSurface(
+                        modifier = Modifier.weight(1f),
+                        shape = HertzShapes.CardInner,
+                        fill = HertzGlass.fill(),
+                        onClick = { onSelect(tile.feature) },
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    horizontal = HertzDimensions.GridMedium,
+                                    vertical = HertzDimensions.GridLarge,
+                                ),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(HertzShapes.Pill)
+                                    .background(HertzGlass.fillRaised()),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = tile.icon,
+                                    contentDescription = null,
+                                    tint = HertzGlass.contentOnGlass(),
+                                    modifier = Modifier.size(HertzDimensions.IconSize),
+                                )
+                            }
+                            Text(
+                                text = stringResource(tile.labelRes),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = HertzGlass.contentOnGlass(),
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1553,7 +1552,7 @@ private fun AgentReadOnlyToolChips(
             HertzCompactPill(
                 text = tool.name,
                 leadingIcon = when (tool.type) {
-                    "space" -> HertzIcons.Spaces
+                    "space" -> null
                     "office" -> HertzIcons.Office
                     "video" -> HertzIcons.Video
                     else -> HertzIcons.MiniApps

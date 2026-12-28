@@ -84,6 +84,7 @@ class GerinAgentViewModel @Inject constructor(
         .map { it.progress }
         .stateIn(viewModelScope, SharingStarted.Eagerly, repository.state.value.progress)
     val messages = repository.messages
+    val sessionLoaded: StateFlow<Boolean> = repository.sessionLoaded
     val authorizationUrl = repository.authorizationUrl
 
     private val _draft = MutableStateFlow("")
@@ -322,7 +323,6 @@ class GerinAgentViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        repository.stopForeground()
         super.onCleared()
     }
 }

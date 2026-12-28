@@ -85,8 +85,6 @@ fun GlassBar(
         }
         if (actions != null) {
             actions()
-        } else {
-            Spacer(Modifier.size(HertzDimensions.TouchTarget))
         }
     }
 }
@@ -140,8 +138,6 @@ fun ExternalChromeBar(
         }
         if (actions != null) {
             actions()
-        } else {
-            Spacer(Modifier.size(HertzDimensions.TouchTarget))
         }
     }
 }

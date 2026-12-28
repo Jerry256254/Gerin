@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,13 +58,11 @@ import cz.kuclab.hertzchat.ui.assistant.agent.GerinFeaturesViewModel
 import cz.kuclab.hertzchat.ui.assistant.agent.GerinUsageBar
 import cz.kuclab.hertzchat.ui.assistant.agent.gerinMascotState
 import cz.kuclab.hertzchat.ui.common.AppCard
-import cz.kuclab.hertzchat.ui.common.AppDropdownMenu
 import cz.kuclab.hertzchat.ui.common.AtomSpinner
 import cz.kuclab.hertzchat.ui.common.GerinContactAvatar
 import cz.kuclab.hertzchat.ui.common.GlassAmbientBackground
 import cz.kuclab.hertzchat.ui.common.GlassBar
 import cz.kuclab.hertzchat.ui.common.GlassDivider
-import cz.kuclab.hertzchat.ui.common.GlassMenuItem
 import cz.kuclab.hertzchat.ui.common.GlassPillButton
 import cz.kuclab.hertzchat.ui.common.GlassSwitch
 import cz.kuclab.hertzchat.ui.common.GlassTextButton
@@ -77,7 +74,6 @@ import cz.kuclab.hertzchat.ui.common.HertzListRow
 import cz.kuclab.hertzchat.ui.common.LanguagePickerRow
 import cz.kuclab.hertzchat.ui.common.glassClickable
 import cz.kuclab.hertzchat.ui.common.glassFocusRing
-import cz.kuclab.hertzchat.ui.common.glassPressAlpha
 import cz.kuclab.hertzchat.ui.common.softScrollFade
 import cz.kuclab.hertzchat.ui.theme.GerinPalette
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
@@ -91,9 +87,9 @@ import kotlinx.coroutines.delay
 /**
  * Unified Profile & Settings screen:
  * Account/Usage, Notifications, Email, Connectors (Calendar/Vault), Devices, Time zone,
- * Language, Media, Updates, About, and Log out.
+ * Language, Media storage, Updates, About, and Sign out.
  * Chat-only tools (Soul, Memory, Spaces, Files, Schedules, Skills, Behavior, Dreams, Brain)
- * live exclusively inside the Chat menu.
+ * live exclusively inside the Chat bottom sheet.
  */
 @Composable
 fun SettingsScreen(
@@ -158,7 +154,7 @@ fun SettingsScreen(
                     ) {
                         item(key = "profile-card") {
                             HertzListRow {
-                                SettingsCard {
+                                SettingsCompactCard {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -185,7 +181,7 @@ fun SettingsScreen(
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.padding(top = HertzDimensions.Grid),
+                                                    modifier = Modifier.padding(top = 2.dp),
                                                 )
                                             }
                                         }
@@ -218,7 +214,7 @@ fun SettingsScreen(
                         }
                         item(key = "notifications-card") {
                             HertzListRow {
-                                SettingsCard {
+                                SettingsCompactCard(verticalPadding = HertzDimensions.GridMedium) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -234,7 +230,7 @@ fun SettingsScreen(
                                                 text = stringResource(R.string.settings_notifications_subtitle),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(top = HertzDimensions.Grid),
+                                                modifier = Modifier.padding(top = 2.dp),
                                             )
                                         }
                                         GlassSwitch(
@@ -344,7 +340,7 @@ fun SettingsScreen(
                         }
                         item(key = "language-card") {
                             HertzListRow {
-                                SettingsCard {
+                                SettingsCompactCard(verticalPadding = HertzDimensions.Grid) {
                                     LanguagePickerRow(
                                         label = stringResource(R.string.settings_language_label),
                                         currentCode = settings.languageCode,
@@ -366,11 +362,6 @@ fun SettingsScreen(
                         item(key = "media-card") {
                             HertzListRow {
                                 SettingsCard {
-                                    MediaQualityRow(
-                                        current = settings.mediaQuality,
-                                        onChange = viewModel::setMediaQuality,
-                                    )
-                                    GlassDivider(modifier = Modifier.padding(vertical = HertzDimensions.CardPadding))
                                     StorageRow(
                                         bytes = mediaBytes,
                                         onClear = { confirmClearMedia = true },
@@ -416,10 +407,10 @@ fun SettingsScreen(
                         }
                         item(key = "about-card") {
                             HertzListRow {
-                                SettingsCard {
+                                SettingsCompactCard {
                                     Column(
                                         modifier = Modifier.fillMaxWidth(),
-                                        verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                                        verticalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
                                     ) {
                                         Text(
                                             "Gerin ${BuildConfig.VERSION_NAME}",
@@ -529,23 +520,21 @@ private fun SettingsTapRow(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val press = glassPressAlpha(interactionSource)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = HertzDimensions.TouchTarget)
+            .heightIn(min = 44.dp)
             .clip(HertzShapes.CardInner)
             .glassClickable(interactionSource, onClick)
-            .background(HertzGlass.contentOnGlass().copy(alpha = 0.08f * press), HertzShapes.CardInner)
             .glassFocusRing(HertzShapes.CardInner, interactionSource)
-            .padding(horizontal = HertzDimensions.Grid, vertical = HertzDimensions.GridLarge),
+            .padding(horizontal = HertzDimensions.Grid, vertical = HertzDimensions.GridMedium),
         horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(32.dp)
                     .clip(HertzShapes.Pill)
                     .background(HertzGlass.fillRaised()),
                 contentAlignment = Alignment.Center,
@@ -554,7 +543,7 @@ private fun SettingsTapRow(
                     imageVector = icon,
                     contentDescription = null,
                     tint = HertzGlass.contentOnGlass(),
-                    modifier = Modifier.size(HertzDimensions.IconSize),
+                    modifier = Modifier.size(HertzDimensions.IconSizeSmall),
                 )
             }
         }
@@ -585,7 +574,7 @@ private fun SettingsTapRow(
     }
 }
 
-/** Symmetric 16 dp padding on all 4 sides (left, right, top, bottom). */
+/** Symmetric 16 dp padding on all 4 sides (for action button cards like Media & Updates). */
 @Composable
 private fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     AppCard(modifier = Modifier.fillMaxWidth()) {
@@ -599,14 +588,31 @@ private fun SettingsCard(content: @Composable androidx.compose.foundation.layout
     }
 }
 
-/** Concentric 12 dp inset for cards holding tappable rows (12 dp + 4 dp row pad = 16 dp visual). */
+/** Tight compact card for single-row controls (Notifications, Language, Profile, About). */
+@Composable
+private fun SettingsCompactCard(
+    verticalPadding: Dp = HertzDimensions.GridLarge,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    AppCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = HertzDimensions.CardPadding, vertical = verticalPadding)
+                .animateContentSize(HertzMotion.containerSpec()),
+            content = content,
+        )
+    }
+}
+
+/** Tight concentric container for grouped tap rows with zero dead vertical gaps. */
 @Composable
 private fun SettingsListCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     AppCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(HertzDimensions.GridLarge)
+                .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.Grid)
                 .animateContentSize(HertzMotion.containerSpec()),
             content = content,
         )
@@ -639,41 +645,6 @@ private fun SectionTitle(
 }
 
 @Composable
-private fun MediaQualityRow(current: String, onChange: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    val options = listOf(
-        "ORIGINAL" to stringResource(R.string.settings_media_quality_original),
-        "HIGH" to stringResource(R.string.settings_media_quality_high),
-        "BALANCED" to stringResource(R.string.settings_media_quality_balanced),
-    )
-    val currentLabel = options.firstOrNull { it.first == current }?.second ?: current
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(R.string.settings_media_quality_label),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-        )
-        Box(contentAlignment = Alignment.CenterEnd) {
-            GlassTextButton(
-                text = currentLabel,
-                onClick = { expanded = true },
-                modifier = Modifier.wrapContentWidth(),
-            )
-            AppDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                options.forEach { (value, label) ->
-                    GlassMenuItem(text = label, onClick = { onChange(value); expanded = false })
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun UpdateCheckRow(
     currentVersion: String,
     state: UpdateCheckState,
@@ -682,7 +653,6 @@ private fun UpdateCheckRow(
     onDownload: (apkUrl: String, version: String) -> Unit,
     onOpenInstallSettings: () -> Unit,
 ) {
-    // Version header row: strictly symmetric 16 dp spacing above/below buttons.
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
