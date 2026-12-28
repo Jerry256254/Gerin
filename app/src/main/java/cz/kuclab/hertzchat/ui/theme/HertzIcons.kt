@@ -476,14 +476,13 @@ object HertzIcons {
         )
     }
 
-    /** Modern rounded workspace/rooms icon - projects with dedicated cloud folders and chats. */
+    /** Modern stacked project folders / rooms icon (24dp / 2dp round outline). */
     val Rooms: ImageVector by lazy {
         strokeIcon(
             "HertzRooms",
-            "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
-            "M9 4v16",
-            "M13 9h4",
-            "M13 14h3",
+            "M4 8V6a2 2 0 0 1 2-2h4.2l1.8 2H18a2 2 0 0 1 2 2v1",
+            "M3 11a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7z",
+            "M8 14.5h8",
         )
     }
 }

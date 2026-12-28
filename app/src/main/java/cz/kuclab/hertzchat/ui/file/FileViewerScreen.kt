@@ -198,7 +198,7 @@ private fun LocalFileViewerScaffold(
                 PdfPreview(file = file, hazeState = hazeState)
             } else {
                 Box(modifier = Modifier.fillMaxSize().haze(hazeState, HertzGlass.hazeStyle())) {
-                    GlassAmbientBackground()
+                    GlassAmbientBackground(animated = false)
                     when {
                         waiting -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             AtomSpinner(color = MaterialTheme.colorScheme.primary, size = HertzDimensions.SpinnerSizeLarge)
@@ -512,7 +512,7 @@ private fun PdfPreview(file: File, hazeState: HazeState) {
 
     Box(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().haze(hazeState, HertzGlass.hazeStyle())) {
-            GlassAmbientBackground()
+            GlassAmbientBackground(animated = false)
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 when {
                 failed -> Text(stringResource(R.string.file_pdf_open_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)

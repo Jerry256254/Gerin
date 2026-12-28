@@ -1,6 +1,9 @@
 package cz.kuclab.hertzchat.ui.common
 
+import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,17 +20,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import cz.kuclab.hertzchat.ui.theme.GerinPalette
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzMotion
@@ -37,6 +47,8 @@ import cz.kuclab.hertzchat.ui.theme.HertzShapes
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.hazeChild
+import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 /**
  * Modern rounded foggy frosted-glass language over pure #000000 OLED black:
@@ -44,13 +56,13 @@ import dev.chrisbanes.haze.hazeChild
  * uniform hairline edges, and zero gradients or 3D shadows.
  */
 object HertzGlass {
-    /** Translucent frosted glass pane over OLED black. */
+    /** Smoked frosted glass pane over OLED black: lets ambient ASCII waves breathe softly without hurting readability. */
     @Composable
-    fun fill(): Color = Color.White.copy(alpha = 0.065f)
+    fun fill(): Color = Color(0xFF17171B).copy(alpha = 0.74f)
 
     /** Slightly denser frosted glass for raised surfaces, inputs, and pills. */
     @Composable
-    fun fillRaised(): Color = Color.White.copy(alpha = 0.11f)
+    fun fillRaised(): Color = Color(0xFF242429).copy(alpha = 0.80f)
 
     /** Subtle frosted crimson tint for active inline highlights. */
     @Composable
@@ -324,15 +336,122 @@ fun GlassCircleButton(
     }
 }
 
-/** Pure flat #000000 OLED black canvas with zero gradients. */
+/**
+ * Pure #000000 OLED black canvas layered with a calm, slow-drifting crimson
+ * ASCII wave field so Home, Chat, and Settings feel alive and refract softly
+ * behind frosted glass surfaces without ever competing with foreground text.
+ * Full-screen media/document viewers pass [animated] = false for pure black.
+ */
 @Composable
-fun GlassAmbientBackground(modifier: Modifier = Modifier) {
+fun GlassAmbientBackground(
+    modifier: Modifier = Modifier,
+    animated: Boolean = true,
+) {
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color(GerinPalette.Background)),
-    )
+    ) {
+        if (animated) {
+            AsciiAmbientWaveBackground(modifier = Modifier.fillMaxSize())
+        }
+    }
 }
+
+/**
+ * Calming, ultra-low-power crimson ASCII interference wave over pure OLED black:
+ * - Zero per-frame allocations and zero Compose recompositions (state read only in Canvas draw).
+ * - Automatically pauses via [repeatOnLifecycle] when backgrounded (0% CPU).
+ * - Over half the screen stays pure #000000 OLED void between gentle breathing wave crests.
+ */
+@Composable
+private fun AsciiAmbientWaveBackground(modifier: Modifier = Modifier) {
+    val reduced = HertzMotion.reduced
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var phase by remember { mutableFloatStateOf(2.2f) }
+
+    LaunchedEffect(lifecycleOwner, reduced) {
+        if (reduced) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(AMBIENT_WAVE_FRAME_MS)
+                phase += 0.042f
+                if (phase > 628.3185f) phase -= 628.3185f
+            }
+        }
+    }
+
+    val paint = remember {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.MONOSPACE
+            isFakeBoldText = true
+            textAlign = Paint.Align.CENTER
+        }
+    }
+
+    Canvas(modifier = modifier) {
+        val t = phase
+        val cols = AMBIENT_WAVE_COLS
+        val rows = AMBIENT_WAVE_ROWS
+        val cellW = size.width / cols
+        val cellH = size.height / rows
+        paint.textSize = minOf(cellW * 1.12f, cellH * 0.82f).coerceAtLeast(10f)
+        val native = drawContext.canvas.nativeCanvas
+        val glyphs = AMBIENT_WAVE_GLYPHS
+        val palette = AMBIENT_WAVE_PALETTE
+        val maxGlyphIdx = glyphs.lastIndex
+        val maxColorIdx = palette.lastIndex
+        val invCols = 1f / (cols - 1)
+        val invRows = 1f / (rows - 1)
+        val t1 = t * 0.82f
+        val t2 = t * 0.52f
+        val t3 = t * 0.34f
+
+        for (y in 0 until rows) {
+            val ny = y * invRows
+            val ny1 = -ny * 3.8f + t1
+            val ny2 = ny * 5.2f - t2 + 1.7f
+            val ny3 = -ny * 3.1f + t3 + 3.1f
+            val baselineY = (y + 0.72f) * cellH
+            for (x in 0 until cols) {
+                val nx = x * invCols
+                val r1 = sin(nx * 5.0f + ny1) * 0.5f + 0.5f
+                val r2 = sin(nx * 2.7f + ny2) * 0.5f + 0.5f
+                val r3 = sin(nx * 3.1f + ny3) * 0.5f + 0.5f
+                val raw = r1 * 0.48f + r2 * 0.34f + r3 * 0.18f
+                if (raw <= 0.52f) continue
+                val crest = (raw - 0.52f) * 2.0833333f
+                val intensity = crest * crest
+                if (intensity <= 0.05f) continue
+                val glyphIdx = (intensity * maxGlyphIdx + 0.5f).toInt().coerceIn(1, maxGlyphIdx)
+                val colorIdx = (intensity * maxColorIdx).toInt().coerceIn(0, maxColorIdx)
+                paint.color = palette[colorIdx]
+                native.drawText(
+                    glyphs[glyphIdx],
+                    (x + 0.5f) * cellW,
+                    baselineY,
+                    paint,
+                )
+            }
+        }
+    }
+}
+
+private const val AMBIENT_WAVE_COLS = 28
+private const val AMBIENT_WAVE_ROWS = 54
+private const val AMBIENT_WAVE_FRAME_MS = 95L
+
+private val AMBIENT_WAVE_GLYPHS = arrayOf(" ", ".", ":", "-", "~", "=", "+", "*")
+
+private val AMBIENT_WAVE_PALETTE = intArrayOf(
+    0xFF340000.toInt(),
+    0xFF4F0000.toInt(),
+    0xFF6E0000.toInt(),
+    0xFF900000.toInt(),
+    0xFFB30000.toInt(),
+    0xFFD40606.toInt(),
+    0xFFEE1818.toInt(),
+)
 
 /** Glass-tinted container for modal content using the same neutral bounded material as menus. */
 @Composable

@@ -482,7 +482,7 @@ private fun ViewerImagePage(path: String?, hazeState: HazeState) {
             .build()
     }
     Box(modifier = Modifier.fillMaxSize().haze(hazeState, HertzGlass.hazeStyle())) {
-        GlassAmbientBackground()
+        GlassAmbientBackground(animated = false)
         AsyncImage(
             model = request,
             contentDescription = stringResource(R.string.media_fullscreen_image),
