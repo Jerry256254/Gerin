@@ -561,20 +561,33 @@ object GerinAccountJson {
             ?: optionalNonNegativeLong("odkazy"))
     }
 
-    /** GET /account/brain?node=<id>. The echoed id must match the request. */
+    /** GET /account/brain?node=<id>. Verifies echoed id when present; accepts JSON or raw text. */
     fun parseBrainNode(body: String, expectedId: String): AccountBrainNodeDetail {
+        val trimmed = body.trimStart()
+        if (!trimmed.startsWith("{")) {
+            if (body.length > MAX_TEXT_CHARS) throw AgentContractException("Brain node is too large")
+            return AccountBrainNodeDetail(id = expectedId, content = body)
+        }
         val root = objectBody(body)
-        // Live responses wrap the node in {"node": ...}; retain the old
-        // root shape for older servers without guessing a missing id.
-        val node = root.obj("node") ?: root
-        val id = node.requiredString("id", GerinAccountContract.MAX_BRAIN_NODE_PATH_CHARS)
-        if (id != expectedId) throw AgentContractException("Brain node id mismatch")
-        if (!isValidBrainNodePath(id)) throw AgentContractException("Invalid brain node id")
+        val node = root.obj("node") ?: root.obj("uzel") ?: root.obj("data") ?: root
+        val echoedId = node.optionalString("id", GerinAccountContract.MAX_BRAIN_NODE_PATH_CHARS)
+            ?: root.optionalString("id", GerinAccountContract.MAX_BRAIN_NODE_PATH_CHARS)
+        if (echoedId != null) {
+            if (echoedId != expectedId) throw AgentContractException("Brain node id mismatch")
+            if (!isValidBrainNodePath(echoedId)) throw AgentContractException("Invalid brain node id")
+        }
+        val content = node.firstContentString(MAX_TEXT_CHARS)
+            ?: root.firstContentString(MAX_TEXT_CHARS)
+            ?: if (node["content"] == JsonNull || node["obsah"] == JsonNull) {
+                ""
+            } else {
+                throw AgentContractException(
+                    "Brain node content is missing (keys: ${(root.keys + node.keys).distinct().joinToString()})",
+                )
+            }
         return AccountBrainNodeDetail(
-            id = id,
-            content = node.optionalString("content", MAX_TEXT_CHARS)
-                ?: node.optionalString("obsah", MAX_TEXT_CHARS)
-                ?: throw AgentContractException("Brain node content is missing"),
+            id = echoedId ?: expectedId,
+            content = content,
         )
     }
 
@@ -605,22 +618,38 @@ object GerinAccountJson {
         )
     }
 
-    /** GET /account/skills?path=<path>. A present path echo must match. */
+    /** GET /account/skills?path=<path>. A present path echo must match; accepts JSON or raw text. */
     fun parseSkillDetail(body: String, expectedPath: String): AccountSkillDetail {
+        val trimmed = body.trimStart()
+        if (!trimmed.startsWith("{")) {
+            if (body.length > MAX_TEXT_CHARS) throw AgentContractException("Skill detail is too large")
+            return AccountSkillDetail(path = expectedPath, name = null, description = null, content = body)
+        }
         val root = objectBody(body)
-        val skill = root.obj("skill") ?: root
+        val skill = root.obj("skill") ?: root.obj("file") ?: root.obj("data") ?: root
         val echoedPath = skill.optionalString("path", GerinAccountContract.MAX_SKILL_PATH_CHARS)
-        if (echoedPath != null && echoedPath != expectedPath) {
+            ?: root.optionalString("path", GerinAccountContract.MAX_SKILL_PATH_CHARS)
+        if (echoedPath != null && echoedPath.trimStart('/') != expectedPath.trimStart('/')) {
             throw AgentContractException("Skill path mismatch")
         }
+        val content = skill.firstContentString(MAX_TEXT_CHARS)
+            ?: skill.optionalString("skillMd", MAX_TEXT_CHARS)
+            ?: root.firstContentString(MAX_TEXT_CHARS)
+            ?: root.optionalString("skillMd", MAX_TEXT_CHARS)
+            ?: if (skill["content"] == JsonNull || skill["obsah"] == JsonNull) {
+                ""
+            } else {
+                throw AgentContractException(
+                    "Skill content is missing (keys: ${(root.keys + skill.keys).distinct().joinToString()})",
+                )
+            }
         return AccountSkillDetail(
             path = expectedPath,
-            name = skill.optionalString("name", MAX_LABEL_CHARS),
-            description = skill.optionalString("description", MAX_TEXT_CHARS),
-            content = skill.optionalString("content", MAX_TEXT_CHARS)
-                ?: skill.optionalString("obsah", MAX_TEXT_CHARS)
-                ?: skill.optionalString("text", MAX_TEXT_CHARS)
-                ?: throw AgentContractException("Skill content is missing"),
+            name = skill.optionalString("name", MAX_LABEL_CHARS)
+                ?: root.optionalString("name", MAX_LABEL_CHARS),
+            description = skill.optionalString("description", MAX_TEXT_CHARS)
+                ?: root.optionalString("description", MAX_TEXT_CHARS),
+            content = content,
         )
     }
 
@@ -742,21 +771,38 @@ object GerinAccountJson {
             return AccountDreamFileContent(name = expectedName, content = body)
         }
         val root = objectBody(body)
-        val echoedName = root.optionalString("name", 64)
+        val container = root.obj("file") ?: root.obj("dream") ?: root.obj("data") ?: root
+        val echoedName = container.optionalString("name", 64)
+            ?: container.optionalString("nazev", 64)
+            ?: root.optionalString("name", 64)
             ?: root.optionalString("nazev", 64)
+            ?: (root["file"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.take(64)
         if (echoedName != null && echoedName != expectedName) {
             throw AgentContractException("Dream file name mismatch")
         }
-        val content = root.optionalString("content", MAX_TEXT_CHARS)
-            ?: root.optionalString("obsah", MAX_TEXT_CHARS)
-            ?: root.optionalString("text", MAX_TEXT_CHARS)
-            ?: throw AgentContractException("Dream file content is missing")
+        val content = container.firstContentString(MAX_TEXT_CHARS)
+            ?: root.firstContentString(MAX_TEXT_CHARS)
+            ?: if (container["content"] == JsonNull || container["obsah"] == JsonNull) {
+                ""
+            } else {
+                throw AgentContractException(
+                    "Dream file content is missing (keys: ${(root.keys + container.keys).distinct().joinToString()})",
+                )
+            }
         return AccountDreamFileContent(
             name = expectedName,
             content = content,
             files = root.dreamFiles(required = false),
         )
     }
+
+    private fun JsonObject.firstContentString(maxChars: Int): String? =
+        optionalString("content", maxChars)
+            ?: optionalString("obsah", maxChars)
+            ?: optionalString("markdown", maxChars)
+            ?: optionalString("body", maxChars)
+            ?: optionalString("text", maxChars)
+            ?: optionalString("raw", maxChars)
 
     // ---------- GET /account/timezone ----------
 

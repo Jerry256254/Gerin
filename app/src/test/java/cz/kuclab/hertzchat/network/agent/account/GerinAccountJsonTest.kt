@@ -320,6 +320,18 @@ class GerinAccountJsonTest {
         assertEquals(1253L, json.files[0].sizeBytes)
         val raw = GerinAccountJson.parseDreamFile("# Raw dream\ntext", "2026-12-22.md")
         assertEquals("# Raw dream\ntext", raw.content)
+        val nested = GerinAccountJson.parseDreamFile(
+            """{"file":{"name":"2026-12-22.md","markdown":"# Nested dream"}}""",
+            "2026-12-22.md",
+        )
+        assertEquals("# Nested dream", nested.content)
+        val brainNoId = GerinAccountJson.parseBrainNode("""{"markdown":"# Node"}""", "hermes/SOUL.md")
+        assertEquals("# Node", brainNoId.content)
+        val skillNested = GerinAccountJson.parseSkillDetail(
+            """{"file":{"path":"/skills/demo/SKILL.md","body":"# Body"}}""",
+            "skills/demo/SKILL.md",
+        )
+        assertEquals("# Body", skillNested.content)
         expectContractFailure("""{"name":"other.md","content":"x"}""") {
             GerinAccountJson.parseDreamFile(it, "2026-12-22.md")
         }

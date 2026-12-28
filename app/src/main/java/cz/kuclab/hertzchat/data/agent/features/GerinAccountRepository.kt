@@ -1,6 +1,7 @@
 package cz.kuclab.hertzchat.data.agent.features
 
 import cz.kuclab.hertzchat.data.agent.GerinAgentRepository
+import cz.kuclab.hertzchat.network.agent.AgentApiException
 import cz.kuclab.hertzchat.network.agent.AgentContractException
 import cz.kuclab.hertzchat.network.agent.AgentSession
 import cz.kuclab.hertzchat.network.agent.account.AccountAgentDocuments
@@ -77,6 +78,7 @@ data class GerinAccountSectionState<out T>(
     val data: T? = null,
     val busy: Boolean = false,
     val errorCode: String? = null,
+    val errorDetail: String? = null,
 )
 
 /**
@@ -125,14 +127,16 @@ class GerinAccountRepository internal constructor(
         state: MutableStateFlow<GerinAccountSectionState<T>>,
         expectedResetGeneration: Long? = null,
         quietIfCached: Boolean = false,
+        clearData: Boolean = false,
     ): SectionRequest = synchronized(stateLock) {
         ensureResetGeneration(expectedResetGeneration)
         val currentResetGeneration = generation.get()
         val request = SectionRequest(currentResetGeneration, nextRequest(state))
+        val nextData = if (clearData) null else state.value.data
         // A refresh of data already on screen stays quiet, so opening a section
         // is not the moment the loading state appears.
-        val busy = !quietIfCached || state.value.data == null
-        state.update { it.copy(busy = busy, errorCode = null) }
+        val busy = !quietIfCached || nextData == null
+        state.update { it.copy(data = nextData, busy = busy, errorCode = null, errorDetail = null) }
         request
     }
 
@@ -304,7 +308,7 @@ class GerinAccountRepository internal constructor(
             publishLocalError(_brainNode, GerinAccountContract.E_INVALID_REQUEST)
             return
         }
-        loadSection(_brainNode, GerinAccountContract.SCOPE_READ) { session ->
+        loadSection(_brainNode, GerinAccountContract.SCOPE_READ, clearData = true) { session ->
             api.getBrainNode(session.accessToken, nodeId)
         }
     }
@@ -318,7 +322,7 @@ class GerinAccountRepository internal constructor(
             publishLocalError(_skillDetail, GerinAccountContract.E_INVALID_REQUEST)
             return
         }
-        loadSection(_skillDetail, GerinAccountContract.SCOPE_READ) { session ->
+        loadSection(_skillDetail, GerinAccountContract.SCOPE_READ, clearData = true) { session ->
             api.getSkillDetail(session.accessToken, path)
         }
     }
@@ -342,7 +346,7 @@ class GerinAccountRepository internal constructor(
             publishLocalError(_dreamFile, GerinAccountContract.E_INVALID_REQUEST)
             return
         }
-        loadSection(_dreamFile, GerinAccountContract.SCOPE_READ) { session ->
+        loadSection(_dreamFile, GerinAccountContract.SCOPE_READ, clearData = true) { session ->
             api.getDreamFile(session.accessToken, name)
         }
     }
@@ -643,6 +647,7 @@ class GerinAccountRepository internal constructor(
         scope: String,
         expectedResetGeneration: Long? = null,
         silentErrorIfCached: Boolean = false,
+        clearData: Boolean = false,
         onSuccess: ((T) -> Unit)? = null,
         fetch: suspend (AgentSession) -> T,
     ) = loadSectionCancellable(
@@ -650,6 +655,7 @@ class GerinAccountRepository internal constructor(
         scope,
         expectedResetGeneration,
         silentErrorIfCached = silentErrorIfCached,
+        clearData = clearData,
         onSuccess = onSuccess,
     ) { session, _ -> fetch(session) }
 
@@ -659,10 +665,11 @@ class GerinAccountRepository internal constructor(
         scope: String,
         expectedResetGeneration: Long? = null,
         silentErrorIfCached: Boolean = false,
+        clearData: Boolean = false,
         onSuccess: ((T) -> Unit)? = null,
         fetch: suspend (AgentSession, isStale: () -> Boolean) -> T,
     ) {
-        val request = beginRequest(state, expectedResetGeneration, quietIfCached = true)
+        val request = beginRequest(state, expectedResetGeneration, quietIfCached = true, clearData = clearData)
         try {
             val result = sessionAccess.withFreshSession { session ->
                 if (scope !in session.scopes) throw AgentScopeException(scope)
@@ -685,6 +692,11 @@ class GerinAccountRepository internal constructor(
             }
             throw error
         } catch (error: Throwable) {
+            val detail = when (error) {
+                is AgentApiException -> "HTTP ${error.httpStatus} (${error.code})"
+                is AgentContractException -> error.message
+                else -> error.message ?: error::class.java.simpleName
+            }
             synchronized(stateLock) {
                 if (!isCurrentRequest(state, request)) return
                 val keepQuiet = silentErrorIfCached && state.value.data != null
@@ -692,6 +704,7 @@ class GerinAccountRepository internal constructor(
                     it.copy(
                         busy = false,
                         errorCode = if (keepQuiet) null else error.featureErrorCode(),
+                        errorDetail = if (keepQuiet) null else detail,
                     )
                 }
             }

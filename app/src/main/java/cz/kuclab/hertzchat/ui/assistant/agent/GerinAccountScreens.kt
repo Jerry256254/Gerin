@@ -1,5 +1,6 @@
 package cz.kuclab.hertzchat.ui.assistant.agent
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -54,6 +55,7 @@ import cz.kuclab.hertzchat.network.agent.account.isValidGmailAddress
 import cz.kuclab.hertzchat.network.agent.account.isValidGmailAppPassword
 import cz.kuclab.hertzchat.network.agent.account.isValidIanaTimeZone
 import cz.kuclab.hertzchat.ui.common.AppCard
+import cz.kuclab.hertzchat.ui.common.AtomSpinner
 import cz.kuclab.hertzchat.ui.common.GlassDivider
 import cz.kuclab.hertzchat.ui.common.GlassPillButton
 import cz.kuclab.hertzchat.ui.common.GlassTextButton
@@ -62,6 +64,7 @@ import cz.kuclab.hertzchat.ui.common.HertzGlass
 import cz.kuclab.hertzchat.ui.common.HertzListRow
 import cz.kuclab.hertzchat.ui.common.HertzLinearProgressIndicator
 import cz.kuclab.hertzchat.ui.common.HertzTextField
+import cz.kuclab.hertzchat.ui.common.MarkdownText
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzIcons
 import cz.kuclab.hertzchat.ui.theme.HertzMotion
@@ -1182,6 +1185,118 @@ private fun ScheduleTaskCard(
     }
 }
 
+// ---------- shared detail page for brain / skills / dreams ----------
+
+@Composable
+private fun ReadOnlyDetailPage(
+    title: String,
+    subtitle: String?,
+    busy: Boolean,
+    content: String?,
+    errorCode: String?,
+    errorDetail: String?,
+    onRetry: () -> Unit,
+    onBack: () -> Unit,
+) {
+    BackHandler(onBack = onBack)
+    FeaturePage(
+        title = title,
+        subtitle = "",
+        onBack = onBack,
+        busy = false,
+        errorCode = null,
+        noticeCode = null,
+    ) {
+        if (!subtitle.isNullOrBlank() && subtitle != title) {
+            item(key = "detail-subtitle") {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        when {
+            busy && content == null -> item(key = "detail-loading") {
+                AppCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(HertzDimensions.CardPadding),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+                    ) {
+                        AtomSpinner(
+                            color = MaterialTheme.colorScheme.primary,
+                            size = HertzDimensions.IconSize,
+                        )
+                        Text(
+                            text = stringResource(R.string.gerin_feature_loading),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            errorCode != null -> item(key = "detail-error") {
+                AppCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(HertzDimensions.CardPadding),
+                        verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                    ) {
+                        Text(
+                            text = featureErrorText(errorCode),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        if (!errorDetail.isNullOrBlank()) {
+                            SelectionContainer {
+                                Text(
+                                    text = errorDetail,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        GlassPillButton(
+                            text = stringResource(R.string.common_retry),
+                            onClick = onRetry,
+                            filled = false,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+            content != null -> item(key = "detail-body") {
+                AppCard(modifier = Modifier.fillMaxWidth()) {
+                    SelectionContainer {
+                        if (content.isBlank()) {
+                            Text(
+                                text = stringResource(R.string.gerin_feature_empty),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(HertzDimensions.CardPadding),
+                            )
+                        } else {
+                            MarkdownText(
+                                text = content,
+                                color = HertzGlass.contentOnGlass(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(HertzDimensions.CardPadding),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 // ---------- brain ----------
 
 @Composable
@@ -1192,54 +1307,55 @@ internal fun AccountBrainFeature(
 ) {
     val state by viewModel.accountBrain.collectAsState()
     val nodeState by viewModel.accountBrainNode.collectAsState()
+    var selectedNode by remember { mutableStateOf<AccountBrainNode?>(null) }
     val brain = state.data
+
+    val current = selectedNode
+    if (current != null) {
+        ReadOnlyDetailPage(
+            title = current.title?.takeIf { it.isNotBlank() } ?: current.id,
+            subtitle = current.id,
+            busy = nodeState.busy,
+            content = nodeState.data?.content,
+            errorCode = nodeState.errorCode,
+            errorDetail = nodeState.errorDetail,
+            onRetry = { viewModel.loadBrainNode(current.id) },
+            onBack = {
+                selectedNode = null
+                viewModel.closeBrainNode()
+            },
+        )
+        return
+    }
+
     FeaturePage(
         title = stringResource(R.string.gerin_account_brain_title),
-        subtitle = stringResource(R.string.gerin_account_brain_subtitle),
+        subtitle = "",
         onBack = onBack,
-        busy = (state.busy && brain == null) || nodeState.busy,
-        errorCode = state.errorCode ?: nodeState.errorCode,
+        busy = state.busy && brain == null,
+        errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
-        val detail = nodeState.data
-        if (detail != null) {
-            item(key = "node-detail") {
-                AppCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
-                        Text(
-                            text = detail.id,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        SelectionContainer {
-                            Text(
-                                text = detail.content,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(top = HertzDimensions.GridMedium),
-                            )
-                        }
-                        GlassTextButton(
-                            text = stringResource(R.string.gerin_feature_back_to_profile),
-                            onClick = viewModel::closeBrainNode,
-                            modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridMedium),
-                        )
-                    }
-                }
-            }
-        }
         if (brain == null && !state.busy) {
             item(key = "empty") { FeatureEmpty(stringResource(R.string.gerin_feature_empty)) }
         }
         if (brain != null) {
             item(key = "counts") {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = HertzDimensions.Grid),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         text = stringResource(
                             R.string.gerin_account_brain_counts,
                             brain.nodes.size,
                             brain.edges.size,
                         ),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (brain.brokenLinks.isNotEmpty()) {
                         Text(
@@ -1249,7 +1365,6 @@ internal fun AccountBrainFeature(
                             ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(top = HertzDimensions.Grid),
                         )
                     }
                 }
@@ -1258,13 +1373,26 @@ internal fun AccountBrainFeature(
                 item(key = "no-nodes") {
                     FeatureEmpty(stringResource(R.string.gerin_account_brain_empty))
                 }
-            }
-            items(brain.nodes.size, key = { index -> brain.nodes[index].id }) { index ->
-                HertzListRow {
-                BrainNodeCard(
-                    node = brain.nodes[index],
-                    onOpen = { viewModel.loadBrainNode(brain.nodes[index].id) },
-                )
+            } else {
+                item(key = "nodes-card") {
+                    AppCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = HertzDimensions.CardPadding, vertical = HertzDimensions.Grid),
+                        ) {
+                            brain.nodes.forEachIndexed { index, node ->
+                                if (index > 0) GlassDivider()
+                                BrainNodeRow(
+                                    node = node,
+                                    onOpen = {
+                                        selectedNode = node
+                                        viewModel.loadBrainNode(node.id)
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1272,32 +1400,48 @@ internal fun AccountBrainFeature(
 }
 
 @Composable
-private fun BrainNodeCard(node: AccountBrainNode, onOpen: () -> Unit) {
-    AppCard(modifier = Modifier.fillMaxWidth(), onClick = onOpen) {
-        Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
+private fun BrainNodeRow(node: AccountBrainNode, onOpen: () -> Unit) {
+    val linkCount = node.links?.size?.toLong() ?: node.linkCount
+    val meta = buildList {
+        if (!node.type.isNullOrBlank()) add(node.type)
+        if (node.words != null || linkCount != null) {
+            add(stringResource(R.string.gerin_account_brain_node_stats, node.words ?: 0L, linkCount ?: 0L))
+        }
+    }.joinToString(" · ")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(HertzShapes.Small)
+            .clickable(onClick = onOpen)
+            .padding(vertical = HertzDimensions.GridLarge),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = node.title?.takeIf { it.isNotBlank() } ?: node.id,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            AccountStatusLine(null, node.id)
-            AccountStatusLine(null, node.type)
-            val linkCount = node.links?.size?.toLong() ?: node.linkCount
-            if (node.words != null || linkCount != null) {
+            if (meta.isNotBlank()) {
                 Text(
-                    text = stringResource(
-                        R.string.gerin_account_brain_node_stats,
-                        node.words ?: 0L,
-                        linkCount ?: 0L,
-                    ),
+                    text = meta,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = HertzDimensions.Grid),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }
+        Icon(
+            imageVector = HertzIcons.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+        )
     }
 }
 
@@ -1311,41 +1455,37 @@ internal fun AccountSkillsFeature(
 ) {
     val state by viewModel.accountSkills.collectAsState()
     val detailState by viewModel.accountSkillDetail.collectAsState()
+    var selectedSkill by remember { mutableStateOf<AccountSkill?>(null) }
     val skills = state.data
+
+    val current = selectedSkill
+    if (current != null) {
+        ReadOnlyDetailPage(
+            title = detailState.data?.name?.takeIf { it.isNotBlank() }
+                ?: current.name?.takeIf { it.isNotBlank() }
+                ?: current.path,
+            subtitle = current.path,
+            busy = detailState.busy,
+            content = detailState.data?.content,
+            errorCode = detailState.errorCode,
+            errorDetail = detailState.errorDetail,
+            onRetry = { viewModel.loadSkillDetail(current.path) },
+            onBack = {
+                selectedSkill = null
+                viewModel.closeSkillDetail()
+            },
+        )
+        return
+    }
+
     FeaturePage(
         title = stringResource(R.string.gerin_account_skills_title),
-        subtitle = stringResource(R.string.gerin_account_skills_subtitle),
+        subtitle = "",
         onBack = onBack,
-        busy = (state.busy && skills == null) || detailState.busy,
-        errorCode = state.errorCode ?: detailState.errorCode,
+        busy = state.busy && skills == null,
+        errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
-        val detail = detailState.data
-        if (detail != null) {
-            item(key = "skill-detail") {
-                AppCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
-                        Text(
-                            text = detail.name?.takeIf { it.isNotBlank() } ?: detail.path,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        SelectionContainer {
-                            Text(
-                                text = detail.content,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(top = HertzDimensions.GridMedium),
-                            )
-                        }
-                        GlassTextButton(
-                            text = stringResource(R.string.gerin_feature_back_to_profile),
-                            onClick = viewModel::closeSkillDetail,
-                            modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridMedium),
-                        )
-                    }
-                }
-            }
-        }
         if (skills == null && !state.busy) {
             item(key = "empty") { FeatureEmpty(stringResource(R.string.gerin_feature_empty)) }
         }
@@ -1367,13 +1507,26 @@ internal fun AccountSkillsFeature(
                 item(key = "no-skills") {
                     FeatureEmpty(stringResource(R.string.gerin_account_skills_empty))
                 }
-            }
-            items(skills.skills.size, key = { index -> skills.skills[index].path }) { index ->
-                HertzListRow {
-                SkillCard(
-                    skill = skills.skills[index],
-                    onOpen = { viewModel.loadSkillDetail(skills.skills[index].path) },
-                )
+            } else if (skills.skills.isNotEmpty()) {
+                item(key = "skills-card") {
+                    AppCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = HertzDimensions.CardPadding, vertical = HertzDimensions.Grid),
+                        ) {
+                            skills.skills.forEachIndexed { index, skill ->
+                                if (index > 0) GlassDivider()
+                                SkillRow(
+                                    skill = skill,
+                                    onOpen = {
+                                        selectedSkill = skill
+                                        viewModel.loadSkillDetail(skill.path)
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1381,19 +1534,40 @@ internal fun AccountSkillsFeature(
 }
 
 @Composable
-private fun SkillCard(skill: AccountSkill, onOpen: () -> Unit) {
-    AppCard(modifier = Modifier.fillMaxWidth(), onClick = onOpen) {
-        Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
+private fun SkillRow(skill: AccountSkill, onOpen: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(HertzShapes.Small)
+            .clickable(onClick = onOpen)
+            .padding(vertical = HertzDimensions.GridLarge),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = skill.name?.takeIf { it.isNotBlank() } ?: skill.path,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            AccountStatusLine(null, skill.path)
-            AccountStatusLine(null, skill.description)
+            val sub = skill.description?.takeIf { it.isNotBlank() } ?: skill.path
+            Text(
+                text = sub,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp),
+            )
         }
+        Icon(
+            imageVector = HertzIcons.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+        )
     }
 }
 
@@ -1493,41 +1667,35 @@ internal fun AccountDreamsFeature(
 ) {
     val state by viewModel.accountDreams.collectAsState()
     val fileState by viewModel.accountDreamFile.collectAsState()
+    var selectedFile by remember { mutableStateOf<AccountDreamFile?>(null) }
     val dreams = state.data
+
+    val current = selectedFile
+    if (current != null) {
+        ReadOnlyDetailPage(
+            title = current.name,
+            subtitle = formatBytes(current.sizeBytes),
+            busy = fileState.busy,
+            content = fileState.data?.content,
+            errorCode = fileState.errorCode,
+            errorDetail = fileState.errorDetail,
+            onRetry = { viewModel.loadDreamFile(current.name) },
+            onBack = {
+                selectedFile = null
+                viewModel.closeDreamFile()
+            },
+        )
+        return
+    }
+
     FeaturePage(
         title = stringResource(R.string.gerin_account_dreams_title),
-        subtitle = stringResource(R.string.gerin_account_dreams_subtitle),
+        subtitle = "",
         onBack = onBack,
-        busy = (state.busy && dreams == null) || fileState.busy,
-        errorCode = state.errorCode ?: fileState.errorCode,
+        busy = state.busy && dreams == null,
+        errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
-        val file = fileState.data
-        if (file != null) {
-            item(key = "file-content") {
-                AppCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
-                        Text(
-                            text = file.name,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        SelectionContainer {
-                            Text(
-                                text = file.content,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(top = HertzDimensions.GridMedium),
-                            )
-                        }
-                        GlassTextButton(
-                            text = stringResource(R.string.gerin_feature_back_to_profile),
-                            onClick = viewModel::closeDreamFile,
-                            modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridMedium),
-                        )
-                    }
-                }
-            }
-        }
         if (dreams == null && !state.busy) {
             item(key = "empty") { FeatureEmpty(stringResource(R.string.gerin_feature_empty)) }
         }
@@ -1541,13 +1709,26 @@ internal fun AccountDreamsFeature(
                 item(key = "no-files") {
                     FeatureEmpty(stringResource(R.string.gerin_account_dreams_empty))
                 }
-            }
-            items(dreams.files.size, key = { index -> dreams.files[index].name }) { index ->
-                HertzListRow {
-                DreamFileCard(
-                    file = dreams.files[index],
-                    onOpen = { viewModel.loadDreamFile(dreams.files[index].name) },
-                )
+            } else if (dreams.files.isNotEmpty()) {
+                item(key = "dreams-card") {
+                    AppCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = HertzDimensions.CardPadding, vertical = HertzDimensions.Grid),
+                        ) {
+                            dreams.files.forEachIndexed { index, file ->
+                                if (index > 0) GlassDivider()
+                                DreamFileRow(
+                                    file = file,
+                                    onOpen = {
+                                        selectedFile = file
+                                        viewModel.loadDreamFile(file.name)
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1555,23 +1736,36 @@ internal fun AccountDreamsFeature(
 }
 
 @Composable
-private fun DreamFileCard(file: AccountDreamFile, onOpen: () -> Unit) {
-    AppCard(modifier = Modifier.fillMaxWidth(), onClick = onOpen) {
-        Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
-            Text(
-                text = file.name,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = formatBytes(file.sizeBytes),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = HertzDimensions.Grid),
-            )
-        }
+private fun DreamFileRow(file: AccountDreamFile, onOpen: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(HertzShapes.Small)
+            .clickable(onClick = onOpen)
+            .padding(vertical = HertzDimensions.GridLarge),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+    ) {
+        Text(
+            text = file.name,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = formatBytes(file.sizeBytes),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        Icon(
+            imageVector = HertzIcons.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+        )
     }
 }
 
