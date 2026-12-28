@@ -91,11 +91,10 @@ fun ActionTileView(
         modifier = modifier
             .clip(tileShape)
             .background(
-                if (enabled) HertzGlass.fillRaised().copy(alpha = 0.65f)
+                if (enabled) HertzGlass.fillRaised()
                 else content.copy(alpha = 0.04f),
                 tileShape,
             )
-            .glassEdge(tileShape, interaction)
             .clickable(
                 interactionSource = interaction,
                 indication = null,

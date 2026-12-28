@@ -69,7 +69,7 @@
     <string name="voice_hold_to_record">Удерживай для записи голосового сообщения</string>
     <string name="voice_recording_elapsed">%1$s (отпусти)</string>
     <string name="gerin_home_account">Аккаунт</string>
-    <string name="gerin_home_open_chat">Открыть чат с Gerin</string>
+    <string name="gerin_home_open_chat">Открыть чат</string>
     <string name="gerin_home_connected">Аккаунт подключён</string>
     <string name="gerin_home_connect_hint">Подключи аккаунт в чате с Gerin.</string>
     <string name="gerin_home_widget_needs_account">Сначала подключи аккаунт Gerin.</string>

@@ -39,7 +39,6 @@ fun GlassTextButton(
         shape = HertzShapes.Control,
         fill = Color.Transparent,
         showEdge = false,
-        showSheen = false,
         shadowElevation = HertzDimensions.NoElevation,
         onClick = onClick,
         enabled = enabled,
@@ -61,7 +60,7 @@ fun GlassTextButton(
     }
 }
 
-/** Primary crimson glass, outlined smoked glass, or destructive pill action. */
+/** Flat crimson, smoked glass, or destructive pill action. */
 @Composable
 fun GlassPillButton(
     text: String,
@@ -77,9 +76,9 @@ fun GlassPillButton(
     val containerColor = when {
         !enabled -> HertzGlass.fill()
         filled && destructive -> scheme.error
-        filled -> scheme.primary.copy(alpha = if (hazeState != null) 0.90f else 1f)
+        filled -> scheme.primary
         destructive -> scheme.errorContainer.copy(alpha = 0.45f)
-        else -> HertzGlass.fillRaised().copy(alpha = 0.62f)
+        else -> HertzGlass.fillRaised()
     }
     val contentColor = when {
         !enabled -> HertzGlass.contentOnGlass().copy(alpha = 0.38f)
@@ -87,7 +86,6 @@ fun GlassPillButton(
         filled -> scheme.onPrimary
         else -> HertzGlass.contentOnGlass()
     }
-    val useAccentEdge = enabled && (filled || destructive)
     GlassSurface(
         modifier = modifier.defaultMinSize(
             minWidth = HertzDimensions.TouchTarget,
@@ -95,9 +93,10 @@ fun GlassPillButton(
         ),
         shape = HertzShapes.Control,
         fill = containerColor,
-        accentEdge = useAccentEdge,
-        shadowElevation = if (filled && enabled) HertzDimensions.FloatingElevation else HertzDimensions.NoElevation,
-        hazeState = hazeState,
+        showEdge = !filled || !enabled,
+        accentEdge = !filled && destructive && enabled,
+        shadowElevation = HertzDimensions.NoElevation,
+        hazeState = if (filled) null else hazeState,
         onClick = onClick,
         enabled = enabled,
     ) {

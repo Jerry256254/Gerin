@@ -85,6 +85,7 @@ fun HertzNavHost(
                 onOpenAccount = { navController.navigate(Routes.ACCOUNT) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenChat = { navController.navigate(Routes.GERIN_AGENT) },
+                onOpenFeature = { feature -> navController.navigate(Routes.settingsFeature(feature.name)) },
                 onReady = onHomeReady,
             )
         }

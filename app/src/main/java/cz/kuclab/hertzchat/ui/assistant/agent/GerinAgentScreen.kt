@@ -1134,7 +1134,7 @@ private fun AgentMessageRow(
                 GlassSurface(
                     shape = if (message.fromMe) HertzShapes.BubbleMine else HertzShapes.BubbleTheirs,
                     fill = if (message.fromMe) HertzGlass.bubbleMine() else HertzGlass.bubbleTheirs(),
-                    accentEdge = message.fromMe,
+                    showEdge = !message.fromMe,
                     shadowElevation = HertzDimensions.NoElevation,
                 ) {
                     Text(

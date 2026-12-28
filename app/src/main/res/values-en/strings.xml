@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Gerin</string>
 <string name="gerin_home_account">Account</string>
-    <string name="gerin_home_open_chat">Open chat with Gerin</string>
+    <string name="gerin_home_open_chat">Open chat</string>
     <string name="gerin_home_connected">Account connected</string>
     <string name="gerin_home_connect_hint">Connect the account in the chat with Gerin.</string>
     <string name="gerin_home_widget_needs_account">Connect the Gerin account in chat first.</string>

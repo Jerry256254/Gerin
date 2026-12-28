@@ -1,7 +1,6 @@
 package cz.kuclab.hertzchat.ui.common
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,17 +22,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.dp
 import cz.kuclab.hertzchat.ui.theme.GerinPalette
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzMotion
@@ -45,86 +39,57 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.hazeChild
 
 /**
- * The app's glass language: smoked optical obsidian glass over pure OLED black
- * with subtle crimson refraction, a vertical beveled specular rim, and real blur.
- *
- * Two blur mechanisms, because Android gives no single one:
- * - in-layout chrome and home surfaces blur via Haze: the screen puts
- *   [dev.chrisbanes.haze.haze] on the background or scrolling content and passes
- *   the [HazeState] down to glass surfaces, which register with [hazeChild].
- * - popup menus, dialogs and bottom sheets use [activityGlassBlur]: a neutral
- *   activity snapshot drawn only inside the element's clipped bounds.
+ * Flat smoked-glass language over pure #000000 black: translucent surfaces with
+ * real Haze blur over scrolling content, uniform 1 dp hairline borders, and
+ * zero gradients, drop shadows, or 3D bevels.
  */
 object HertzGlass {
-    /** Smoked translucent pane for cards, rows and incoming messages. */
+    /** Flat smoked pane for cards, rows and incoming messages. */
     @Composable
-    fun fill(): Color = Color(GerinPalette.SurfaceContainer).copy(alpha = 0.64f)
+    fun fill(): Color = Color(GerinPalette.SurfaceContainer).copy(alpha = 0.78f)
 
-    /** Raised smoked pane for floating pills, switches and active surfaces. */
+    /** Raised flat smoked pane for pills and inner surfaces. */
     @Composable
-    fun fillRaised(): Color = Color(GerinPalette.SurfaceHigh).copy(alpha = 0.78f)
+    fun fillRaised(): Color = Color(GerinPalette.SurfaceHigh).copy(alpha = 0.86f)
 
-    /** Subtle ruby-tinted smoked glass for active states, badges and subtle highlights. */
+    /** Subtle flat red tint for active or highlighted pill chips. */
     @Composable
     fun fillAccentTint(): Color = Color(GerinPalette.Primary).copy(alpha = 0.16f)
 
-    /** Pinned composer and controls use a denser frosted pane for crisp legibility. */
+    /** Pinned composer and floating controls. */
     @Composable
-    fun fillPinned(): Color = Color(GerinPalette.SurfaceHigh).copy(alpha = 0.82f)
+    fun fillPinned(): Color = Color(GerinPalette.SurfaceHigh).copy(alpha = 0.88f)
 
-    /** Menus stay crisp over the page while letting internal blur breathe softly. */
+    /** Menus stay crisp over blurred background. */
     @Composable
-    fun menuFill(): Color = Color(GerinPalette.SurfaceHighest).copy(alpha = 0.90f)
+    fun menuFill(): Color = Color(GerinPalette.SurfaceHighest).copy(alpha = 0.92f)
 
-    /** Dialogs and sheets stay readable over the page with soft internal blur. */
+    /** Dialogs and sheets stay readable over blurred background. */
     @Composable
-    fun dialogFill(): Color = Color(GerinPalette.SurfaceHighest).copy(alpha = 0.94f)
+    fun dialogFill(): Color = Color(GerinPalette.SurfaceHighest).copy(alpha = 0.96f)
 
-    /** Base glass edge color. */
+    /** Uniform flat glass hairline edge. */
     @Composable
     fun stroke(): Color = Color(GerinPalette.Border)
 
-    /** Directional top-lit specular glass bevel brush. */
+    /** Uniform flat red hairline edge. */
     @Composable
-    fun edgeBrush(accent: Boolean = false): Brush = if (accent) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color(GerinPalette.BorderAccentTop),
-                Color(GerinPalette.BorderAccent),
-                Color(GerinPalette.Primary).copy(alpha = 0.28f),
-            ),
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color(GerinPalette.BorderHighlight),
-                Color(GerinPalette.Border),
-                Color(GerinPalette.BorderSubtle),
-            ),
-        )
-    }
+    fun accentStroke(): Color = Color(GerinPalette.BorderAccent)
 
-    /** Subtle top specular reflection inside smoked glass panes. */
+    /** Flat frosted tint used by in-layout Haze surfaces. */
     @Composable
-    fun sheenBrush(accent: Boolean = false): Brush = Brush.verticalGradient(
-        0.0f to Color.White.copy(alpha = if (accent) 0.14f else 0.06f),
-        0.45f to Color.Transparent,
-    )
+    fun hazeTint(): Color = Color(GerinPalette.SurfaceContainer).copy(alpha = 0.62f)
 
-    /** Frosted smoked tint used by in-layout Haze surfaces. */
-    @Composable
-    fun hazeTint(): Color = Color(GerinPalette.SurfaceLow).copy(alpha = 0.50f)
-
-    /** Shared Haze style for neutral smoked glass. */
+    /** Shared Haze style for blurred floating chrome. */
     @Composable
     fun hazeStyle(tint: Color = hazeTint()): HazeStyle =
         HazeStyle(tint = tint, blurRadius = HertzDimensions.BlurRadius, noiseFactor = 0f)
 
-    /** Own messages use pure crimson red. */
+    /** Own messages use flat pure crimson red. */
     @Composable
     fun bubbleMine(): Color = MaterialTheme.colorScheme.primary
 
-    /** Other people's bubbles use neutral smoked glass. */
+    /** Incoming messages use flat smoked glass. */
     @Composable
     fun bubbleTheirs(): Color = fill()
 
@@ -137,19 +102,15 @@ object HertzGlass {
     fun accentText(): Color = Color(GerinPalette.PrimaryText)
 }
 
-/**
- * Beveled specular hairline edge around a glass surface. Top catches light
- * crisply and fades toward the bottom edge for tangible optical depth.
- */
+/** Flat 1 dp hairline edge around a glass surface, with focus ring support. */
 fun Modifier.glassEdge(
     shape: Shape,
     interactionSource: MutableInteractionSource? = null,
     accent: Boolean = false,
 ): Modifier = composed {
     val focused = interactionSource?.collectIsFocusedAsState()?.value == true
-    val base = border(width = HertzDimensions.Hairline, brush = HertzGlass.edgeBrush(accent), shape = shape)
-    // Focus adds an instant ring; the base hairline never changes width, so
-    // focusing a field cannot re-measure or shift its contents by one pixel.
+    val color = if (accent) HertzGlass.accentStroke() else HertzGlass.stroke()
+    val base = border(width = HertzDimensions.Hairline, color = color, shape = shape)
     if (focused) {
         base.border(width = HertzDimensions.FocusRing, color = MaterialTheme.colorScheme.primary, shape = shape)
     } else {
@@ -175,8 +136,8 @@ fun Modifier.glassFocusRing(
 }
 
 /**
- * One smoked-glass panel: tinted shadow, translucent fill or live Haze blur,
- * subtle top optical sheen, and a directional beveled specular hairline.
+ * Flat smoked-glass surface: translucent fill or live Haze blur, uniform 1 dp
+ * hairline edge, and zero drop shadows or gradients.
  */
 @Composable
 fun GlassSurface(
@@ -185,8 +146,7 @@ fun GlassSurface(
     fill: Color = HertzGlass.fill(),
     showEdge: Boolean = true,
     accentEdge: Boolean = false,
-    showSheen: Boolean = true,
-    shadowElevation: Dp = HertzDimensions.GlassElevation,
+    shadowElevation: Dp = HertzDimensions.NoElevation,
     onClick: (() -> Unit)? = null,
     hazeState: HazeState? = null,
     onLongClick: (() -> Unit)? = null,
@@ -199,7 +159,6 @@ fun GlassSurface(
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val interactive = enabled && (onClick != null || onLongClick != null)
     val press = if (interactive) glassPressAlpha(source) else 0f
-    val scrim = MaterialTheme.colorScheme.scrim
     val pressColor = HertzGlass.contentOnGlass()
     val defaultFill = HertzGlass.fill()
     val useHaze = hazeState != null && !internalBlur
@@ -229,41 +188,24 @@ fun GlassSurface(
         Modifier.glassFocusRing(shape, source)
     }
     val underlay = if (useHaze) resolvedHazeTint else fill
-    val renderSheen = showSheen && (useHaze || fill.alpha > 0.02f)
-    val sheen = HertzGlass.sheenBrush(accent = accentEdge)
     Box(
         modifier = modifier
-            .shadow(
-                shadowElevation,
-                shape,
-                clip = false,
-                ambientColor = scrim.copy(alpha = 0.45f),
-                spotColor = scrim.copy(alpha = 0.65f),
-            )
             .clip(shape)
-            // Internal blur gets its own empty background child below. Applying
-            // a render effect to this parent would blur content() as well.
             .then(if (internalBlur) Modifier else Modifier.background(underlay))
             .then(hazeMod)
-            .then(if (renderSheen && !internalBlur) Modifier.background(sheen) else Modifier)
             .then(clickableMod)
             .then(if (internalBlur) Modifier else edgeMod),
     ) {
         if (internalBlur) {
             Box(Modifier.matchParentSize().activityGlassBlur())
-            // A translucent reading fill sits above the blurred bitmap and
-            // below the sharp content, exactly like the in-layout Haze chrome.
             Box(Modifier.matchParentSize().background(underlay))
-            if (renderSheen) {
-                Box(Modifier.matchParentSize().background(sheen))
-            }
         }
         content()
         if (internalBlur) {
             Box(Modifier.matchParentSize().then(edgeMod))
         }
         if (press > 0f) {
-            Box(Modifier.matchParentSize().background(pressColor.copy(alpha = 0.09f * press), shape))
+            Box(Modifier.matchParentSize().background(pressColor.copy(alpha = 0.08f * press), shape))
         }
     }
 }
@@ -363,17 +305,16 @@ fun GlassCircleButton(
     // and buttons are never scaled or otherwise deformed.
     val interactionSource = remember { MutableInteractionSource() }
     val press = if (enabled) glassPressAlpha(interactionSource) else 0f
-    val scrim = MaterialTheme.colorScheme.scrim
     val pressColor = HertzGlass.contentOnGlass()
     val effectiveIconTint = if (enabled) iconTint else iconTint.copy(alpha = 0.38f)
     val discSize = visualSize ?: size
-    val isAccent = (accent || danger) && enabled
-    val edge = if (showFocusRing) {
-        Modifier.glassEdge(HertzShapes.Pill, interactionSource, accent = isAccent)
-    } else {
-        Modifier.border(HertzDimensions.Hairline, HertzGlass.edgeBrush(accent = isAccent), HertzShapes.Pill)
+    val isSolidFill = (accent || danger) && enabled
+    val edge = when {
+        isSolidFill && showFocusRing -> Modifier.glassFocusRing(HertzShapes.Pill, interactionSource)
+        isSolidFill -> Modifier
+        showFocusRing -> Modifier.glassEdge(HertzShapes.Pill, interactionSource)
+        else -> Modifier.border(HertzDimensions.Hairline, HertzGlass.stroke(), HertzShapes.Pill)
     }
-    val sheen = HertzGlass.sheenBrush(accent = isAccent)
     Box(
         modifier = modifier
             .size(size)
@@ -383,17 +324,9 @@ fun GlassCircleButton(
         Box(
             modifier = Modifier
                 .size(discSize)
-                .shadow(
-                    shadowElevation,
-                    HertzShapes.Pill,
-                    clip = false,
-                    ambientColor = scrim.copy(alpha = 0.45f),
-                    spotColor = scrim.copy(alpha = 0.60f),
-                )
                 .clip(HertzShapes.Pill)
                 .background(underlay)
                 .then(hazeMod)
-                .background(sheen)
                 .then(edge),
             contentAlignment = Alignment.Center,
         ) {
@@ -404,51 +337,20 @@ fun GlassCircleButton(
                 modifier = Modifier.offset(x = iconOffset.x, y = iconOffset.y).size(iconSize),
             )
             if (press > 0f) {
-                Box(Modifier.matchParentSize().background(pressColor.copy(alpha = 0.11f * press), HertzShapes.Pill))
+                Box(Modifier.matchParentSize().background(pressColor.copy(alpha = 0.10f * press), HertzShapes.Pill))
             }
         }
     }
 }
 
-/**
- * Pure OLED black canvas with two disciplined pure-crimson optical light pools.
- * Most of the screen remains true #000000 black while frosted Haze panes catch
- * subtle ruby refraction behind their beveled glass edges.
- */
+/** Pure flat #000000 OLED black canvas with zero gradients. */
 @Composable
 fun GlassAmbientBackground(modifier: Modifier = Modifier) {
-    val black = Color(GerinPalette.Background)
-    val crimson = Color(GerinPalette.Primary)
-    Canvas(modifier = modifier.fillMaxSize()) {
-        drawRect(color = black)
-        val longest = maxOf(size.width, size.height).coerceAtLeast(1f)
-        // Upper-right studio key glow behind header and calendar glass.
-        val topCenter = Offset(size.width * 0.88f, size.height * 0.08f)
-        drawRect(
-            brush = Brush.radialGradient(
-                colorStops = arrayOf(
-                    0.0f to crimson.copy(alpha = 0.28f),
-                    0.42f to crimson.copy(alpha = 0.10f),
-                    1.0f to Color.Transparent,
-                ),
-                center = topCenter,
-                radius = longest * 0.68f,
-            ),
-        )
-        // Lower-left deep ruby rim glow behind tasks and floating chat dock.
-        val bottomCenter = Offset(size.width * 0.10f, size.height * 0.92f)
-        drawRect(
-            brush = Brush.radialGradient(
-                colorStops = arrayOf(
-                    0.0f to crimson.copy(alpha = 0.22f),
-                    0.45f to crimson.copy(alpha = 0.07f),
-                    1.0f to Color.Transparent,
-                ),
-                center = bottomCenter,
-                radius = longest * 0.62f,
-            ),
-        )
-    }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(GerinPalette.Background)),
+    )
 }
 
 /** Glass-tinted container for modal content using the same neutral bounded material as menus. */

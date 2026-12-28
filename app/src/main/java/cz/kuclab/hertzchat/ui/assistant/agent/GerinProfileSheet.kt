@@ -1,13 +1,7 @@
 package cz.kuclab.hertzchat.ui.assistant.agent
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,36 +19,29 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.data.agent.GerinAgentState
 import cz.kuclab.hertzchat.data.agent.GerinAgentStatus
 import cz.kuclab.hertzchat.network.agent.account.AccountUsage
 import cz.kuclab.hertzchat.ui.common.AppCard
 import cz.kuclab.hertzchat.ui.common.GerinContactAvatar
-import cz.kuclab.hertzchat.ui.common.GlassDivider
 import cz.kuclab.hertzchat.ui.common.GerinMascotState
+import cz.kuclab.hertzchat.ui.common.GlassDivider
 import cz.kuclab.hertzchat.ui.common.GlassPillButton
 import cz.kuclab.hertzchat.ui.common.GlassSurface
 import cz.kuclab.hertzchat.ui.common.HertzGlass
 import cz.kuclab.hertzchat.ui.common.HertzLinearProgressIndicator
-import cz.kuclab.hertzchat.ui.common.softScrollFade
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzIcons
-import cz.kuclab.hertzchat.ui.theme.HertzMotion
 import cz.kuclab.hertzchat.ui.theme.HertzShapes
 import java.text.NumberFormat
 import java.util.Locale
@@ -70,7 +56,6 @@ internal fun GerinProfileContent(
     onLogout: () -> Unit,
 ) {
     val usageState by viewModel.accountUsage.collectAsState()
-    var expandedDrawer by remember { mutableStateOf<ProfileDrawer?>(null) }
     LaunchedEffect(state.hasLink, state.status) {
         if (state.hasLink && state.status == GerinAgentStatus.CONNECTED) {
             viewModel.ensureUsageLoaded()
@@ -82,7 +67,6 @@ internal fun GerinProfileContent(
             .fillMaxWidth()
             .fillMaxHeight()
             .verticalScroll(rememberScrollState())
-            .softScrollFade()
             .padding(horizontal = HertzDimensions.ScreenPadding)
             .padding(top = HertzDimensions.BarContentTop)
             .padding(bottom = HertzDimensions.SectionSpaceLarge + HertzDimensions.ScreenPadding),
@@ -94,7 +78,7 @@ internal fun GerinProfileContent(
             state = mascotState,
         )
         Text(
-            "Gerin",
+            stringResource(R.string.app_name),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(top = HertzDimensions.GridLarge),
@@ -110,11 +94,12 @@ internal fun GerinProfileContent(
                 modifier = Modifier.padding(top = HertzDimensions.Grid),
             )
         }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = HertzDimensions.GridXXLarge),
-            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.RowSpacing),
+                .padding(top = HertzDimensions.SectionSpace),
+            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
         ) {
             GerinProfileTile(
                 modifier = Modifier.weight(1f),
@@ -135,31 +120,10 @@ internal fun GerinProfileContent(
             busy = usageState.busy,
             hasError = usageState.errorCode != null,
             onClick = { onOpenFeature(GerinFeature.USAGE) },
-            modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridXLarge),
+            modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridLarge),
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridLarge),
-            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
-        ) {
-            GlassPillButton(
-                text = stringResource(R.string.gerin_profile_open_calendar),
-                icon = HertzIcons.Calendar,
-                onClick = { onOpenFeature(GerinFeature.AGENDA) },
-                filled = false,
-                modifier = Modifier.weight(1f),
-            )
-            GlassPillButton(
-                text = stringResource(R.string.gerin_profile_open_todos),
-                icon = HertzIcons.Checklist,
-                onClick = { onOpenFeature(GerinFeature.TODOS) },
-                filled = false,
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        ProfileDrawer(
-            drawer = ProfileDrawer.WORKSPACE,
+        ProfileSectionCard(
             title = stringResource(R.string.gerin_profile_drawer_workspace),
             icon = HertzIcons.Spaces,
             entries = listOf(
@@ -167,130 +131,68 @@ internal fun GerinProfileContent(
                 ProfileEntry(GerinFeature.FILES, R.string.gerin_files_title),
                 ProfileEntry(GerinFeature.SCHEDULES, R.string.gerin_account_schedules_title),
             ),
-            expanded = expandedDrawer == ProfileDrawer.WORKSPACE,
-            onToggle = {
-                expandedDrawer = if (expandedDrawer == ProfileDrawer.WORKSPACE) {
-                    null
-                } else {
-                    ProfileDrawer.WORKSPACE
-                }
-            },
             onOpenFeature = onOpenFeature,
         )
-        ProfileDrawer(
-            drawer = ProfileDrawer.CONNECTORS,
-            title = stringResource(R.string.gerin_profile_drawer_connectors),
-            icon = HertzIcons.Connectors,
-            entries = listOf(
-                ProfileEntry(GerinFeature.CONNECTORS, R.string.gerin_profile_apps),
-                ProfileEntry(GerinFeature.GMAIL, R.string.gerin_account_gmail_title),
-                ProfileEntry(GerinFeature.CALENDAR, R.string.gerin_account_calendar_title),
-                ProfileEntry(GerinFeature.VAULT, R.string.gerin_profile_vault),
-            ),
-            expanded = expandedDrawer == ProfileDrawer.CONNECTORS,
-            onToggle = {
-                expandedDrawer = if (expandedDrawer == ProfileDrawer.CONNECTORS) {
-                    null
-                } else {
-                    ProfileDrawer.CONNECTORS
-                }
-            },
-            onOpenFeature = onOpenFeature,
-        )
-        ProfileDrawer(
-            drawer = ProfileDrawer.ACCOUNT,
+
+        ProfileSectionCard(
             title = stringResource(R.string.gerin_profile_drawer_account),
             icon = HertzIcons.Account,
             entries = listOf(
-                ProfileEntry(GerinFeature.USAGE, R.string.gerin_account_usage_title),
                 ProfileEntry(GerinFeature.DEVICES, R.string.gerin_devices_title),
                 ProfileEntry(GerinFeature.TIMEZONE, R.string.gerin_account_timezone_title),
             ),
-            expanded = expandedDrawer == ProfileDrawer.ACCOUNT,
-            onToggle = {
-                expandedDrawer = if (expandedDrawer == ProfileDrawer.ACCOUNT) {
-                    null
-                } else {
-                    ProfileDrawer.ACCOUNT
-                }
-            },
             onOpenFeature = onOpenFeature,
-            modifier = Modifier.padding(bottom = HertzDimensions.GridMedium),
         )
 
         GlassPillButton(
             text = stringResource(R.string.gerin_agent_logout),
             onClick = onLogout,
-            modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridXLarge),
+            modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.SectionSpace),
             filled = false,
             destructive = true,
         )
     }
 }
 
-private enum class ProfileDrawer { AGENT, WORKSPACE, CONNECTORS, ACCOUNT }
-
 private data class ProfileEntry(val feature: GerinFeature, val titleResource: Int)
 
 @Composable
-private fun ProfileDrawer(
-    drawer: ProfileDrawer,
+private fun ProfileSectionCard(
     title: String,
     icon: ImageVector,
     entries: List<ProfileEntry>,
-    expanded: Boolean,
-    onToggle: () -> Unit,
     onOpenFeature: (GerinFeature) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = HertzMotion.containerSpec(),
-        label = "gerinProfileDrawer-${drawer.name}",
-    )
-    AppCard(modifier = modifier.fillMaxWidth().padding(top = HertzDimensions.GridMedium)) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = HertzDimensions.TouchTarget)
-                    .clickable(onClick = onToggle)
-                    .padding(horizontal = HertzDimensions.CardPadding),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = HertzGlass.accentText(),
-                    modifier = Modifier.size(HertzDimensions.IconSize),
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    HertzIcons.ScrollDown,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(HertzDimensions.IconSize).rotate(rotation),
-                )
-            }
-            AnimatedVisibility(
-                visible = expanded,
-                enter = expandVertically(HertzMotion.containerSpec()),
-                exit = shrinkVertically(HertzMotion.overlayExitSpec()),
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    entries.forEach { entry ->
+    Column(modifier = modifier.fillMaxWidth().padding(top = HertzDimensions.SectionSpace)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(bottom = HertzDimensions.GridMedium),
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = HertzGlass.accentText(),
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = HertzDimensions.GridMedium),
+            )
+        }
+        AppCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                entries.forEachIndexed { index, entry ->
+                    if (index > 0) {
                         GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.CardPadding))
-                        GerinProfileActionRow(
-                            title = stringResource(entry.titleResource),
-                            onClick = { onOpenFeature(entry.feature) },
-                        )
                     }
+                    GerinProfileActionRow(
+                        title = stringResource(entry.titleResource),
+                        onClick = { onOpenFeature(entry.feature) },
+                    )
                 }
             }
         }
@@ -383,49 +285,34 @@ private fun GerinProfileTile(
     onClick: () -> Unit,
 ) {
     GlassSurface(
-        modifier = modifier.heightIn(min = HertzDimensions.ProfileTileMinHeight),
+        modifier = modifier.heightIn(min = HertzDimensions.ControlHeight),
         shape = HertzShapes.Card,
         fill = HertzGlass.fill(),
-        shadowElevation = HertzDimensions.NoElevation,
         onClick = onClick,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(HertzDimensions.CardPadding),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = HertzDimensions.CardPadding, vertical = HertzDimensions.GridLarge),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = HertzGlass.accentText(),
                 modifier = Modifier
                     .padding(end = HertzDimensions.GridMedium)
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(HertzGlass.fillAccentTint()),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = HertzGlass.accentText(),
-                    modifier = Modifier.size(HertzDimensions.IconSizeSmall),
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    stringResource(R.string.gerin_agent_handle_with_care),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = HertzDimensions.Grid),
-                )
-            }
+                    .size(HertzDimensions.IconSize),
+            )
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             Icon(
                 HertzIcons.ChevronRight,
                 contentDescription = null,
@@ -451,21 +338,21 @@ private fun GerinProfileActionRow(
             .padding(horizontal = HertzDimensions.CardPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                HertzIcons.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(start = HertzDimensions.GridMedium)
-                    .size(HertzDimensions.IconSize),
-            )
+        Text(
+            title,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            HertzIcons.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(start = HertzDimensions.GridMedium)
+                .size(HertzDimensions.IconSize),
+        )
     }
 }

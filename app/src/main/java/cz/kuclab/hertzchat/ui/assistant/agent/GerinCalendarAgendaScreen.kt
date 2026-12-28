@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -435,7 +436,8 @@ private fun CalendarDayCell(
                 Box(
                     modifier = Modifier
                         .padding(top = 1.dp)
-                        .size(3.dp)
+                        .width(10.dp)
+                        .height(2.dp)
                         .clip(HertzShapes.Pill)
                         .background(if (cell.eventCount > 0) dotColor else Color.Transparent),
                 )

@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Gerin</string>
 <string name="gerin_home_account">Účet</string>
-    <string name="gerin_home_open_chat">Otevřít chat s Gerinem</string>
+    <string name="gerin_home_open_chat">Otevřít chat</string>
     <string name="gerin_home_connected">Účet je připojený</string>
     <string name="gerin_home_connect_hint">Připoj účet v chatu s Gerinem.</string>
     <string name="gerin_home_widget_needs_account">Nejdřív připoj Gerin účet v chatu.</string>

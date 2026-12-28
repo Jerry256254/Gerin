@@ -69,7 +69,7 @@
     <string name="voice_hold_to_record">Maintiens appuyé pour enregistrer un message vocal</string>
     <string name="voice_recording_elapsed">%1$s (relâche)</string>
     <string name="gerin_home_account">Compte</string>
-    <string name="gerin_home_open_chat">Ouvrir le chat avec Gerin</string>
+    <string name="gerin_home_open_chat">Ouvrir le chat</string>
     <string name="gerin_home_connected">Compte connecté</string>
     <string name="gerin_home_connect_hint">Connecte le compte dans le chat avec Gerin.</string>
     <string name="gerin_home_widget_needs_account">Connecte d’abord le compte Gerin.</string>

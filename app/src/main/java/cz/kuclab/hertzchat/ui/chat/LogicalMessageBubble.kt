@@ -163,7 +163,7 @@ private fun SingleBubble(
         MessageType.TEXT -> GlassSurface(
             shape = shape,
             fill = fill,
-            accentEdge = accentEdge,
+            showEdge = !accentEdge,
             shadowElevation = HertzDimensions.NoElevation,
             onLongClick = onLongClick,
             modifier = Modifier.widthIn(
@@ -195,7 +195,7 @@ private fun SingleBubble(
         MessageType.VOICE -> GlassSurface(
             shape = shape,
             fill = fill,
-            accentEdge = accentEdge,
+            showEdge = !accentEdge,
             shadowElevation = HertzDimensions.NoElevation,
             modifier = Modifier.widthIn(
                 min = singleBubbleMinWidth(message.type),
@@ -236,7 +236,7 @@ private fun BatchBubble(
     GlassSurface(
         shape = shape,
         fill = fill,
-        accentEdge = accentEdge,
+        showEdge = !accentEdge,
         shadowElevation = HertzDimensions.NoElevation,
         onLongClick = onLongClick,
         modifier = Modifier.widthIn(

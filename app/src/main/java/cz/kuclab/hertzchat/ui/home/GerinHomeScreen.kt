@@ -2,7 +2,6 @@ package cz.kuclab.hertzchat.ui.home
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -52,6 +50,7 @@ import cz.kuclab.hertzchat.ui.assistant.agent.CalendarEditorTarget
 import cz.kuclab.hertzchat.ui.assistant.agent.CalendarEventEditorDialog
 import cz.kuclab.hertzchat.ui.assistant.agent.CalendarMonthGrid
 import cz.kuclab.hertzchat.ui.assistant.agent.GerinAgentViewModel
+import cz.kuclab.hertzchat.ui.assistant.agent.GerinFeature
 import cz.kuclab.hertzchat.ui.assistant.agent.GerinFeaturesViewModel
 import cz.kuclab.hertzchat.ui.assistant.agent.buildCalendarMonth
 import cz.kuclab.hertzchat.ui.assistant.agent.defaultCalendarSelectedDate
@@ -92,6 +91,7 @@ fun GerinHomeScreen(
     onOpenAccount: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenChat: () -> Unit,
+    onOpenFeature: (GerinFeature) -> Unit = {},
     onReady: () -> Unit = {},
     agentViewModel: GerinAgentViewModel = hiltViewModel(),
     featureViewModel: GerinFeaturesViewModel = hiltViewModel(),
@@ -102,9 +102,8 @@ fun GerinHomeScreen(
     val month by featureViewModel.agendaMonth.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     val connected = state.hasLink && state.status == GerinAgentStatus.CONNECTED
-    val liveOnline = state.networkOnline && connected
     val mascotState = gerinMascotState(
-        connected = liveOnline,
+        connected = state.networkOnline && connected,
         hasLink = state.hasLink,
         phase = null,
         errorCode = state.errorCode,
@@ -122,8 +121,6 @@ fun GerinHomeScreen(
     val hazeState = remember { HazeState() }
     Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            // Haze source sits cleanly behind every floating glass pane so live
-            // frosted blur refracts the obsidian-and-crimson optical field.
             GlassAmbientBackground(
                 modifier = Modifier.haze(hazeState, HertzGlass.hazeStyle()),
             )
@@ -138,11 +135,9 @@ fun GerinHomeScreen(
             ) {
                 HomeTopStrip(
                     mascotState = mascotState,
-                    online = liveOnline,
                     hazeState = hazeState,
                     onOpenSettings = onOpenSettings,
                     onOpenAccount = onOpenAccount,
-                    onOpenChat = onOpenChat,
                 )
 
                 HomeCalendarWidget(
@@ -153,6 +148,7 @@ fun GerinHomeScreen(
                     events = calendarState.data?.events.orEmpty(),
                     month = month,
                     hazeState = hazeState,
+                    onOpenAgenda = { onOpenFeature(GerinFeature.AGENDA) },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -162,14 +158,13 @@ fun GerinHomeScreen(
                     errorCode = todosState.errorCode,
                     todos = todosState.data,
                     hazeState = hazeState,
+                    onOpenTodos = { onOpenFeature(GerinFeature.TODOS) },
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
 
                 GlassPillButton(
                     text = stringResource(R.string.gerin_home_open_chat),
-                    icon = HertzIcons.Agent,
                     onClick = onOpenChat,
-                    hazeState = hazeState,
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                 )
             }
@@ -180,11 +175,9 @@ fun GerinHomeScreen(
 @Composable
 private fun HomeTopStrip(
     mascotState: GerinMascotState,
-    online: Boolean,
     hazeState: HazeState,
     onOpenSettings: () -> Unit,
     onOpenAccount: () -> Unit,
-    onOpenChat: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -204,8 +197,6 @@ private fun HomeTopStrip(
         GlassSurface(
             shape = HertzShapes.Pill,
             hazeState = hazeState,
-            shadowElevation = HertzDimensions.FloatingElevation,
-            onClick = onOpenChat,
             modifier = Modifier.height(42.dp),
         ) {
             Row(
@@ -216,7 +207,7 @@ private fun HomeTopStrip(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 GerinContactAvatar(
-                    size = 30.dp,
+                    size = 28.dp,
                     contentDescription = null,
                     state = mascotState,
                 )
@@ -227,26 +218,6 @@ private fun HomeTopStrip(
                     color = HertzGlass.contentOnGlass(),
                     maxLines = 1,
                 )
-                Box(
-                    modifier = Modifier
-                        .size(12.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (online) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-                            else Color.Transparent,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (online) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.65f),
-                            ),
-                    )
-                }
             }
         }
 
@@ -271,6 +242,7 @@ private fun HomeCalendarWidget(
     events: List<AccountCalendarEvent>,
     month: YearMonth,
     hazeState: HazeState,
+    onOpenAgenda: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = Locale.getDefault()
@@ -303,7 +275,6 @@ private fun HomeCalendarWidget(
     AppCard(
         modifier = modifier,
         hazeState = hazeState,
-        shadowElevation = HertzDimensions.FloatingElevation,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = HomeCardHorizontal, vertical = HomeCardVertical),
@@ -330,21 +301,36 @@ private fun HomeCalendarWidget(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = monthTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = HertzGlass.contentOnGlass(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(HertzShapes.Pill)
+                            .clickable(onClick = onOpenAgenda)
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = monthTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = HertzGlass.contentOnGlass(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Icon(
+                            imageVector = HertzIcons.ChevronRight,
+                            contentDescription = stringResource(R.string.gerin_profile_open_calendar),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                     if (showTodayJump) {
                         GlassSurface(
                             shape = HertzShapes.Pill,
                             fill = HertzGlass.fillAccentTint(),
-                            accentEdge = true,
-                            shadowElevation = HertzDimensions.NoElevation,
+                            showEdge = false,
                             onClick = {
                                 selectedDateState = today
                                 viewModel.changeAgendaMonth(YearMonth.from(today))
@@ -424,8 +410,8 @@ private fun HomeCalendarWidget(
                 val stripClickable = !busy && (firstEvent == null || !firstEvent.readOnly)
                 GlassSurface(
                     shape = HertzShapes.CardInner,
-                    fill = HertzGlass.fillRaised().copy(alpha = 0.70f),
-                    shadowElevation = HertzDimensions.NoElevation,
+                    fill = HertzGlass.fillRaised(),
+                    showEdge = false,
                     onClick = if (stripClickable) {
                         {
                             editorTarget = if (firstEvent != null && !firstEvent.readOnly) {
@@ -450,11 +436,6 @@ private fun HomeCalendarWidget(
                             modifier = Modifier
                                 .clip(HertzShapes.Pill)
                                 .background(HertzGlass.fillAccentTint())
-                                .border(
-                                    HertzDimensions.Hairline,
-                                    Color(GerinPalette.BorderAccent),
-                                    HertzShapes.Pill,
-                                )
                                 .padding(horizontal = 8.dp, vertical = 2.dp),
                         ) {
                             Text(
@@ -532,9 +513,8 @@ private fun CompactCalendarIconButton(
 ) {
     GlassSurface(
         shape = HertzShapes.Pill,
-        fill = if (accent) HertzGlass.fillAccentTint() else HertzGlass.fillRaised().copy(alpha = 0.72f),
-        accentEdge = accent && enabled,
-        shadowElevation = HertzDimensions.NoElevation,
+        fill = if (accent) HertzGlass.fillAccentTint() else HertzGlass.fillRaised(),
+        showEdge = false,
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.size(30.dp),
@@ -559,6 +539,7 @@ private fun HomeTodoWidget(
     errorCode: String?,
     todos: AccountTodos?,
     hazeState: HazeState,
+    onOpenTodos: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selectedList by rememberSaveable { mutableStateOf("user") }
@@ -567,7 +548,6 @@ private fun HomeTodoWidget(
     AppCard(
         modifier = modifier,
         hazeState = hazeState,
-        shadowElevation = HertzDimensions.FloatingElevation,
     ) {
         Column(
             modifier = Modifier
@@ -581,7 +561,11 @@ private fun HomeTodoWidget(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(HertzShapes.Pill)
+                        .clickable(enabled = connected, onClick = onOpenTodos)
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -598,11 +582,6 @@ private fun HomeTodoWidget(
                             modifier = Modifier
                                 .clip(HertzShapes.Pill)
                                 .background(HertzGlass.fillAccentTint())
-                                .border(
-                                    HertzDimensions.Hairline,
-                                    Color(GerinPalette.BorderAccent),
-                                    HertzShapes.Pill,
-                                )
                                 .padding(horizontal = 7.dp, vertical = 1.dp),
                         ) {
                             Text(
@@ -613,6 +592,14 @@ private fun HomeTodoWidget(
                                 maxLines = 1,
                             )
                         }
+                    }
+                    if (connected) {
+                        Icon(
+                            imageVector = HertzIcons.ChevronRight,
+                            contentDescription = stringResource(R.string.gerin_profile_open_todos),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
                 }
                 if (connected && todos != null) {
@@ -674,8 +661,6 @@ private fun HomeTodoWidget(
                             )
                         }
                     } else {
-                        // Measure remaining height dynamically so tasks fill the card
-                        // cleanly without scrolling or clipping on any phone size.
                         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
                             val slotHeight = HomeTodoRowHeight + HomeTodoRowGap
                             val fitAll = ((maxHeight + HomeTodoRowGap) / slotHeight).toInt().coerceAtLeast(1)
@@ -726,8 +711,8 @@ private fun HomeTodoCompactSwitch(
 ) {
     GlassSurface(
         shape = HertzShapes.Pill,
-        fill = Color(GerinPalette.SurfaceLow).copy(alpha = 0.80f),
-        shadowElevation = HertzDimensions.NoElevation,
+        fill = Color(GerinPalette.SurfaceLow),
+        showEdge = false,
         modifier = Modifier.height(30.dp),
     ) {
         Row(
@@ -788,23 +773,17 @@ private fun HomeTodoSwitchPill(
 private fun HomeCompactTodoPill(item: AccountTodoItem) {
     GlassSurface(
         shape = HertzShapes.CardInner,
-        fill = HertzGlass.fillRaised().copy(alpha = 0.68f),
-        shadowElevation = HertzDimensions.NoElevation,
+        fill = HertzGlass.fillRaised(),
+        showEdge = false,
         modifier = Modifier.fillMaxWidth().height(HomeTodoRowHeight),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-            )
             Text(
                 text = item.text.ifBlank { stringResource(R.string.gerin_todos_untitled) },
                 style = MaterialTheme.typography.bodySmall,

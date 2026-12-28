@@ -17,12 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -54,7 +52,6 @@ import cz.kuclab.hertzchat.ui.common.GlassAmbientBackground
 import cz.kuclab.hertzchat.ui.common.GlassBar
 import cz.kuclab.hertzchat.ui.common.GlassDivider
 import cz.kuclab.hertzchat.ui.common.GlassMenuItem
-import cz.kuclab.hertzchat.ui.common.GlassSwitch
 import cz.kuclab.hertzchat.ui.common.GlassPillButton
 import cz.kuclab.hertzchat.ui.common.GlassTextButton
 import cz.kuclab.hertzchat.ui.common.HertzGlass
@@ -63,7 +60,6 @@ import cz.kuclab.hertzchat.ui.common.HertzLinearProgressIndicator
 import cz.kuclab.hertzchat.ui.common.HertzListHost
 import cz.kuclab.hertzchat.ui.common.HertzListRow
 import cz.kuclab.hertzchat.ui.common.LanguagePickerRow
-import cz.kuclab.hertzchat.ui.navigation.SpawnScreen
 import cz.kuclab.hertzchat.ui.common.glassClickable
 import cz.kuclab.hertzchat.ui.common.glassFocusRing
 import cz.kuclab.hertzchat.ui.common.glassPressAlpha
@@ -154,34 +150,6 @@ fun SettingsScreen(
                 }
             }
 
-            item { HertzListRow { SectionTitle(Icons.Filled.Home, stringResource(R.string.gerin_profile_drawer_workspace)) } }
-            item {
-                HertzListRow {
-                SettingsCard {
-                    SettingsTapRow(
-                        icon = null,
-                        title = stringResource(R.string.gerin_agent_spaces),
-                        subtitle = null,
-                        onClick = { onOpenFeature(cz.kuclab.hertzchat.ui.assistant.agent.GerinFeature.SPACES) },
-                    )
-                    GlassDivider()
-                    SettingsTapRow(
-                        icon = null,
-                        title = stringResource(R.string.gerin_files_title),
-                        subtitle = null,
-                        onClick = { onOpenFeature(cz.kuclab.hertzchat.ui.assistant.agent.GerinFeature.FILES) },
-                    )
-                    GlassDivider()
-                    SettingsTapRow(
-                        icon = null,
-                        title = stringResource(R.string.gerin_account_schedules_title),
-                        subtitle = null,
-                        onClick = { onOpenFeature(cz.kuclab.hertzchat.ui.assistant.agent.GerinFeature.SCHEDULES) },
-                    )
-                }
-                }
-            }
-
             item { HertzListRow { SectionTitle(Icons.Filled.Lock, stringResource(R.string.gerin_profile_drawer_connectors)) } }
             item {
                 HertzListRow {
@@ -264,12 +232,7 @@ fun SettingsScreen(
                         Text(
                             stringResource(R.string.settings_about_description),
                             style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text(
-                            stringResource(R.string.settings_about_repo_pending),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = HertzGlass.accentText(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -379,74 +342,6 @@ private fun SectionTitle(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = HertzDimensions.GridMedium),
         )
-    }
-}
-
-@Composable
-private fun SettingsSwitchRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector?,
-    title: String,
-    subtitle: String?,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = HertzDimensions.GridLarge),
-        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            icon?.let {
-                Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = HertzDimensions.GridLarge))
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title)
-                subtitle?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
-        }
-        GlassSwitch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            contentDescription = title,
-        )
-    }
-}
-
-@Composable
-private fun SpawnScreenRow(current: String, onChange: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    val options = listOf(
-        SpawnScreen.HOME to stringResource(R.string.settings_spawn_gerin),
-        SpawnScreen.GERIN to stringResource(R.string.settings_spawn_gerin),
-    )
-    val currentLabel = options.firstOrNull { it.first == current }?.second
-        ?: stringResource(R.string.settings_spawn_gerin)
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.settings_spawn_label), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                stringResource(R.string.settings_spawn_subtitle),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Box(contentAlignment = Alignment.CenterEnd) {
-            GlassTextButton(
-                text = currentLabel,
-                onClick = { expanded = true },
-                modifier = Modifier.wrapContentWidth(),
-            )
-            AppDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                options.forEach { (value, label) ->
-                    GlassMenuItem(text = label, onClick = { onChange(value); expanded = false })
-                }
-            }
-        }
     }
 }
 

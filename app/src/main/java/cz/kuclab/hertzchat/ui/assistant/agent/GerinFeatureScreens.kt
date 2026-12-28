@@ -6,10 +6,12 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -52,6 +54,7 @@ import cz.kuclab.hertzchat.network.agent.features.VaultCredentialMetadata
 import cz.kuclab.hertzchat.network.agent.features.heygerinSpaceActionUrlOrNull
 import cz.kuclab.hertzchat.network.agent.features.isValidVaultOrigin
 import cz.kuclab.hertzchat.ui.common.AppCard
+import cz.kuclab.hertzchat.ui.common.GlassBar
 import cz.kuclab.hertzchat.ui.common.GlassDivider
 import cz.kuclab.hertzchat.ui.common.GlassPillButton
 import cz.kuclab.hertzchat.ui.common.GlassSurface
@@ -66,6 +69,8 @@ import cz.kuclab.hertzchat.ui.common.softScrollFade
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzIcons
 import cz.kuclab.hertzchat.ui.theme.HertzShapes
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
@@ -113,78 +118,65 @@ internal fun FeaturePage(
 ) {
     val domainConflictHandled = errorCode == "E_VERSION_CONFLICT" &&
         (noticeCode == "BEHAVIOR_CONFLICT" || noticeCode == "CALENDAR_CONFLICT")
-    Column(
+    val hazeState = remember { HazeState() }
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .fillMaxHeight(),
     ) {
-        GlassPillButton(
-            text = stringResource(R.string.gerin_feature_back_to_profile),
-            onClick = onBack,
-            filled = false,
-            icon = HertzIcons.Back,
-            modifier = Modifier.fillMaxWidth().padding(
-                horizontal = HertzDimensions.ScreenPadding,
-                vertical = HertzDimensions.ScreenPadding,
-            ),
-        )
-        HertzListHost {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .softScrollFade(),
-            contentPadding = PaddingValues(
-                start = HertzDimensions.ScreenPadding,
-                end = HertzDimensions.ScreenPadding,
-                bottom = HertzDimensions.SectionSpaceLarge,
-            ),
-            verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
-        ) {
-            item(key = "header") {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+        Box(modifier = Modifier.fillMaxSize().haze(hazeState, HertzGlass.hazeStyle())) {
+            HertzListHost {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = HertzDimensions.ScreenPadding,
+                        end = HertzDimensions.ScreenPadding,
+                        top = HertzDimensions.BarContentTop,
+                        bottom = HertzDimensions.SectionSpaceLarge,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
                 ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.padding(top = HertzDimensions.Grid),
-                    )
+                    if (subtitle.isNotBlank()) {
+                        item(key = "header") {
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    if (busy) {
+                        item(key = "busy") {
+                            Text(
+                                text = stringResource(R.string.gerin_feature_loading),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = HertzGlass.accentText(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    if (noticeCode != null) {
+                        item(key = "notice") {
+                            FeatureMessage(text = featureNoticeText(noticeCode), error = false)
+                        }
+                    }
+                    if (errorCode != null && !domainConflictHandled) {
+                        item(key = "error") {
+                            FeatureMessage(text = featureErrorText(errorCode), error = true)
+                        }
+                    }
+                    content()
                 }
             }
-            if (busy) {
-                item(key = "busy") {
-                    Text(
-                        text = stringResource(R.string.gerin_feature_loading),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = HertzGlass.accentText(),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-            if (noticeCode != null) {
-                item(key = "notice") {
-                    FeatureMessage(text = featureNoticeText(noticeCode), error = false)
-                }
-            }
-            if (errorCode != null && !domainConflictHandled) {
-                item(key = "error") {
-                    FeatureMessage(text = featureErrorText(errorCode), error = true)
-                }
-            }
-            content()
         }
-        }
+        GlassBar(
+            title = title,
+            hazeState = hazeState,
+            onBack = onBack,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
     }
 }
 

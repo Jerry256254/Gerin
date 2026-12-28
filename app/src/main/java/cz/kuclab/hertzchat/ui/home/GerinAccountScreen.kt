@@ -50,7 +50,17 @@ fun GerinAccountScreen(
     val hazeState = remember { HazeState() }
     Scaffold { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            Box(modifier = Modifier.fillMaxSize().haze(hazeState, HertzGlass.hazeStyle())) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (activeFeature == null) {
+                            Modifier.haze(hazeState, HertzGlass.hazeStyle())
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
                 GlassAmbientBackground()
                 val featureEnter = HertzMotion.containerSpec<Float>()
                 val featureExit = HertzMotion.overlayExitSpec<Float>()

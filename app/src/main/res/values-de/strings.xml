@@ -69,7 +69,7 @@
     <string name="voice_hold_to_record">Gedrückt halten, um eine Sprachnachricht aufzunehmen</string>
     <string name="voice_recording_elapsed">%1$s (loslassen)</string>
     <string name="gerin_home_account">Konto</string>
-    <string name="gerin_home_open_chat">Chat mit Gerin öffnen</string>
+    <string name="gerin_home_open_chat">Chat öffnen</string>
     <string name="gerin_home_connected">Konto verbunden</string>
     <string name="gerin_home_connect_hint">Verbinde das Konto im Chat mit Gerin.</string>
     <string name="gerin_home_widget_needs_account">Verbinde zuerst das Gerin-Konto.</string>

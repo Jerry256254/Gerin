@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -222,57 +220,41 @@ internal fun TodoTaskRow(item: AccountTodoItem, completed: Boolean) {
         fill = HertzGlass.fill(),
         shadowElevation = HertzDimensions.NoElevation,
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(HertzDimensions.CardPadding),
-            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
-            verticalAlignment = Alignment.Top,
         ) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 6.dp)
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (completed) {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                        } else {
-                            HertzGlass.accentText()
-                        },
-                    ),
+            Text(
+                text = item.text.ifBlank { stringResource(R.string.gerin_todos_untitled) },
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = if (completed) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    HertzGlass.contentOnGlass()
+                },
+                modifier = Modifier.fillMaxWidth(),
             )
-            Column(modifier = Modifier.weight(1f)) {
+            if (!item.due.isNullOrBlank()) {
                 Text(
-                    text = item.text.ifBlank { stringResource(R.string.gerin_todos_untitled) },
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = if (completed) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        HertzGlass.contentOnGlass()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(R.string.gerin_todos_due, item.due),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = HertzDimensions.Grid),
                 )
-                if (!item.due.isNullOrBlank()) {
-                    Text(
-                        text = stringResource(R.string.gerin_todos_due, item.due),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = HertzDimensions.Grid),
-                    )
-                }
-                val note = item.note?.trim().orEmpty()
-                if (note.isNotEmpty()) {
-                    var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
-                    var canExpand by remember(item.id, note) { mutableStateOf(false) }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateContentSize(HertzMotion.containerSpec()),
-                    ) {
+            }
+            val note = item.note?.trim().orEmpty()
+            if (note.isNotEmpty()) {
+                var expanded by rememberSaveable(item.id) { mutableStateOf(false) }
+                var canExpand by remember(item.id, note) { mutableStateOf(false) }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(HertzMotion.containerSpec()),
+                ) {
                     Text(
                         text = note,
                         style = MaterialTheme.typography.bodySmall,
@@ -294,7 +276,6 @@ internal fun TodoTaskRow(item: AccountTodoItem, completed: Boolean) {
                             onClick = { expanded = !expanded },
                             modifier = Modifier.padding(top = HertzDimensions.Grid),
                         )
-                    }
                     }
                 }
             }

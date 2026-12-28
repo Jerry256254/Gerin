@@ -37,12 +37,9 @@ object GerinPalette {
     const val Scrim: Long = 0xFF000000
     const val OnScrim: Long = 0xFFFFFFFF
 
-    /** Beveled glass rim specular stops and accent strokes. */
-    const val Border: Long = 0x26FFFFFF
-    const val BorderHighlight: Long = 0x42FFFFFF
-    const val BorderSubtle: Long = 0x0FFFFFFF
-    const val BorderAccent: Long = 0x73E50000
-    const val BorderAccentTop: Long = 0x78FF5A5A
+    /** Flat glass hairline borders and highlight marks. */
+    const val Border: Long = 0x22FFFFFF
+    const val BorderAccent: Long = 0x5CE50000
     const val Mark: Long = 0x44E50000
 }
 
