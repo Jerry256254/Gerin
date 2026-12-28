@@ -66,12 +66,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -94,6 +96,8 @@ import cz.kuclab.hertzchat.network.agent.AgentProgress
 import cz.kuclab.hertzchat.network.agent.AgentTool
 import cz.kuclab.hertzchat.network.agent.agentStopButtonEnabled
 import cz.kuclab.hertzchat.network.agent.agentStopButtonVisible
+import cz.kuclab.hertzchat.network.agent.canSendAgentMessage
+import cz.kuclab.hertzchat.network.agent.hasTodoAgentTool
 import cz.kuclab.hertzchat.network.agent.features.AgentSpace
 import cz.kuclab.hertzchat.network.agent.features.AgentSpaceAttachment
 import cz.kuclab.hertzchat.network.agent.features.AgentStructuredContent
@@ -340,6 +344,8 @@ fun GerinAgentScreen(
         if (latest != null && latest.messageId != previous && !latest.fromMe &&
             latest.isFinal && !latest.deleted
         ) {
+            // Refresh GET /account/todos so newly created user/agent tasks appear immediately.
+            featureViewModel.refreshTodosSilent()
             doneMascotVisible = true
             try {
                 delay(1_200L)
@@ -913,8 +919,18 @@ private fun AgentComposer(
     modifier: Modifier = Modifier,
 ) {
     var toolPage by remember { mutableStateOf(GerinToolMenuPage.ROOT) }
+    val inputFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    var focusComposerTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(attachMenuOpen) {
         if (!attachMenuOpen) toolPage = GerinToolMenuPage.ROOT
+    }
+    LaunchedEffect(focusComposerTick) {
+        if (focusComposerTick > 0) {
+            delay(60L)
+            runCatching { inputFocusRequester.requestFocus() }
+            keyboardController?.show()
+        }
     }
     val stopJob = state.activeJobs.currentStopJob()
     val unconfirmedJob = state.activeJobs.lastOrNull { it.stopUnconfirmed }
@@ -929,7 +945,7 @@ private fun AgentComposer(
         connected = state.status == GerinAgentStatus.CONNECTED,
         stopInProgress = state.stopInProgress,
     )
-    val canSend = draft.isNotBlank() || pending.isNotEmpty() || pendingTools.isNotEmpty()
+    val canSend = canSendAgentMessage(draft, pending.isNotEmpty(), pendingTools)
     val pendingUi = pending.map { attachment ->
         PendingAttachment(
             file = File(attachment.path),
@@ -975,7 +991,14 @@ private fun AgentComposer(
         ThreadInputBar(
             draft = draft,
             onDraftChange = onDraftChange,
-            placeholder = stringResource(R.string.gerin_agent_message_placeholder),
+            placeholder = stringResource(
+                if (hasTodoAgentTool(pendingTools)) {
+                    R.string.gerin_tools_todo_placeholder
+                } else {
+                    R.string.gerin_agent_message_placeholder
+                },
+            ),
+            inputFocusRequester = inputFocusRequester,
             leading = {
                 Box {
                     ChatInputAttachButton(
@@ -1013,6 +1036,7 @@ private fun AgentComposer(
                             onPickFiles = { onPickFiles(state.limits.allowedMimeTypes.toTypedArray()) },
                             onLoadSpaces = onLoadSpaces,
                             onDismiss = { onAttachMenuChange(false) },
+                            onFocusComposer = { focusComposerTick += 1 },
                         )
                     }
                 }
@@ -1228,7 +1252,7 @@ private fun AgentMessageRow(
             AgentReadOnlyToolChips(
                 tools = message.tools,
                 modifier = Modifier
-                    .align(Alignment.Start)
+                    .align(if (message.fromMe) Alignment.End else Alignment.Start)
                     .padding(top = HertzDimensions.GridMedium),
             )
         }
@@ -1654,13 +1678,8 @@ private fun AgentReadOnlyToolChips(
     ) {
         tools.forEach { tool ->
             HertzCompactPill(
-                text = tool.name,
-                leadingIcon = when (tool.type) {
-                    "space" -> null
-                    "office" -> HertzIcons.Office
-                    "video" -> HertzIcons.Video
-                    else -> HertzIcons.MiniApps
-                },
+                text = agentToolDisplayLabel(tool),
+                leadingIcon = if (tool.type == "space") null else agentToolIcon(tool),
                 fill = HertzGlass.fill(),
             )
         }

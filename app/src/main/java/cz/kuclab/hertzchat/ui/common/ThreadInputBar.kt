@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
@@ -74,6 +76,7 @@ fun ThreadInputBar(
     showMicrophone: Boolean = true,
     hazeState: HazeState? = null,
     modifier: Modifier = Modifier,
+    inputFocusRequester: FocusRequester? = null,
     scrollDownVisible: Boolean = false,
     onScrollDown: (() -> Unit)? = null,
 ) {
@@ -185,6 +188,13 @@ fun ThreadInputBar(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .then(
+                                if (inputFocusRequester != null) {
+                                    Modifier.focusRequester(inputFocusRequester)
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .padding(vertical = HertzDimensions.Grid)
                             .alpha(if (textMode) 1f else 0f),
                         textStyle = MaterialTheme.typography.bodyLarge.copy(

@@ -174,6 +174,12 @@ class GerinFeaturesViewModel @Inject constructor(
         viewModelScope.launch { accountRepository.loadUsage(silentErrorIfCached = true) }
     }
 
+    /** Silently refreshes GET /account/todos after a completed agent turn. */
+    fun refreshTodosSilent() {
+        if (accountTodos.value.busy) return
+        viewModelScope.launch { accountRepository.loadTodos(silentErrorIfCached = true) }
+    }
+
     /** Calendar and TODO widgets on the home screen, keeping cached items permanently visible. */
     fun loadHomeWidgets(silentErrorIfCached: Boolean = false) {
         viewModelScope.launch {

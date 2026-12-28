@@ -55,6 +55,7 @@ import cz.kuclab.hertzchat.network.agent.agentRetentionFloor
 import cz.kuclab.hertzchat.network.agent.agentSyncRequestAfter
 import cz.kuclab.hertzchat.network.agent.isValidAgentAttachmentId
 import cz.kuclab.hertzchat.network.agent.isValidAgentLinkId
+import cz.kuclab.hertzchat.network.agent.canSendAgentMessage
 import cz.kuclab.hertzchat.network.agent.isValidOutgoingAgentToolSelection
 import cz.kuclab.hertzchat.network.agent.shouldApplyAgentMessageRevision
 import cz.kuclab.hertzchat.network.agent.GerinAgentApi
@@ -1110,9 +1111,9 @@ class GerinAgentRepository @Inject constructor(
         onAccepted: () -> Unit = {},
     ) {
         val cleanText = text.trim()
-        // Empty text is accepted when structured tools are selected; the
-        // server stores its own placeholder for that case.
-        if (cleanText.isEmpty() && attachments.isEmpty() && tools.isEmpty()) {
+        // Empty text is accepted when non-Todo tools or attachments are selected;
+        // Todo messages require non-empty text (which becomes the task).
+        if (!canSendAgentMessage(cleanText, attachments.isNotEmpty(), tools)) {
             onRejected()
             return
         }

@@ -23,4 +23,11 @@
     <string name="gerin_tools_excel_desc">Excel tabulka</string>
     <string name="gerin_tools_powerpoint_desc">PowerPoint prezentace</string>
     <string name="gerin_tools_unavailable">Nelze použít v chatu</string>
+    <string name="gerin_tools_todo">To-do</string>
+    <string name="gerin_tools_todo_desc">Úkol pro mě nebo pro Gerina</string>
+    <string name="gerin_tools_todo_for_me">Pro mě</string>
+    <string name="gerin_tools_todo_for_me_desc">Přidat do mého to-do seznamu</string>
+    <string name="gerin_tools_todo_for_gerin">Pro Gerina</string>
+    <string name="gerin_tools_todo_for_gerin_desc">Zadat úkol Gerinovi</string>
+    <string name="gerin_tools_todo_placeholder">Napiš úkol…</string>
 </resources>

@@ -55,10 +55,14 @@ object GerinAgentContract {
     const val MAX_PROGRESS_LABEL_CHARS = 60
     const val MAX_STRUCTURED_FIELD_BYTES = 64 * 1024
     const val MAX_JOB_STREAM_MS = 45L * 60L * 1000L
-    val TOOL_TYPES = setOf("space", "office", "video", "miniapp")
-    val OUTGOING_TOOL_TYPES = setOf("space", "office", "video")
+    val TOOL_TYPES = setOf("space", "office", "video", "todo", "miniapp")
+    val OUTGOING_TOOL_TYPES = setOf("space", "office", "video", "todo")
     val OFFICE_TOOL_NAMES = setOf("Word", "Excel", "PowerPoint")
     const val VIDEO_TOOL_NAME = "Video"
+    const val TODO_TOOL_TYPE = "todo"
+    const val TODO_FOR_ME_NAME = "For me"
+    const val TODO_FOR_GERIN_NAME = "For Gerin"
+    val TODO_TOOL_NAMES = setOf(TODO_FOR_ME_NAME, TODO_FOR_GERIN_NAME)
 }
 
 data class AgentPairingIntent(
@@ -291,10 +295,11 @@ fun isValidAgentToolId(value: String): Boolean = AGENT_TOOL_ID_REGEX.matches(val
 /**
  * Fail-closed wire validation for current and legacy payloads. space/miniapp
  * names are non-blank, control-free and 1-80 chars; office names are exactly
- * Word/Excel/PowerPoint; video is exactly Video. An optional id matching
- * [A-Za-z0-9._:-] (max 100 chars) is allowed ONLY for space/miniapp;
- * office/video must have id == null. New sends use the narrower outgoing
- * validator below, which excludes web-only miniapps.
+ * Word/Excel/PowerPoint; video is exactly Video; todo is exactly "For me" or
+ * "For Gerin". An optional id matching [A-Za-z0-9._:-] (max 100 chars) is
+ * allowed ONLY for space/miniapp; office/video/todo must have id == null.
+ * New sends use the narrower outgoing validator below, which excludes web-only
+ * miniapps.
  */
 fun isValidAgentTool(tool: AgentTool): Boolean {
     if (tool.type !in GerinAgentContract.TOOL_TYPES) return false
@@ -304,6 +309,7 @@ fun isValidAgentTool(tool: AgentTool): Boolean {
         "space", "miniapp" -> isValidAgentToolName(tool.name)
         "office" -> tool.name in GerinAgentContract.OFFICE_TOOL_NAMES
         "video" -> tool.name == GerinAgentContract.VIDEO_TOOL_NAME
+        GerinAgentContract.TODO_TOOL_TYPE -> tool.name in GerinAgentContract.TODO_TOOL_NAMES
         else -> false
     }
 }
@@ -321,6 +327,25 @@ fun isValidOutgoingAgentTool(tool: AgentTool): Boolean =
 
 fun isValidOutgoingAgentToolSelection(tools: List<AgentTool>): Boolean =
     tools.size <= GerinAgentContract.MAX_TOOLS && tools.all(::isValidOutgoingAgentTool)
+
+/** True when any selected tool is a Todo message tool (which requires non-empty text). */
+fun hasTodoAgentTool(tools: List<AgentTool>): Boolean =
+    tools.any { it.type == GerinAgentContract.TODO_TOOL_TYPE }
+
+/**
+ * Shared send readiness check:
+ * - Todo messages require non-empty text (the text becomes the task).
+ * - Other sends allow non-empty text, attachments, or structured tools.
+ */
+fun canSendAgentMessage(
+    text: String,
+    hasAttachments: Boolean,
+    tools: List<AgentTool>,
+): Boolean = if (hasTodoAgentTool(tools)) {
+    text.isNotBlank()
+} else {
+    text.isNotBlank() || hasAttachments || tools.isNotEmpty()
+}
 
 /**
  * A nonempty tool echo on a send receipt must match the outgoing selection

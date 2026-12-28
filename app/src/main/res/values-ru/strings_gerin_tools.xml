@@ -23,4 +23,11 @@
     <string name="gerin_tools_excel_desc">Таблица Excel</string>
     <string name="gerin_tools_powerpoint_desc">Презентация PowerPoint</string>
     <string name="gerin_tools_unavailable">Нельзя использовать в чате</string>
+    <string name="gerin_tools_todo">To-do</string>
+    <string name="gerin_tools_todo_desc">Задача для меня или для Gerin</string>
+    <string name="gerin_tools_todo_for_me">Для меня</string>
+    <string name="gerin_tools_todo_for_me_desc">Добавить в мой список задач</string>
+    <string name="gerin_tools_todo_for_gerin">Для Gerin</string>
+    <string name="gerin_tools_todo_for_gerin_desc">Дать задачу Gerin</string>
+    <string name="gerin_tools_todo_placeholder">Напиши задачу…</string>
 </resources>

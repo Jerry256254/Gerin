@@ -58,7 +58,7 @@ class GerinAgentToolsTest {
     }
 
     @Test
-    fun `office and video names are exact matches`() {
+    fun `office video and todo names are exact case-sensitive matches without ids`() {
         listOf("Word", "Excel", "PowerPoint").forEach { name ->
             assertTrue(isValidAgentTool(AgentTool("office", name)))
         }
@@ -68,6 +68,24 @@ class GerinAgentToolsTest {
         assertTrue(isValidAgentTool(AgentTool("video", "Video")))
         assertFalse(isValidAgentTool(AgentTool("video", "video")))
         assertFalse(isValidAgentTool(AgentTool("video", "Video ")))
+        assertTrue(isValidAgentTool(AgentTool("todo", "For me")))
+        assertTrue(isValidAgentTool(AgentTool("todo", "For Gerin")))
+        assertTrue(isValidOutgoingAgentTool(AgentTool("todo", "For me")))
+        assertTrue(isValidOutgoingAgentTool(AgentTool("todo", "For Gerin")))
+        assertFalse(isValidAgentTool(AgentTool("todo", "for me")))
+        assertFalse(isValidAgentTool(AgentTool("todo", "For gerin")))
+        assertFalse(isValidAgentTool(AgentTool("todo", "For me ")))
+        assertFalse(isValidAgentTool(AgentTool("todo", "Other")))
+        assertFalse(isValidAgentTool(AgentTool("todo", "For me", id = "t1")))
+    }
+
+    @Test
+    fun `todo message requires non-empty text`() {
+        val todo = listOf(AgentTool("todo", "For me"))
+        assertFalse(canSendAgentMessage("", hasAttachments = false, tools = todo))
+        assertFalse(canSendAgentMessage("   ", hasAttachments = true, tools = todo))
+        assertTrue(canSendAgentMessage("Call the dentist", hasAttachments = false, tools = todo))
+        assertTrue(canSendAgentMessage("", hasAttachments = false, tools = listOf(AgentTool("video", "Video"))))
     }
 
     @Test
@@ -114,6 +132,13 @@ class GerinAgentToolsTest {
         assertTrue(legacy.message.tools.isEmpty())
         assertEquals(event.message.text, legacy.message.text)
         assertEquals(event.message.attachments, legacy.message.attachments)
+
+        val todoBody = body.replace(
+            """[{"type":"space","name":"Docs"}]""",
+            """[{"type":"todo","name":"For Gerin"}]""",
+        )
+        val todoEvent = GerinAgentJson.parseEventJson(todoBody, "link-1") as AgentMessageEvent
+        assertEquals(listOf(AgentTool("todo", "For Gerin")), todoEvent.message.tools)
     }
 
     @Test
@@ -284,7 +309,35 @@ class GerinAgentToolsTest {
         } catch (expected: IllegalArgumentException) {
             // expected
         }
+        try {
+            api.sendMessage("token", "c1", "   ", emptyList(), listOf(AgentTool("todo", "For me")))
+            throw AssertionError("accepted empty-text todo message")
+        } catch (expected: IllegalArgumentException) {
+            // expected
+        }
         assertEquals(0, calls)
+    }
+
+    @Test
+    fun `todo send body serializes canonical For me and For Gerin without id`() = runBlocking {
+        val bodies = mutableListOf<String>()
+        val api = api(202, receiptBody) { bodies += it.body }
+        api.sendMessage(
+            "token",
+            "c1",
+            "Call the dentist — due 2026-12-29",
+            emptyList(),
+            listOf(AgentTool("todo", "For me")),
+        )
+        api.sendMessage(
+            "token",
+            "c1",
+            "Prepare weekly report",
+            emptyList(),
+            listOf(AgentTool("todo", "For Gerin")),
+        )
+        assertTrue(bodies[0].contains("""{"type":"todo","name":"For me"}"""))
+        assertTrue(bodies[1].contains("""{"type":"todo","name":"For Gerin"}"""))
     }
 
     @Test

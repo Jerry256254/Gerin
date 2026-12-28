@@ -46,7 +46,7 @@ import cz.kuclab.hertzchat.ui.theme.HertzIcons
 import cz.kuclab.hertzchat.ui.theme.HertzShapes
 
 /** Web-like attachment/tool menu pages. Photos and Files remain attachments. */
-enum class GerinToolMenuPage { ROOT, SPACES, OFFICE }
+enum class GerinToolMenuPage { ROOT, SPACES, OFFICE, TODO }
 
 /** Popup Back/outside dismissal returns from a subpage before closing ROOT. */
 internal fun agentToolMenuShouldCloseOnDismiss(page: GerinToolMenuPage): Boolean =
@@ -58,11 +58,19 @@ internal fun newSpaceAgentTool(): AgentTool = AgentTool(type = "space", name = N
 internal fun agentSpaceTool(space: AgentSpace): AgentTool =
     AgentTool(type = "space", name = space.name, id = space.id)
 
+internal fun todoForMeAgentTool(): AgentTool =
+    AgentTool(type = GerinAgentContract.TODO_TOOL_TYPE, name = GerinAgentContract.TODO_FOR_ME_NAME)
+
+internal fun todoForGerinAgentTool(): AgentTool =
+    AgentTool(type = GerinAgentContract.TODO_TOOL_TYPE, name = GerinAgentContract.TODO_FOR_GERIN_NAME)
+
 /** Menu rows never silently add duplicates, invalid payloads or a ninth tool. */
-internal fun agentToolRowEnabled(selected: List<AgentTool>, candidate: AgentTool): Boolean =
-    selected.size < GerinAgentContract.MAX_TOOLS &&
-        !selected.contains(candidate) &&
-        isValidOutgoingAgentTool(candidate)
+internal fun agentToolRowEnabled(selected: List<AgentTool>, candidate: AgentTool): Boolean {
+    if (selected.contains(candidate) || !isValidOutgoingAgentTool(candidate)) return false
+    val replacesExistingTodo = candidate.type == GerinAgentContract.TODO_TOOL_TYPE &&
+        selected.any { it.type == GerinAgentContract.TODO_TOOL_TYPE }
+    return replacesExistingTodo || selected.size < GerinAgentContract.MAX_TOOLS
+}
 
 internal fun toolTileSubtitle(
     selected: List<AgentTool>,
@@ -94,6 +102,7 @@ fun GerinToolsPicker(
     onPickFiles: () -> Unit,
     onLoadSpaces: () -> Unit,
     onDismiss: () -> Unit,
+    onFocusComposer: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -131,6 +140,14 @@ fun GerinToolsPicker(
                     onClick = { onPickFiles(); onDismiss() },
                 )
                 GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge, vertical = 2.dp))
+                GlassMenuItem(
+                    text = stringResource(R.string.gerin_tools_todo),
+                    secondaryText = stringResource(R.string.gerin_tools_todo_desc),
+                    icon = HertzIcons.Checklist,
+                    trailingIcon = HertzIcons.ChevronRight,
+                    compact = true,
+                    onClick = { onPageChange(GerinToolMenuPage.TODO) },
+                )
                 GlassMenuItem(
                     text = stringResource(R.string.gerin_tools_spaces),
                     secondaryText = stringResource(R.string.gerin_tools_spaces_desc),
@@ -273,6 +290,48 @@ fun GerinToolsPicker(
                 }
             }
         }
+        GerinToolMenuPage.TODO -> {
+            Column(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .heightIn(max = rootMaxHeight),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                ToolMenuHeader(
+                    title = stringResource(R.string.gerin_tools_todo),
+                    onBack = { onPageChange(GerinToolMenuPage.ROOT) },
+                )
+                GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    TodoToolRow(
+                        tool = todoForMeAgentTool(),
+                        title = stringResource(R.string.gerin_tools_todo_for_me),
+                        subtitle = stringResource(R.string.gerin_tools_todo_for_me_desc),
+                        icon = HertzIcons.Account,
+                        selected = selected,
+                        onToggle = onToggle,
+                        onDismiss = onDismiss,
+                        onFocusComposer = onFocusComposer,
+                    )
+                    TodoToolRow(
+                        tool = todoForGerinAgentTool(),
+                        title = stringResource(R.string.gerin_tools_todo_for_gerin),
+                        subtitle = stringResource(R.string.gerin_tools_todo_for_gerin_desc),
+                        icon = HertzIcons.Agent,
+                        selected = selected,
+                        onToggle = onToggle,
+                        onDismiss = onDismiss,
+                        onFocusComposer = onFocusComposer,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -350,6 +409,37 @@ private fun OfficeToolRow(
 }
 
 @Composable
+private fun TodoToolRow(
+    tool: AgentTool,
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    selected: List<AgentTool>,
+    onToggle: (AgentTool) -> Unit,
+    onDismiss: () -> Unit,
+    onFocusComposer: () -> Unit,
+) {
+    GlassMenuItem(
+        text = title,
+        secondaryText = toolTileSubtitle(
+            selected = selected,
+            tool = tool,
+            fallback = subtitle,
+            addedLabel = stringResource(R.string.gerin_tools_added),
+            unavailableLabel = stringResource(R.string.gerin_tools_unavailable),
+        ),
+        icon = icon,
+        enabled = agentToolRowEnabled(selected, tool),
+        compact = true,
+        onClick = {
+            onToggle(tool)
+            onDismiss()
+            onFocusComposer()
+        },
+    )
+}
+
+@Composable
 private fun ToolRow(
     tool: AgentTool,
     title: String,
@@ -397,8 +487,8 @@ fun GerinSelectedToolChips(
 private fun SelectedToolChip(tool: AgentTool, onRemove: (AgentTool) -> Unit) {
     // Pinned Spaces in the composer stay text-only (no Space SVG icon).
     HertzCompactPill(
-        text = tool.name,
-        leadingIcon = if (tool.type == "space") null else toolIcon(tool),
+        text = agentToolDisplayLabel(tool),
+        leadingIcon = if (tool.type == "space") null else agentToolIcon(tool),
         trailingIcon = HertzIcons.Close,
         trailingDescription = stringResource(R.string.gerin_tools_remove),
         onTrailingClick = { onRemove(tool) },
@@ -407,9 +497,20 @@ private fun SelectedToolChip(tool: AgentTool, onRemove: (AgentTool) -> Unit) {
     )
 }
 
-private fun toolIcon(tool: AgentTool): ImageVector = when (tool.type) {
+/** Localizes known canonical wire names (e.g. Todo "For me"/"For Gerin") for display only. */
+@Composable
+internal fun agentToolDisplayLabel(tool: AgentTool): String = when {
+    tool.type == GerinAgentContract.TODO_TOOL_TYPE && tool.name == GerinAgentContract.TODO_FOR_ME_NAME ->
+        stringResource(R.string.gerin_tools_todo_for_me)
+    tool.type == GerinAgentContract.TODO_TOOL_TYPE && tool.name == GerinAgentContract.TODO_FOR_GERIN_NAME ->
+        stringResource(R.string.gerin_tools_todo_for_gerin)
+    else -> tool.name
+}
+
+internal fun agentToolIcon(tool: AgentTool): ImageVector = when (tool.type) {
     "space" -> HertzIcons.Spaces
     "office" -> HertzIcons.Office
     "video" -> HertzIcons.Video
+    GerinAgentContract.TODO_TOOL_TYPE -> HertzIcons.Checklist
     else -> HertzIcons.MiniApps
 }

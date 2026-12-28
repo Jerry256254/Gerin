@@ -127,6 +127,7 @@ class GerinAgentApi internal constructor(
         tools: List<AgentTool> = emptyList(),
     ): AgentSendReceipt {
         require(isValidOutgoingAgentToolSelection(tools)) { "Invalid tool selection" }
+        require(!hasTodoAgentTool(tools) || text.isNotBlank()) { "Todo message requires non-empty text" }
         val fields = mutableMapOf<String, kotlinx.serialization.json.JsonElement>(
             "clientMessageId" to JsonPrimitive(clientMessageId),
             "text" to JsonPrimitive(text),

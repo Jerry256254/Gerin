@@ -19,6 +19,7 @@ import cz.kuclab.hertzchat.network.agent.AgentTool
 import cz.kuclab.hertzchat.network.agent.GerinAgentContract
 import cz.kuclab.hertzchat.network.agent.agentAttachmentKind
 import cz.kuclab.hertzchat.network.agent.features.AgentFilePreviewMeta
+import cz.kuclab.hertzchat.network.agent.canSendAgentMessage
 import cz.kuclab.hertzchat.network.agent.isValidOutgoingAgentTool
 import cz.kuclab.hertzchat.media.MediaStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -189,13 +190,21 @@ class GerinAgentViewModel @Inject constructor(
         repository.removeStagedAttachment(attachment)
     }
 
-    /** Toggles one structured tool; invalid tools and selections over 8 are ignored. */
+    /**
+     * Toggles one structured tool; invalid tools and selections over 8 are ignored.
+     * Selecting a Todo mode replaces any previously attached Todo mode so a
+     * message targets either "For me" or "For Gerin" cleanly.
+     */
     fun togglePendingTool(tool: AgentTool) {
         _pendingTools.update { current ->
             when {
                 current.contains(tool) -> current.filterNot { it == tool }
-                current.size >= GerinAgentContract.MAX_TOOLS -> current
                 !isValidOutgoingAgentTool(tool) -> current
+                tool.type == GerinAgentContract.TODO_TOOL_TYPE -> {
+                    val withoutTodo = current.filterNot { it.type == GerinAgentContract.TODO_TOOL_TYPE }
+                    if (withoutTodo.size >= GerinAgentContract.MAX_TOOLS) current else withoutTodo + tool
+                }
+                current.size >= GerinAgentContract.MAX_TOOLS -> current
                 else -> current + tool
             }
         }
@@ -214,8 +223,7 @@ class GerinAgentViewModel @Inject constructor(
         val version = draftVersion.get()
         val attachments = _pending.value
         val tools = _pendingTools.value
-        // Empty text is accepted when tools (or attachments) are selected.
-        if (text.isBlank() && attachments.isEmpty() && tools.isEmpty()) return
+        if (!canSendAgentMessage(text, attachments.isNotEmpty(), tools)) return
         // This CAS runs synchronously on the UI thread. Repeated taps cannot
         // queue duplicate coroutines while the first send waits for Room/network.
         if (!sendClickGate.tryBegin()) return

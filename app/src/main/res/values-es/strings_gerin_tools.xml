@@ -23,4 +23,11 @@
     <string name="gerin_tools_excel_desc">Hoja de cálculo de Excel</string>
     <string name="gerin_tools_powerpoint_desc">Presentación de PowerPoint</string>
     <string name="gerin_tools_unavailable">No se puede usar en el chat</string>
+    <string name="gerin_tools_todo">To-do</string>
+    <string name="gerin_tools_todo_desc">Tarea para mí o para Gerin</string>
+    <string name="gerin_tools_todo_for_me">Para mí</string>
+    <string name="gerin_tools_todo_for_me_desc">Añadir a mi lista de tareas</string>
+    <string name="gerin_tools_todo_for_gerin">Para Gerin</string>
+    <string name="gerin_tools_todo_for_gerin_desc">Asignar una tarea a Gerin</string>
+    <string name="gerin_tools_todo_placeholder">Escribe la tarea…</string>
 </resources>

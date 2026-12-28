@@ -71,10 +71,19 @@ class GerinToolsPickerTest {
     }
 
     @Test
-    fun `office and video candidates stay valid without ids`() {
+    fun `office video and todo candidates stay valid without ids`() {
         assertTrue(agentToolRowEnabled(emptyList(), AgentTool(type = "office", name = "Word")))
         assertTrue(agentToolRowEnabled(emptyList(), AgentTool(type = "video", name = "Video")))
         assertFalse(agentToolRowEnabled(emptyList(), AgentTool(type = "office", name = "Pages")))
+        assertEquals(AgentTool(type = "todo", name = "For me"), todoForMeAgentTool())
+        assertEquals(AgentTool(type = "todo", name = "For Gerin"), todoForGerinAgentTool())
+        assertTrue(agentToolRowEnabled(emptyList(), todoForMeAgentTool()))
+        assertTrue(agentToolRowEnabled(emptyList(), todoForGerinAgentTool()))
+        assertFalse(agentToolRowEnabled(listOf(todoForMeAgentTool()), todoForMeAgentTool()))
+        assertTrue(agentToolRowEnabled(listOf(todoForMeAgentTool()), todoForGerinAgentTool()))
+        // Replacing an active Todo mode remains allowed even at the 8-tool cap
+        val sevenPlusTodo = (1..7).map { AgentTool("space", "s$it") } + todoForMeAgentTool()
+        assertTrue(agentToolRowEnabled(sevenPlusTodo, todoForGerinAgentTool()))
     }
 
     @Test
@@ -87,6 +96,7 @@ class GerinToolsPickerTest {
         assertTrue(agentToolMenuShouldCloseOnDismiss(GerinToolMenuPage.ROOT))
         assertFalse(agentToolMenuShouldCloseOnDismiss(GerinToolMenuPage.SPACES))
         assertFalse(agentToolMenuShouldCloseOnDismiss(GerinToolMenuPage.OFFICE))
+        assertFalse(agentToolMenuShouldCloseOnDismiss(GerinToolMenuPage.TODO))
     }
 
     @Test
@@ -122,6 +132,7 @@ class GerinToolsPickerTest {
             HertzIcons.Storage,
             HertzIcons.Update,
             HertzIcons.Search,
+            HertzIcons.Rooms,
         ).forEach { assertNotNull(it) }
     }
 }

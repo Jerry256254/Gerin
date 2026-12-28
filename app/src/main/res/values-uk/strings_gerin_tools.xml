@@ -23,4 +23,11 @@
     <string name="gerin_tools_excel_desc">Таблиця Excel</string>
     <string name="gerin_tools_powerpoint_desc">Презентація PowerPoint</string>
     <string name="gerin_tools_unavailable">Не можна використовувати в чаті</string>
+    <string name="gerin_tools_todo">To-do</string>
+    <string name="gerin_tools_todo_desc">Завдання для мене або для Gerin</string>
+    <string name="gerin_tools_todo_for_me">Для мене</string>
+    <string name="gerin_tools_todo_for_me_desc">Додати до мого списку завдань</string>
+    <string name="gerin_tools_todo_for_gerin">Для Gerin</string>
+    <string name="gerin_tools_todo_for_gerin_desc">Дати завдання Gerin</string>
+    <string name="gerin_tools_todo_placeholder">Напиши завдання…</string>
 </resources>
