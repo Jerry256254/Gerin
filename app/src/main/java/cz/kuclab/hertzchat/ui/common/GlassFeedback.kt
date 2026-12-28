@@ -141,7 +141,7 @@ fun HertzLinearProgressIndicator(
     progress: Float,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
-    trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    trackColor: Color = Color.White.copy(alpha = 0.10f),
 ) {
     Canvas(
         modifier = modifier

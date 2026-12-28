@@ -86,10 +86,16 @@ fun ActionTileView(
     val interaction = remember { MutableInteractionSource() }
     val content = HertzGlass.contentOnGlass()
     val enabled = tile.enabled
+    val tileShape = HertzShapes.CardInner
     Column(
         modifier = modifier
-            .clip(HertzShapes.Control)
-            .background(content.copy(alpha = if (enabled) 0.08f else 0.04f), HertzShapes.Control)
+            .clip(tileShape)
+            .background(
+                if (enabled) HertzGlass.fillRaised().copy(alpha = 0.65f)
+                else content.copy(alpha = 0.04f),
+                tileShape,
+            )
+            .glassEdge(tileShape, interaction)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -103,8 +109,8 @@ fun ActionTileView(
         Box(
             modifier = Modifier
                 .size(HertzDimensions.ControlVisualSize)
-                .clip(HertzShapes.Control)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f), HertzShapes.Control),
+                .clip(HertzShapes.Pill)
+                .background(HertzGlass.fillAccentTint(), HertzShapes.Pill),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

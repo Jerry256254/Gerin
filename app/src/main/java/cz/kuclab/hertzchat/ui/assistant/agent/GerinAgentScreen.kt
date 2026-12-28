@@ -1134,12 +1134,17 @@ private fun AgentMessageRow(
                 GlassSurface(
                     shape = if (message.fromMe) HertzShapes.BubbleMine else HertzShapes.BubbleTheirs,
                     fill = if (message.fromMe) HertzGlass.bubbleMine() else HertzGlass.bubbleTheirs(),
+                    accentEdge = message.fromMe,
                     shadowElevation = HertzDimensions.NoElevation,
                 ) {
                     Text(
                         stringResource(R.string.gerin_agent_message_deleted),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = HertzGlass.contentOnGlass(),
+                        color = if (message.fromMe) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            HertzGlass.contentOnGlass()
+                        },
                         modifier = Modifier.padding(
                             horizontal = HertzDimensions.GridXLarge,
                             vertical = HertzDimensions.GridMedium,
@@ -1330,7 +1335,7 @@ private fun AgentTypingDots(phase: Float) {
                 Modifier
                     .size(HertzDimensions.TypingDotSize)
                     .clip(HertzShapes.Pill)
-                    .background(HertzGlass.contentOnGlass().copy(alpha = 0.35f + 0.65f * wave)),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f + 0.65f * wave)),
             )
         }
     }

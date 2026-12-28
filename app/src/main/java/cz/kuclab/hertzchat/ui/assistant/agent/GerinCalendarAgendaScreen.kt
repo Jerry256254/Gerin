@@ -1,6 +1,7 @@
 package cz.kuclab.hertzchat.ui.assistant.agent
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.network.agent.account.AccountCalendarEvent
 import cz.kuclab.hertzchat.network.agent.account.AccountCalendarEventInput
@@ -279,8 +281,12 @@ internal fun CalendarMonthControls(
                 enabled = !busy,
                 visualSize = HertzDimensions.ControlVisualSize,
             )
+            val monthLabel = remember(month, locale) {
+                month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+                    .replaceFirstChar { ch -> if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString() }
+            }
             Text(
-                text = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)),
+                text = monthLabel,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = HertzGlass.contentOnGlass(),
@@ -320,13 +326,13 @@ internal fun CalendarMonthGrid(
     val cellMin = if (compact) HertzDimensions.HomeCalendarDayCell else HertzDimensions.CalendarDayCellMinHeight
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(if (compact) HertzDimensions.NoSpace else HertzDimensions.Grid),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else HertzDimensions.Grid),
     ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = if (compact) HertzDimensions.GridXLarge else HertzDimensions.CalendarWeekdayMinHeight),
-                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+                    .heightIn(min = if (compact) 18.dp else HertzDimensions.CalendarWeekdayMinHeight),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 2.dp else HertzDimensions.Grid),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 model.weekdays.forEach { day ->
@@ -344,7 +350,7 @@ internal fun CalendarMonthGrid(
             model.cells.chunked(CALENDAR_DAYS_PER_WEEK).forEach { week ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 2.dp else HertzDimensions.Grid),
                 ) {
                     week.forEach { cell ->
                         CalendarDayCell(
@@ -376,16 +382,25 @@ private fun CalendarDayCell(
     val contentColor = when {
         selected -> MaterialTheme.colorScheme.onPrimary
         cell.isToday -> HertzGlass.accentText()
-        !cell.isCurrentMonth -> MaterialTheme.colorScheme.outline
+        !cell.isCurrentMonth -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
         else -> HertzGlass.contentOnGlass()
     }
     val dotColor = when {
         selected -> MaterialTheme.colorScheme.onPrimary
         !cell.isCurrentMonth -> contentColor
-        else -> HertzGlass.accentText()
+        else -> MaterialTheme.colorScheme.primary
     }
     val dateDescription = remember(cell.date, locale) {
         cell.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+    }
+    val todayRing = if (!selected && cell.isToday) {
+        Modifier.border(
+            width = HertzDimensions.Hairline,
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.80f),
+            shape = HertzShapes.Control,
+        )
+    } else {
+        Modifier
     }
     Box(
         modifier = modifier
@@ -394,10 +409,11 @@ private fun CalendarDayCell(
             .background(
                 when {
                     selected -> MaterialTheme.colorScheme.primary
-                    cell.isToday -> HertzGlass.fillRaised()
+                    cell.isToday -> HertzGlass.fillAccentTint()
                     else -> Color.Transparent
                 },
             )
+            .then(todayRing)
             .semantics { contentDescription = dateDescription }
             .clickable(enabled = !busy, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -405,17 +421,25 @@ private fun CalendarDayCell(
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(vertical = if (compact) HertzDimensions.NoSpace else HertzDimensions.Grid),
+                .padding(vertical = if (compact) 1.dp else HertzDimensions.Grid),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = cell.date.dayOfMonth.toString(),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (selected || cell.isToday) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (selected || cell.isToday) FontWeight.Bold else FontWeight.Medium,
                 color = contentColor,
                 maxLines = 1,
             )
-            if (!compact) {
+            if (compact) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 1.dp)
+                        .size(3.dp)
+                        .clip(HertzShapes.Pill)
+                        .background(if (cell.eventCount > 0) dotColor else Color.Transparent),
+                )
+            } else {
                 Row(
                     modifier = Modifier
                         .padding(top = HertzDimensions.Grid)

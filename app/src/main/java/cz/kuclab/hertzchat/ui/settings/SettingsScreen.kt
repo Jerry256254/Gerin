@@ -354,7 +354,7 @@ private fun SettingsCard(content: @Composable androidx.compose.foundation.layout
     AppCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
-                .padding(horizontal = HertzDimensions.GridXLarge, vertical = HertzDimensions.GridLarge)
+                .padding(horizontal = HertzDimensions.GridXLarge, vertical = HertzDimensions.GridMedium)
                 .animateContentSize(HertzMotion.containerSpec()),
             content = content,
         )

@@ -187,7 +187,7 @@ private fun TodoSwitchSegment(
     modifier: Modifier = Modifier,
 ) {
     val fill by animateColorAsState(
-        targetValue = if (selected) HertzGlass.fillRaised() else HertzGlass.fill().copy(alpha = 0f),
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else HertzGlass.fill().copy(alpha = 0f),
         animationSpec = HertzMotion.microSpec(),
         label = "todoSwitchFill",
     )
@@ -196,14 +196,18 @@ private fun TodoSwitchSegment(
             .clip(HertzShapes.Control)
             .background(fill)
             .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.GridLarge),
+            .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.GridMedium),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) HertzGlass.contentOnGlass() else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

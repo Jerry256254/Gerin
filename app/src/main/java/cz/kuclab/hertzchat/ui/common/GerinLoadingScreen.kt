@@ -16,8 +16,9 @@ import coil.compose.AsyncImage
 import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
 import cz.kuclab.hertzchat.R
+import cz.kuclab.hertzchat.ui.theme.GerinPalette
 
-private val LoadingBackground = Color(0xFF101820)
+private val LoadingBackground = Color(GerinPalette.Background)
 
 /** Full-screen animated brand GIF shown until the home screen is ready. */
 @Composable

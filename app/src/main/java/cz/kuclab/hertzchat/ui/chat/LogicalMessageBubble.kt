@@ -105,6 +105,7 @@ fun LogicalMessageBubble(
                         fill = bubbleFill,
                         shape = bubbleShape,
                         textColor = textColor,
+                        accentEdge = fromMe && !isCurrentMatch,
                         searchQuery = searchQuery,
                         onDownload = onDownload,
                         onLongClick = onLongClick,
@@ -115,6 +116,7 @@ fun LogicalMessageBubble(
                         fill = bubbleFill,
                         shape = bubbleShape,
                         textColor = textColor,
+                        accentEdge = fromMe && !isCurrentMatch,
                         searchQuery = searchQuery,
                         threadMedia = threadMedia,
                         onDownload = onDownload,
@@ -149,6 +151,7 @@ private fun SingleBubble(
     fill: Color,
     shape: androidx.compose.ui.graphics.Shape,
     textColor: Color,
+    accentEdge: Boolean,
     searchQuery: String,
     threadMedia: List<MessageEntity>,
     onDownload: (MessageEntity) -> Unit,
@@ -160,6 +163,7 @@ private fun SingleBubble(
         MessageType.TEXT -> GlassSurface(
             shape = shape,
             fill = fill,
+            accentEdge = accentEdge,
             shadowElevation = HertzDimensions.NoElevation,
             onLongClick = onLongClick,
             modifier = Modifier.widthIn(
@@ -191,6 +195,7 @@ private fun SingleBubble(
         MessageType.VOICE -> GlassSurface(
             shape = shape,
             fill = fill,
+            accentEdge = accentEdge,
             shadowElevation = HertzDimensions.NoElevation,
             modifier = Modifier.widthIn(
                 min = singleBubbleMinWidth(message.type),
@@ -217,6 +222,7 @@ private fun BatchBubble(
     fill: Color,
     shape: androidx.compose.ui.graphics.Shape,
     textColor: Color,
+    accentEdge: Boolean,
     searchQuery: String,
     onDownload: (MessageEntity) -> Unit,
     onLongClick: (() -> Unit)? = null,
@@ -230,6 +236,7 @@ private fun BatchBubble(
     GlassSurface(
         shape = shape,
         fill = fill,
+        accentEdge = accentEdge,
         shadowElevation = HertzDimensions.NoElevation,
         onLongClick = onLongClick,
         modifier = Modifier.widthIn(

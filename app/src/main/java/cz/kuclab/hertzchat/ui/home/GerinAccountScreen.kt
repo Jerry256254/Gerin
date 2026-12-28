@@ -49,41 +49,43 @@ fun GerinAccountScreen(
 
     val hazeState = remember { HazeState() }
     Scaffold { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding).haze(hazeState, HertzGlass.hazeStyle())) {
-            GlassAmbientBackground()
-            val featureEnter = HertzMotion.containerSpec<Float>()
-            val featureExit = HertzMotion.overlayExitSpec<Float>()
-            AnimatedContent(
-                targetState = activeFeature,
-                transitionSpec = {
-                    (fadeIn(featureEnter) togetherWith fadeOut(featureExit))
-                        .using(SizeTransform(clip = false) { _, _ -> snap() })
-                },
-                contentKey = { feature -> feature?.name ?: "account" },
-                label = "gerinAccountFeature",
-                modifier = Modifier.fillMaxSize(),
-            ) { feature ->
-                if (feature == null) {
-                    GerinProfileContent(
-                        state = state,
-                        mascotState = gerinMascotState(
-                            connected = state.networkOnline && state.status == GerinAgentStatus.CONNECTED,
-                            hasLink = state.hasLink,
-                            phase = null,
-                            errorCode = state.errorCode,
-                            stopped = false,
-                            doneMessageVisible = false,
-                        ),
-                        viewModel = featureViewModel,
-                        onOpenFeature = featureViewModel::open,
-                        onLogout = { confirmRevoke = true },
-                    )
-                } else {
-                    GerinFeatureContent(
-                        feature = feature,
-                        viewModel = featureViewModel,
-                        onBack = featureViewModel::close,
-                    )
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Box(modifier = Modifier.fillMaxSize().haze(hazeState, HertzGlass.hazeStyle())) {
+                GlassAmbientBackground()
+                val featureEnter = HertzMotion.containerSpec<Float>()
+                val featureExit = HertzMotion.overlayExitSpec<Float>()
+                AnimatedContent(
+                    targetState = activeFeature,
+                    transitionSpec = {
+                        (fadeIn(featureEnter) togetherWith fadeOut(featureExit))
+                            .using(SizeTransform(clip = false) { _, _ -> snap() })
+                    },
+                    contentKey = { feature -> feature?.name ?: "account" },
+                    label = "gerinAccountFeature",
+                    modifier = Modifier.fillMaxSize(),
+                ) { feature ->
+                    if (feature == null) {
+                        GerinProfileContent(
+                            state = state,
+                            mascotState = gerinMascotState(
+                                connected = state.networkOnline && state.status == GerinAgentStatus.CONNECTED,
+                                hasLink = state.hasLink,
+                                phase = null,
+                                errorCode = state.errorCode,
+                                stopped = false,
+                                doneMessageVisible = false,
+                            ),
+                            viewModel = featureViewModel,
+                            onOpenFeature = featureViewModel::open,
+                            onLogout = { confirmRevoke = true },
+                        )
+                    } else {
+                        GerinFeatureContent(
+                            feature = feature,
+                            viewModel = featureViewModel,
+                            onBack = featureViewModel::close,
+                        )
+                    }
                 }
             }
             if (activeFeature == null) {

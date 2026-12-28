@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Gerin stays on the night-glass surface from the first frame. -->
+    <!-- Gerin stays on pure black OLED obsidian from the first frame. -->
     <style name="Theme.HertzChat" parent="android:Theme.Material.NoActionBar">
         <item name="android:statusBarColor">@color/hertz_bg_dark</item>
         <item name="android:navigationBarColor">@color/hertz_bg_dark</item>

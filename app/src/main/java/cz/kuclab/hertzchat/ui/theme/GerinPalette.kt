@@ -2,33 +2,48 @@ package cz.kuclab.hertzchat.ui.theme
 
 import kotlin.math.pow
 
-/** Night-glass colors for Gerin. Values are opaque ARGB longs. */
+/** Pure obsidian-and-crimson glass palette for Gerin. Values are ARGB longs. */
 object GerinPalette {
-    const val Background: Long = 0xFF101820
-    const val Primary: Long = 0xFFF0C36A
-    const val PrimaryText: Long = 0xFFF0C36A
-    const val OnPrimary: Long = 0xFF1A1408
-    const val PrimaryContainer: Long = 0xFF243640
-    const val OnPrimaryContainer: Long = 0xFFE6F1F4
+    /** True OLED black canvas. */
+    const val Background: Long = 0xFF000000
 
-    const val Text: Long = 0xFFE6F1F4
-    const val TextSecondary: Long = 0xFF9BB0B8
-    const val SurfaceLowest: Long = 0xFF101820
-    const val SurfaceLow: Long = 0xFF101820
-    const val SurfaceContainer: Long = 0xFF1C2A33
-    const val SurfaceHigh: Long = 0xFF243640
-    const val SurfaceHighest: Long = 0xFF243640
-    const val SurfaceVariant: Long = 0xFF1C2A33
-    const val Outline: Long = 0xFF9BB0B8
+    /** Pure 0-degree signal crimson red (4.85:1 contrast with pure white). */
+    const val Primary: Long = 0xFFE50000
+    /** Lifted 0-degree luminous red for small text and glyphs (>= 4.9:1 on every glass tier). */
+    const val PrimaryText: Long = 0xFFFF4242
+    const val OnPrimary: Long = 0xFFFFFFFF
+    /** Deep ruby smoked-glass container. */
+    const val PrimaryContainer: Long = 0xFF280505
+    const val OnPrimaryContainer: Long = 0xFFFFEBEB
 
-    const val Error: Long = 0xFFFF8A7A
-    const val OnError: Long = 0xFF2A0C08
-    const val ErrorContainer: Long = 0xFF3A1814
-    const val OnErrorContainer: Long = 0xFFFFC2B8
-    const val Scrim: Long = 0xFF0A1014
+    /** Optical titanium white and brushed graphite ink. */
+    const val Text: Long = 0xFFF5F5F7
+    const val TextSecondary: Long = 0xFFA0A0AA
+
+    /** Neutral carbon smoked-glass elevation tiers over pure black. */
+    const val SurfaceLowest: Long = 0xFF000000
+    const val SurfaceLow: Long = 0xFF080808
+    const val SurfaceContainer: Long = 0xFF111111
+    const val SurfaceHigh: Long = 0xFF171717
+    const val SurfaceHighest: Long = 0xFF1D1D1D
+    const val SurfaceVariant: Long = 0xFF131313
+    const val Outline: Long = 0xFF7A7A85
+
+    const val Error: Long = 0xFFFF4D4D
+    const val OnError: Long = 0xFF140000
+    const val ErrorContainer: Long = 0xFF330606
+    const val OnErrorContainer: Long = 0xFFFFD6D6
+
+    const val Scrim: Long = 0xFF000000
     const val OnScrim: Long = 0xFFFFFFFF
-    const val Border: Long = 0x33E6F1F4
-    const val Mark: Long = 0x33F0C36A
+
+    /** Beveled glass rim specular stops and accent strokes. */
+    const val Border: Long = 0x26FFFFFF
+    const val BorderHighlight: Long = 0x42FFFFFF
+    const val BorderSubtle: Long = 0x0FFFFFFF
+    const val BorderAccent: Long = 0x73E50000
+    const val BorderAccentTop: Long = 0x78FF5A5A
+    const val Mark: Long = 0x44E50000
 }
 
 internal fun relativeLuminance(argb: Long): Double {

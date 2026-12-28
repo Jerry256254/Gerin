@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzShapes
+import dev.chrisbanes.haze.HazeState
 
 /** Calm text action for dialogs, cards and inline controls. */
 @Composable
@@ -38,6 +39,7 @@ fun GlassTextButton(
         shape = HertzShapes.Control,
         fill = Color.Transparent,
         showEdge = false,
+        showSheen = false,
         shadowElevation = HertzDimensions.NoElevation,
         onClick = onClick,
         enabled = enabled,
@@ -53,13 +55,13 @@ fun GlassTextButton(
                 .align(Alignment.Center)
                 .padding(
                     horizontal = HertzDimensions.CardPadding,
-                    vertical = HertzDimensions.RowSpacing,
+                    vertical = HertzDimensions.GridLarge,
                 ),
         )
     }
 }
 
-/** Primary, outlined or destructive pill action with the same 120 ms glass press tint. */
+/** Primary crimson glass, outlined smoked glass, or destructive pill action. */
 @Composable
 fun GlassPillButton(
     text: String,
@@ -69,20 +71,23 @@ fun GlassPillButton(
     filled: Boolean = true,
     destructive: Boolean = false,
     icon: ImageVector? = null,
+    hazeState: HazeState? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val containerColor = when {
         !enabled -> HertzGlass.fill()
         filled && destructive -> scheme.error
-        filled -> scheme.primary
-        else -> Color.Transparent
+        filled -> scheme.primary.copy(alpha = if (hazeState != null) 0.90f else 1f)
+        destructive -> scheme.errorContainer.copy(alpha = 0.45f)
+        else -> HertzGlass.fillRaised().copy(alpha = 0.62f)
     }
     val contentColor = when {
         !enabled -> HertzGlass.contentOnGlass().copy(alpha = 0.38f)
         destructive -> if (filled) scheme.onError else scheme.error
         filled -> scheme.onPrimary
-        else -> HertzGlass.accentText()
+        else -> HertzGlass.contentOnGlass()
     }
+    val useAccentEdge = enabled && (filled || destructive)
     GlassSurface(
         modifier = modifier.defaultMinSize(
             minWidth = HertzDimensions.TouchTarget,
@@ -90,7 +95,9 @@ fun GlassPillButton(
         ),
         shape = HertzShapes.Control,
         fill = containerColor,
-        shadowElevation = HertzDimensions.NoElevation,
+        accentEdge = useAccentEdge,
+        shadowElevation = if (filled && enabled) HertzDimensions.FloatingElevation else HertzDimensions.NoElevation,
+        hazeState = hazeState,
         onClick = onClick,
         enabled = enabled,
     ) {
@@ -98,8 +105,8 @@ fun GlassPillButton(
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(
-                    horizontal = HertzDimensions.CardPadding,
-                    vertical = HertzDimensions.RowSpacing,
+                    horizontal = HertzDimensions.GridXLarge,
+                    vertical = HertzDimensions.GridLarge,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {

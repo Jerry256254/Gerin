@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.data.agent.GerinAgentState
 import cz.kuclab.hertzchat.data.agent.GerinAgentStatus
@@ -357,7 +360,6 @@ private fun GerinUsageBar(
             }
             HertzLinearProgressIndicator(
                 progress = fraction,
-                trackColor = HertzGlass.stroke(),
                 modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridMedium),
             )
             Text(
@@ -391,19 +393,26 @@ private fun GerinProfileTile(
             modifier = Modifier.fillMaxWidth().padding(HertzDimensions.CardPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
+            Box(
                 modifier = Modifier
                     .padding(end = HertzDimensions.GridMedium)
-                    .size(HertzDimensions.IconSize),
-            )
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(HertzGlass.fillAccentTint()),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = HertzGlass.accentText(),
+                    modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -422,7 +431,7 @@ private fun GerinProfileTile(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .padding(start = HertzDimensions.GridMedium)
+                    .padding(start = HertzDimensions.Grid)
                     .size(HertzDimensions.ProfileTileIconSize),
             )
         }

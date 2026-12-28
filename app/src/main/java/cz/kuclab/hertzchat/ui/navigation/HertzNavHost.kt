@@ -3,11 +3,17 @@ package cz.kuclab.hertzchat.ui.navigation
 import android.net.Uri
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
+import cz.kuclab.hertzchat.ui.common.GlassAmbientBackground
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -103,11 +109,16 @@ fun HertzNavHost(
                 androidx.compose.runtime.LaunchedEffect(Unit) { navController.popBackStack() }
             } else {
                 androidx.compose.runtime.LaunchedEffect(feature) { featureViewModel.open(feature) }
-                GerinFeatureContent(
-                    feature = feature,
-                    viewModel = featureViewModel,
-                    onBack = { navController.popBackStack() },
-                )
+                Scaffold { padding ->
+                    Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+                        GlassAmbientBackground()
+                        GerinFeatureContent(
+                            feature = feature,
+                            viewModel = featureViewModel,
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+                }
             }
         }
         composable(Routes.GERIN_AGENT) {

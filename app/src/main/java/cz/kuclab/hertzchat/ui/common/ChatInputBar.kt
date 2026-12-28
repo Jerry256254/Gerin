@@ -24,6 +24,7 @@ fun ChatInputSendButton(
         icon = HertzIcons.Send,
         contentDescription = contentDescription ?: stringResource(R.string.common_send),
         onClick = onClick,
+        accent = enabled,
         size = HertzDimensions.TouchTarget,
         visualSize = HertzDimensions.ComposerControlVisualSize,
         iconSize = HertzDimensions.ComposerIconSize,
