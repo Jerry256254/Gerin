@@ -1,5 +1,7 @@
 package cz.kuclab.hertzchat.network.agent.account
 
+import kotlinx.serialization.Serializable
+
 import cz.kuclab.hertzchat.network.agent.GerinAgentContract
 import java.net.URI
 import java.time.LocalDate
@@ -343,6 +345,7 @@ data class AccountBehavior(
 )
 
 /** Native local-calendar event from /account/calendar. */
+@Serializable
 data class AccountCalendarEvent(
     val id: String,
     val revision: Long,
@@ -367,6 +370,7 @@ data class AccountCalendarEvent(
     val readOnly: Boolean get() = system || revision <= 0L
 }
 
+@Serializable
 data class AccountCalendarEventPage(
     val events: List<AccountCalendarEvent>,
     val total: Long,

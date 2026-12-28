@@ -39,51 +39,51 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.hazeChild
 
 /**
- * Flat smoked-glass language over pure #000000 black: translucent surfaces with
- * real Haze blur over scrolling content, uniform 1 dp hairline borders, and
- * zero gradients, drop shadows, or 3D bevels.
+ * Modern rounded foggy frosted-glass language over pure #000000 OLED black:
+ * translucent frosted panes, real Haze blur with subtle frosted noise grain,
+ * uniform hairline edges, and zero gradients or 3D shadows.
  */
 object HertzGlass {
-    /** Flat neutral dark card surface. */
+    /** Translucent frosted glass pane over OLED black. */
     @Composable
-    fun fill(): Color = Color(GerinPalette.SurfaceContainer)
+    fun fill(): Color = Color.White.copy(alpha = 0.065f)
 
-    /** Raised neutral surface for inputs and raised elements. */
+    /** Slightly denser frosted glass for raised surfaces, inputs, and pills. */
     @Composable
-    fun fillRaised(): Color = Color(GerinPalette.SurfaceHigh)
+    fun fillRaised(): Color = Color.White.copy(alpha = 0.11f)
 
-    /** Subtle flat accent fill for active inline highlights only. */
+    /** Subtle frosted crimson tint for active inline highlights. */
     @Composable
-    fun fillAccentTint(): Color = Color(GerinPalette.PrimaryContainer)
+    fun fillAccentTint(): Color = Color(GerinPalette.Primary).copy(alpha = 0.18f)
 
     /** Pinned composer and floating bars. */
     @Composable
-    fun fillPinned(): Color = Color(GerinPalette.SurfaceContainer).copy(alpha = 0.92f)
+    fun fillPinned(): Color = Color(0xFF0A0A0C).copy(alpha = 0.68f)
 
-    /** Menus stay crisp over blurred background. */
+    /** Frosted popup menus with live blurred activity backdrop. */
     @Composable
-    fun menuFill(): Color = Color(GerinPalette.SurfaceHighest).copy(alpha = 0.96f)
+    fun menuFill(): Color = Color(0xFF0A0A0C).copy(alpha = 0.78f)
 
-    /** Dialogs and sheets stay crisp over blurred background. */
+    /** Frosted dialogs and modal sheets with live blurred activity backdrop. */
     @Composable
-    fun dialogFill(): Color = Color(GerinPalette.SurfaceHighest)
+    fun dialogFill(): Color = Color(0xFF0A0A0C).copy(alpha = 0.84f)
 
-    /** Uniform flat 1 dp neutral border. */
+    /** Uniform frosted glass hairline edge. */
     @Composable
     fun stroke(): Color = Color(GerinPalette.Border)
 
-    /** Uniform flat 1 dp accent border. */
+    /** Uniform crimson hairline edge. */
     @Composable
     fun accentStroke(): Color = Color(GerinPalette.BorderAccent)
 
-    /** Flat frosted tint used by blurred floating bars. */
+    /** Foggy frosted tint for live Haze blur surfaces. */
     @Composable
-    fun hazeTint(): Color = Color(GerinPalette.SurfaceContainer).copy(alpha = 0.78f)
+    fun hazeTint(): Color = Color(0xFF0A0A0C).copy(alpha = 0.56f)
 
-    /** Shared Haze style for blurred floating chrome. */
+    /** Shared foggy frosted Haze style with subtle optical frost grain. */
     @Composable
     fun hazeStyle(tint: Color = hazeTint()): HazeStyle =
-        HazeStyle(tint = tint, blurRadius = HertzDimensions.BlurRadius, noiseFactor = 0f)
+        HazeStyle(tint = tint, blurRadius = HertzDimensions.BlurRadius, noiseFactor = 0.08f)
 
     /** Own messages use flat pure crimson red. */
     @Composable
@@ -295,7 +295,7 @@ fun GlassCircleButton(
         onScrim -> HertzOnScrim
         else -> HertzGlass.contentOnGlass()
     }
-    val buttonShape = HertzShapes.Control
+    val buttonShape = HertzShapes.Pill
     val hazeMod = if (blurred) {
         Modifier.hazeChild(hazeState!!, buttonShape, HertzGlass.hazeStyle())
     } else {

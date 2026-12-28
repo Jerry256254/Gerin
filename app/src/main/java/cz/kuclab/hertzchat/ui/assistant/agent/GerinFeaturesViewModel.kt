@@ -163,23 +163,19 @@ class GerinFeaturesViewModel @Inject constructor(
         viewModelScope.launch { spacesRepository.load() }
     }
 
-    /** Loads the compact Usage bar when the profile is opened. */
-    fun ensureUsageLoaded() {
-        if (accountUsage.value.data != null || accountUsage.value.busy) return
-        viewModelScope.launch { accountRepository.loadUsage() }
+    /** Loads or quietly refreshes the compact Usage bar in Profile & Settings. */
+    fun refreshUsageSilent() {
+        if (accountUsage.value.busy) return
+        viewModelScope.launch { accountRepository.loadUsage(silentErrorIfCached = true) }
     }
 
-    /** Calendar and TODO widgets on the home screen, without opening a feature page. */
-    fun loadHomeWidgets() {
+    /** Calendar and TODO widgets on the home screen, keeping cached items permanently visible. */
+    fun loadHomeWidgets(silentErrorIfCached: Boolean = false) {
         viewModelScope.launch {
-            launch { loadAgendaMonth(_agendaMonth.value) }
-            launch { accountRepository.loadTodos() }
-            launch { accountRepository.loadUsage() }
+            launch { loadAgendaMonth(_agendaMonth.value, silentErrorIfCached = silentErrorIfCached) }
+            launch { accountRepository.loadTodos(silentErrorIfCached = silentErrorIfCached) }
+            launch { accountRepository.loadUsage(silentErrorIfCached = silentErrorIfCached) }
         }
-    }
-
-    fun refreshTodos() {
-        viewModelScope.launch { accountRepository.loadTodos() }
     }
 
     /** Explicit picker refresh: bypass the cache so a retry can recover an error. */
@@ -261,17 +257,17 @@ class GerinFeaturesViewModel @Inject constructor(
         }
     }
 
-    fun refreshActive() {
+    fun refreshActive(silentErrorIfCached: Boolean = false) {
         val feature = _activeFeature.value ?: return
         val generation = lifecycleGeneration
         viewModelScope.launch {
             resetJob?.join()
             if (generation != lifecycleGeneration) return@launch
-            refresh(feature)
+            refresh(feature, silentErrorIfCached = silentErrorIfCached)
         }
     }
 
-    private suspend fun refresh(feature: GerinFeature) {
+    private suspend fun refresh(feature: GerinFeature, silentErrorIfCached: Boolean = false) {
         when (feature) {
             GerinFeature.MEMORY -> memorySoulRepository.loadMemory()
             GerinFeature.SOUL -> memorySoulRepository.loadSoul()
@@ -280,7 +276,7 @@ class GerinFeaturesViewModel @Inject constructor(
             GerinFeature.GALLERY -> galleryRepository.load()
             GerinFeature.DEVICES -> devicesRepository.load()
             GerinFeature.VAULT -> vaultRepository.list()
-            GerinFeature.USAGE -> accountRepository.loadUsage()
+            GerinFeature.USAGE -> accountRepository.loadUsage(silentErrorIfCached = silentErrorIfCached)
             GerinFeature.CONNECTORS -> {
                 vaultRepository.checkScope()
                 accountRepository.loadConnectors()
@@ -289,14 +285,14 @@ class GerinFeaturesViewModel @Inject constructor(
                 vaultRepository.checkScope()
                 accountRepository.loadConnections()
             }
-            GerinFeature.AGENDA -> loadAgendaMonth(_agendaMonth.value)
+            GerinFeature.AGENDA -> loadAgendaMonth(_agendaMonth.value, silentErrorIfCached = silentErrorIfCached)
             GerinFeature.SCHEDULES -> accountRepository.loadSchedules()
             GerinFeature.BRAIN -> accountRepository.loadBrain()
             GerinFeature.SKILLS -> accountRepository.loadSkills()
             GerinFeature.BEHAVIOR -> accountRepository.loadBehavior()
             GerinFeature.DREAMS -> accountRepository.loadDreams()
             GerinFeature.TIMEZONE -> accountRepository.loadTimeZone()
-            GerinFeature.TODOS -> accountRepository.loadTodos()
+            GerinFeature.TODOS -> accountRepository.loadTodos(silentErrorIfCached = silentErrorIfCached)
         }
     }
 
@@ -305,10 +301,11 @@ class GerinFeaturesViewModel @Inject constructor(
         viewModelScope.launch { loadAgendaMonth(month) }
     }
 
-    private suspend fun loadAgendaMonth(month: YearMonth) {
+    private suspend fun loadAgendaMonth(month: YearMonth, silentErrorIfCached: Boolean = false) {
         accountRepository.loadCalendarEvents(
             month.atDay(1).toString(),
             month.atEndOfMonth().toString(),
+            silentErrorIfCached = silentErrorIfCached,
         )
     }
 

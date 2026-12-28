@@ -76,6 +76,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
 import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.data.agent.GerinAgentState
@@ -102,7 +103,9 @@ import cz.kuclab.hertzchat.ui.common.AppCard
 import cz.kuclab.hertzchat.ui.common.GlassAmbientBackground
 import cz.kuclab.hertzchat.ui.common.GlassBar
 import cz.kuclab.hertzchat.ui.common.GlassCircleButton
+import cz.kuclab.hertzchat.ui.common.GlassDivider
 import cz.kuclab.hertzchat.ui.common.GlassMenu
+import cz.kuclab.hertzchat.ui.common.GlassMenuItem
 import cz.kuclab.hertzchat.ui.common.GlassMenuPlacement
 import cz.kuclab.hertzchat.ui.common.GlassMenuHorizontal
 import cz.kuclab.hertzchat.ui.common.GlassMenuVertical
@@ -250,9 +253,8 @@ fun GerinAgentScreen(
     val previewLabels = gerinPreviewLabels()
     var chromeHeightPx by remember { mutableIntStateOf(0) }
     var composerHeightPx by remember { mutableIntStateOf(0) }
-    var profileOpen by remember { mutableStateOf(false) }
+    var chatMenuOpen by remember { mutableStateOf(false) }
     var attachMenuOpen by remember { mutableStateOf(false) }
-    var confirmRevoke by remember { mutableStateOf(false) }
     var confirmResync by remember { mutableStateOf(false) }
     var previewTarget by remember { mutableStateOf<AgentPreviewTarget?>(null) }
     var takeoverHandover by remember { mutableStateOf<cz.kuclab.hertzchat.network.agent.AgentHandover?>(null) }
@@ -267,12 +269,18 @@ fun GerinAgentScreen(
             localViewer != null -> localViewer = null
             previewTarget != null -> previewTarget = null
             attachMenuOpen -> attachMenuOpen = false
+            chatMenuOpen -> chatMenuOpen = false
             activeFeature != null -> featureViewModel.close()
-            profileOpen -> {
-                profileOpen = false
-                featureViewModel.closeAll()
-            }
             else -> onBack()
+        }
+    }
+    LaunchedEffect(lifecycleOwner, activeFeature) {
+        if (activeFeature == null) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(3_000L)
+                featureViewModel.refreshActive(silentErrorIfCached = true)
+            }
         }
     }
     LaunchedEffect(state.hasLink, state.status) {
@@ -556,7 +564,7 @@ fun GerinAgentScreen(
                 title = "Gerin",
                 hazeState = hazeState,
                 onBack = onBack,
-                onTitleClick = { profileOpen = true },
+                onTitleClick = { chatMenuOpen = true },
                 titleContent = {
                     val serverLabel = gerinActivityLabel(serverActivityLabel, currentProgress?.phase)
                     val activityLabel = when {
@@ -567,14 +575,12 @@ fun GerinAgentScreen(
                         activityPhase == "done" -> stringResource(R.string.gerin_agent_activity_done)
                         else -> null
                     }
-                    // The name sits in from the pill curve so it is not cramped
-                    // against the left edge. The mascot stays inset on the right.
                     Row(
                         modifier = Modifier
-                            .align(Alignment.Center)
+                            .align(Alignment.CenterStart)
                             .fillMaxWidth()
                             .padding(
-                                start = HertzDimensions.CardPadding,
+                                start = HertzDimensions.GridXXLarge,
                                 end = HertzDimensions.BarAvatarInset,
                             ),
                         verticalAlignment = Alignment.CenterVertically,
@@ -585,7 +591,7 @@ fun GerinAgentScreen(
                             } else {
                                 stringResource(R.string.gerin_agent_activity_format, activityLabel)
                             },
-                            style = MaterialTheme.typography.titleSmall,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = HertzGlass.contentOnGlass(),
                             textAlign = TextAlign.Start,
@@ -597,10 +603,36 @@ fun GerinAgentScreen(
                         )
                         GerinContactAvatar(
                             size = HertzDimensions.AvatarSizeSmall,
-                            contentDescription = stringResource(R.string.gerin_agent_profile_open),
+                            contentDescription = stringResource(R.string.gerin_chat_menu_title),
                             state = mascotState,
-                            onClick = { profileOpen = true },
+                            onClick = { chatMenuOpen = true },
                         )
+                    }
+                },
+                actions = {
+                    Box {
+                        GlassCircleButton(
+                            icon = HertzIcons.MoreVert,
+                            contentDescription = stringResource(R.string.gerin_chat_menu_title),
+                            onClick = { chatMenuOpen = true },
+                            hazeState = hazeState,
+                        )
+                        GlassMenu(
+                            expanded = chatMenuOpen,
+                            onDismissRequest = { chatMenuOpen = false },
+                            modifier = Modifier.width(HertzDimensions.MenuMaxWidth),
+                            placement = GlassMenuPlacement(
+                                horizontal = GlassMenuHorizontal.End,
+                                vertical = GlassMenuVertical.Below,
+                            ),
+                        ) {
+                            ChatAgentMenuContent(
+                                onSelect = { feature ->
+                                    chatMenuOpen = false
+                                    featureViewModel.open(feature)
+                                },
+                            )
+                        }
                     }
                 },
                 modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { chromeHeightPx = it.height },
@@ -643,23 +675,6 @@ fun GerinAgentScreen(
         }
     }
 
-    if (confirmRevoke) {
-        HertzAlertDialog(
-            onDismissRequest = { confirmRevoke = false },
-            title = { Text(stringResource(R.string.gerin_agent_revoke_confirm_title)) },
-            text = { Text(stringResource(R.string.gerin_agent_revoke_confirm_body)) },
-            dismissButton = {
-                GlassTextButton(stringResource(R.string.common_cancel), onClick = { confirmRevoke = false })
-            },
-            confirmButton = {
-                GlassPillButton(
-                    stringResource(R.string.gerin_agent_logout),
-                    onClick = { confirmRevoke = false; viewModel.revoke() },
-                    destructive = true,
-                )
-            },
-        )
-    }
     if (confirmResync) {
         HertzAlertDialog(
             onDismissRequest = { confirmResync = false },
@@ -677,43 +692,27 @@ fun GerinAgentScreen(
         )
     }
 
-    if (profileOpen) {
+    val currentFeature = activeFeature
+    if (currentFeature != null) {
         HertzModalBottomSheet(
-            onDismissRequest = {
-                profileOpen = false
-                featureViewModel.closeAll()
-            },
+            onDismissRequest = { featureViewModel.closeAll() },
         ) {
             val featureEnter = HertzMotion.containerSpec<Float>()
             val featureExit = HertzMotion.overlayExitSpec<Float>()
             AnimatedContent(
-                targetState = activeFeature,
+                targetState = currentFeature,
                 transitionSpec = {
                     (fadeIn(featureEnter) togetherWith fadeOut(featureExit))
                         .using(SizeTransform(clip = false) { _, _ -> snap() })
                 },
-                contentKey = { feature -> feature?.name ?: "profile" },
-                label = "gerinProfileFeature",
+                contentKey = { feature -> feature.name },
+                label = "gerinChatFeature",
             ) { feature ->
-                if (feature == null) {
-                    GerinProfileContent(
-                        state = state,
-                        mascotState = mascotState,
-                        viewModel = featureViewModel,
-                        onOpenFeature = featureViewModel::open,
-                        onLogout = {
-                            profileOpen = false
-                            featureViewModel.closeAll()
-                            confirmRevoke = true
-                        },
-                    )
-                } else {
-                    GerinFeatureContent(
-                        feature = feature,
-                        viewModel = featureViewModel,
-                        onBack = featureViewModel::close,
-                    )
-                }
+                GerinFeatureContent(
+                    feature = feature,
+                    viewModel = featureViewModel,
+                    onBack = featureViewModel::close,
+                )
             }
         }
     }
@@ -982,7 +981,7 @@ private fun AgentComposer(
                             }
                         },
                         placement = GlassMenuPlacement(
-                            horizontal = GlassMenuHorizontal.Start,
+                            horizontal = GlassMenuHorizontal.Center,
                             vertical = GlassMenuVertical.Above,
                         ),
                     ) {
@@ -1466,6 +1465,74 @@ private fun AgentHistoryRow(
             ),
             onClick = onLoad,
             enabled = !busy,
+        )
+    }
+}
+
+/** Compact floating Chat menu: exclusively Chat/Agent features (no duplicated Settings). */
+@Composable
+private fun ChatAgentMenuContent(
+    onSelect: (GerinFeature) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+    ) {
+        GlassMenuItem(
+            text = stringResource(R.string.gerin_agent_soul),
+            icon = HertzIcons.Soul,
+            trailingIcon = HertzIcons.ChevronRight,
+            onClick = { onSelect(GerinFeature.SOUL) },
+        )
+        GlassMenuItem(
+            text = stringResource(R.string.gerin_agent_memory),
+            icon = HertzIcons.Memory,
+            trailingIcon = HertzIcons.ChevronRight,
+            onClick = { onSelect(GerinFeature.MEMORY) },
+        )
+        GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge))
+        GlassMenuItem(
+            text = stringResource(R.string.gerin_agent_spaces),
+            icon = HertzIcons.Spaces,
+            trailingIcon = HertzIcons.ChevronRight,
+            onClick = { onSelect(GerinFeature.SPACES) },
+        )
+        GlassMenuItem(
+            text = stringResource(R.string.gerin_files_title),
+            icon = HertzIcons.Files,
+            trailingIcon = HertzIcons.ChevronRight,
+            onClick = { onSelect(GerinFeature.FILES) },
+        )
+        GlassMenuItem(
+            text = stringResource(R.string.gerin_account_schedules_title),
+            icon = HertzIcons.Clock,
+            trailingIcon = HertzIcons.ChevronRight,
+            onClick = { onSelect(GerinFeature.SCHEDULES) },
+        )
+        GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge))
+        GlassMenuItem(
+            text = stringResource(R.string.gerin_account_skills_title),
+            icon = HertzIcons.Sparkles,
+            trailingIcon = HertzIcons.ChevronRight,
+            onClick = { onSelect(GerinFeature.SKILLS) },
+        )
+        GlassMenuItem(
+            text = stringResource(R.string.gerin_account_agent_behavior_label),
+            icon = HertzIcons.Sliders,
+            trailingIcon = HertzIcons.ChevronRight,
+            onClick = { onSelect(GerinFeature.BEHAVIOR) },
+        )
+        GlassMenuItem(
+            text = stringResource(R.string.gerin_account_dreams_title),
+            icon = HertzIcons.Moon,
+            trailingIcon = HertzIcons.ChevronRight,
+            onClick = { onSelect(GerinFeature.DREAMS) },
+        )
+        GlassMenuItem(
+            text = stringResource(R.string.gerin_account_brain_title),
+            icon = HertzIcons.BrainMap,
+            trailingIcon = HertzIcons.ChevronRight,
+            onClick = { onSelect(GerinFeature.BRAIN) },
         )
     }
 }

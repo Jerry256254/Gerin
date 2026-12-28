@@ -246,7 +246,7 @@
     <string name="gerin_calendar_invalid">Проверьте название, дату, время и часовой пояс. Время — ЧЧ:ММ, дата — ГГГГ-ММ-ДД.</string>
     <string name="gerin_profile_open_todos">Задачи</string>
     <string name="gerin_todos_title">Задачи</string>
-    <string name="gerin_todos_subtitle">Только чтение. Списки обновляются при открытии, возврате в приложение и по кнопке Обновить.</string>
+    <string name="gerin_todos_subtitle">Только чтение. Списки обновляются автоматически в фоне.</string>
     <string name="gerin_todos_refresh">Обновить</string>
     <string name="gerin_todos_yours">Ваши задачи</string>
     <string name="gerin_todos_gerin">Задачи Gerin</string>

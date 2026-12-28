@@ -246,7 +246,7 @@
     <string name="gerin_calendar_invalid">Check the title, date, time and zone. Time is HH:MM and date is YYYY-MM-DD.</string>
     <string name="gerin_profile_open_todos">TODOs</string>
     <string name="gerin_todos_title">TODOs</string>
-    <string name="gerin_todos_subtitle">Read-only. Lists reload when you open this screen, return to the app, or tap Refresh.</string>
+    <string name="gerin_todos_subtitle">Read-only. Lists update automatically in the background.</string>
     <string name="gerin_todos_refresh">Refresh</string>
     <string name="gerin_todos_yours">Your TODOs</string>
     <string name="gerin_todos_gerin">Gerin\'s TODOs</string>

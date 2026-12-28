@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,15 +16,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.network.agent.AgentTool
 import cz.kuclab.hertzchat.network.agent.GerinAgentContract
 import cz.kuclab.hertzchat.network.agent.features.AgentSpace
 import cz.kuclab.hertzchat.network.agent.isValidOutgoingAgentTool
-import cz.kuclab.hertzchat.ui.common.ActionTile
-import cz.kuclab.hertzchat.ui.common.ActionTileGrid
+import cz.kuclab.hertzchat.ui.common.GlassCircleButton
+import cz.kuclab.hertzchat.ui.common.GlassDivider
 import cz.kuclab.hertzchat.ui.common.GlassMenuItem
-import cz.kuclab.hertzchat.ui.common.GlassTextButton
 import cz.kuclab.hertzchat.ui.common.HertzCompactPill
 import cz.kuclab.hertzchat.ui.common.HertzGlass
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
@@ -59,6 +62,10 @@ internal fun toolTileSubtitle(
     else -> fallback
 }
 
+/**
+ * Modern vertical frosted attachment & tools menu (including vertical Spaces and Office subpages).
+ * Displayed horizontally centered above the composer.
+ */
 @Composable
 fun GerinToolsPicker(
     page: GerinToolMenuPage,
@@ -74,51 +81,52 @@ fun GerinToolsPicker(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+    ) {
         when (page) {
             GerinToolMenuPage.ROOT -> {
                 if (selected.size >= GerinAgentContract.MAX_TOOLS) {
                     ToolStatusText(stringResource(R.string.gerin_tools_limit_reached))
                 }
                 val videoTool = AgentTool(type = "video", name = GerinAgentContract.VIDEO_TOOL_NAME)
-                ActionTileGrid(
-                    modifier = Modifier.padding(vertical = HertzDimensions.Grid),
-                    tiles = listOf(
-                        ActionTile(
-                            title = stringResource(R.string.gerin_tools_photos),
-                            subtitle = stringResource(R.string.gerin_tools_photos_desc),
-                            icon = HertzIcons.Photos,
-                            onClick = { onPickPhotos(); onDismiss() },
-                        ),
-                        ActionTile(
-                            title = stringResource(R.string.gerin_tools_files),
-                            subtitle = stringResource(R.string.gerin_tools_files_desc),
-                            icon = HertzIcons.Files,
-                            onClick = { onPickFiles(); onDismiss() },
-                        ),
-                        ActionTile(
-                            title = stringResource(R.string.gerin_tools_spaces),
-                            subtitle = stringResource(R.string.gerin_tools_spaces_desc),
-                            icon = HertzIcons.Spaces,
-                            onClick = { onPageChange(GerinToolMenuPage.SPACES); onLoadSpaces() },
-                        ),
-                        ActionTile(
-                            title = stringResource(R.string.gerin_tools_office),
-                            subtitle = stringResource(R.string.gerin_tools_office_desc),
-                            icon = HertzIcons.Office,
-                            onClick = { onPageChange(GerinToolMenuPage.OFFICE) },
-                        ),
-                        ActionTile(
-                            title = stringResource(R.string.gerin_tools_video),
-                            subtitle = when {
-                                selected.contains(videoTool) -> stringResource(R.string.gerin_tools_added)
-                                else -> stringResource(R.string.gerin_tools_video_desc)
-                            },
-                            icon = HertzIcons.Video,
-                            enabled = agentToolRowEnabled(selected, videoTool),
-                            onClick = { onToggle(videoTool); onDismiss() },
-                        ),
-                    ),
+                GlassMenuItem(
+                    text = stringResource(R.string.gerin_tools_photos),
+                    secondaryText = stringResource(R.string.gerin_tools_photos_desc),
+                    icon = HertzIcons.Photos,
+                    onClick = { onPickPhotos(); onDismiss() },
+                )
+                GlassMenuItem(
+                    text = stringResource(R.string.gerin_tools_files),
+                    secondaryText = stringResource(R.string.gerin_tools_files_desc),
+                    icon = HertzIcons.Files,
+                    onClick = { onPickFiles(); onDismiss() },
+                )
+                GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge))
+                GlassMenuItem(
+                    text = stringResource(R.string.gerin_tools_spaces),
+                    secondaryText = stringResource(R.string.gerin_tools_spaces_desc),
+                    icon = HertzIcons.Spaces,
+                    trailingIcon = HertzIcons.ChevronRight,
+                    onClick = { onPageChange(GerinToolMenuPage.SPACES); onLoadSpaces() },
+                )
+                GlassMenuItem(
+                    text = stringResource(R.string.gerin_tools_office),
+                    secondaryText = stringResource(R.string.gerin_tools_office_desc),
+                    icon = HertzIcons.Office,
+                    trailingIcon = HertzIcons.ChevronRight,
+                    onClick = { onPageChange(GerinToolMenuPage.OFFICE) },
+                )
+                GlassMenuItem(
+                    text = stringResource(R.string.gerin_tools_video),
+                    secondaryText = when {
+                        selected.contains(videoTool) -> stringResource(R.string.gerin_tools_added)
+                        else -> stringResource(R.string.gerin_tools_video_desc)
+                    },
+                    icon = HertzIcons.Video,
+                    enabled = agentToolRowEnabled(selected, videoTool),
+                    onClick = { onToggle(videoTool); onDismiss() },
                 )
             }
             GerinToolMenuPage.SPACES -> {
@@ -126,11 +134,13 @@ fun GerinToolsPicker(
                     title = stringResource(R.string.gerin_tools_choose_space),
                     onBack = { onPageChange(GerinToolMenuPage.ROOT) },
                 )
+                GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge))
                 if (spacesBusy) ToolStatusText(stringResource(R.string.gerin_tools_loading))
                 if (spacesError != null) {
                     ToolStatusText(stringResource(R.string.gerin_tools_spaces_error))
                     GlassMenuItem(
                         text = stringResource(R.string.common_retry),
+                        icon = HertzIcons.Update,
                         onClick = onLoadSpaces,
                     )
                 }
@@ -141,50 +151,42 @@ fun GerinToolsPicker(
                 val addedLabel = stringResource(R.string.gerin_tools_added)
                 val unavailableLabel = stringResource(R.string.gerin_tools_unavailable)
                 val spaceSubtitle = stringResource(R.string.gerin_tools_space)
-                ActionTileGrid(
-                    modifier = Modifier.padding(vertical = HertzDimensions.Grid),
-                    tiles = buildList {
-                        add(
-                            ActionTile(
-                                title = stringResource(R.string.gerin_tools_create_space),
-                                subtitle = toolTileSubtitle(
-                                    selected = selected,
-                                    tool = createTool,
-                                    fallback = stringResource(R.string.gerin_tools_create_space_desc),
-                                    addedLabel = addedLabel,
-                                    unavailableLabel = unavailableLabel,
-                                ),
-                                icon = HertzIcons.Plus,
-                                enabled = agentToolRowEnabled(selected, createTool),
-                                onClick = { onToggle(createTool); onDismiss() },
-                            ),
-                        )
-                        spaces.forEach { space ->
-                            val tool = agentSpaceTool(space)
-                            add(
-                                ActionTile(
-                                    title = space.name,
-                                    subtitle = toolTileSubtitle(
-                                        selected = selected,
-                                        tool = tool,
-                                        fallback = spaceSubtitle,
-                                        addedLabel = addedLabel,
-                                        unavailableLabel = unavailableLabel,
-                                    ),
-                                    icon = HertzIcons.Spaces,
-                                    enabled = agentToolRowEnabled(selected, tool),
-                                    onClick = { onToggle(tool); onDismiss() },
-                                ),
-                            )
-                        }
-                    },
+                GlassMenuItem(
+                    text = stringResource(R.string.gerin_tools_create_space),
+                    secondaryText = toolTileSubtitle(
+                        selected = selected,
+                        tool = createTool,
+                        fallback = stringResource(R.string.gerin_tools_create_space_desc),
+                        addedLabel = addedLabel,
+                        unavailableLabel = unavailableLabel,
+                    ),
+                    icon = HertzIcons.Plus,
+                    enabled = agentToolRowEnabled(selected, createTool),
+                    onClick = { onToggle(createTool); onDismiss() },
                 )
+                spaces.forEach { space ->
+                    val tool = agentSpaceTool(space)
+                    GlassMenuItem(
+                        text = space.name,
+                        secondaryText = toolTileSubtitle(
+                            selected = selected,
+                            tool = tool,
+                            fallback = spaceSubtitle,
+                            addedLabel = addedLabel,
+                            unavailableLabel = unavailableLabel,
+                        ),
+                        icon = HertzIcons.Spaces,
+                        enabled = agentToolRowEnabled(selected, tool),
+                        onClick = { onToggle(tool); onDismiss() },
+                    )
+                }
             }
             GerinToolMenuPage.OFFICE -> {
                 ToolMenuHeader(
                     title = stringResource(R.string.gerin_tools_office),
                     onBack = { onPageChange(GerinToolMenuPage.ROOT) },
                 )
+                GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge))
                 OfficeToolRow(
                     name = "Word",
                     subtitle = stringResource(R.string.gerin_tools_word_desc),
@@ -214,18 +216,29 @@ fun GerinToolsPicker(
 @Composable
 private fun ToolMenuHeader(title: String, onBack: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = HertzDimensions.Grid, vertical = HertzDimensions.Grid),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
     ) {
+        GlassCircleButton(
+            icon = HertzIcons.Back,
+            contentDescription = stringResource(R.string.common_back),
+            onClick = onBack,
+            size = HertzDimensions.ControlVisualSize,
+            visualSize = HertzDimensions.IconSizeLarge,
+            iconSize = HertzDimensions.IconSizeSmall,
+        )
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
             color = HertzGlass.contentOnGlass(),
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = HertzDimensions.MenuHorizontalPadding),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
-        GlassTextButton(text = stringResource(R.string.common_back), onClick = onBack)
     }
 }
 

@@ -15,6 +15,10 @@
 
     <!-- Settings -->
     <string name="settings_title">Nastavení</string>
+    <string name="settings_profile_title">Profil a nastavení</string>
+    <string name="settings_notifications_title">Oznámení</string>
+    <string name="settings_notifications_subtitle">Upozornění na odpovědi Gerina</string>
+    <string name="gerin_chat_menu_title">Nabídka chatu</string>
     <string name="settings_section_language">Jazyk</string>
     <string name="settings_language_label">Jazyk appky</string>
     <string name="settings_spawn_label">Startovní obrazovka</string>

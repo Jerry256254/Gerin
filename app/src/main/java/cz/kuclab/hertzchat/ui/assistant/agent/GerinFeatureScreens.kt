@@ -229,7 +229,7 @@ private fun MemoryFeature(
         title = stringResource(R.string.gerin_agent_memory),
         subtitle = stringResource(R.string.gerin_memory_subtitle),
         onBack = onBack,
-        busy = state.busy,
+        busy = state.busy && !state.ready,
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
@@ -363,7 +363,7 @@ private fun SoulFeature(
         title = stringResource(R.string.gerin_agent_soul),
         subtitle = stringResource(R.string.gerin_soul_subtitle),
         onBack = onBack,
-        busy = state.busy,
+        busy = state.busy && !state.ready,
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
@@ -408,7 +408,7 @@ private fun SpacesFeature(
         title = stringResource(R.string.gerin_agent_spaces),
         subtitle = stringResource(R.string.gerin_spaces_subtitle),
         onBack = onBack,
-        busy = busy,
+        busy = busy && spaces.isEmpty(),
         errorCode = errorCode,
         noticeCode = noticeCode,
     ) {
@@ -969,7 +969,7 @@ private fun FilesFeature(
         title = stringResource(R.string.gerin_files_title),
         subtitle = stringResource(R.string.gerin_files_subtitle),
         onBack = onBack,
-        busy = busy,
+        busy = busy && files.isEmpty(),
         errorCode = errorCode,
         noticeCode = noticeCode,
     ) {
@@ -1103,7 +1103,7 @@ private fun DevicesFeature(
         title = stringResource(R.string.gerin_devices_title),
         subtitle = stringResource(R.string.gerin_devices_subtitle),
         onBack = onBack,
-        busy = state.busy,
+        busy = state.busy && state.links.isEmpty(),
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
@@ -1223,7 +1223,7 @@ private fun VaultFeature(
         title = stringResource(R.string.gerin_agent_password_manager),
         subtitle = stringResource(R.string.gerin_vault_subtitle),
         onBack = onBack,
-        busy = busy,
+        busy = busy && credentials.isEmpty(),
         errorCode = errorCode,
         noticeCode = noticeCode,
     ) {

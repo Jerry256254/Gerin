@@ -246,7 +246,7 @@
     <string name="gerin_calendar_invalid">Prüfe Titel, Datum, Uhrzeit und Zeitzone. Uhrzeit ist HH:MM und Datum JJJJ-MM-TT.</string>
     <string name="gerin_profile_open_todos">Aufgaben</string>
     <string name="gerin_todos_title">Aufgaben</string>
-    <string name="gerin_todos_subtitle">Nur Lesen. Listen werden beim Öffnen, bei der Rückkehr in die App und mit Aktualisieren neu geladen.</string>
+    <string name="gerin_todos_subtitle">Nur Lesen. Listen werden automatisch im Hintergrund aktualisiert.</string>
     <string name="gerin_todos_refresh">Aktualisieren</string>
     <string name="gerin_todos_yours">Deine Aufgaben</string>
     <string name="gerin_todos_gerin">Gerins Aufgaben</string>

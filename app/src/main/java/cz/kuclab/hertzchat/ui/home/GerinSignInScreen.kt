@@ -37,14 +37,12 @@ import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 fun GerinSignInScreen(
     oauthCallback: Uri?,
     onOAuthCallbackHandled: () -> Unit,
-    onReady: () -> Unit,
     viewModel: GerinAgentViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     val authorizationUrl by viewModel.authorizationUrl.collectAsState()
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) { onReady() }
     LaunchedEffect(oauthCallback) {
         if (oauthCallback != null) {
             viewModel.handleCallback(oauthCallback)

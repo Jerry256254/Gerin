@@ -2,12 +2,14 @@ package cz.kuclab.hertzchat.network.agent.account
 
 import cz.kuclab.hertzchat.network.agent.AgentContractException
 import cz.kuclab.hertzchat.network.agent.parseAgentTimestamp
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+@Serializable
 data class AccountTodoItem(
     val id: String,
     val text: String,
@@ -20,6 +22,7 @@ data class AccountTodoItem(
     val done: Boolean get() = status == "done"
 }
 
+@Serializable
 data class AccountTodoList(
     val id: String,
     val items: List<AccountTodoItem>,
@@ -28,6 +31,7 @@ data class AccountTodoList(
     val doneCount: Int get() = items.count { it.done }
 }
 
+@Serializable
 data class AccountTodos(
     val user: AccountTodoList,
     val agent: AccountTodoList,

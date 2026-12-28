@@ -14,27 +14,30 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.IntOffset
-import cz.kuclab.hertzchat.ui.common.GlassAmbientBackground
-import cz.kuclab.hertzchat.ui.update.UpdateAvailableDialog
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import cz.kuclab.hertzchat.data.agent.GerinAgentStatus
 import cz.kuclab.hertzchat.ui.assistant.agent.GerinAgentScreen
+import cz.kuclab.hertzchat.ui.assistant.agent.GerinAgentViewModel
 import cz.kuclab.hertzchat.ui.assistant.agent.GerinFeature
 import cz.kuclab.hertzchat.ui.assistant.agent.GerinFeatureContent
 import cz.kuclab.hertzchat.ui.assistant.agent.GerinFeaturesViewModel
-import cz.kuclab.hertzchat.data.agent.GerinAgentStatus
-import cz.kuclab.hertzchat.ui.assistant.agent.GerinAgentViewModel
-import cz.kuclab.hertzchat.ui.home.GerinAccountScreen
+import cz.kuclab.hertzchat.ui.common.GlassAmbientBackground
 import cz.kuclab.hertzchat.ui.home.GerinHomeScreen
 import cz.kuclab.hertzchat.ui.home.GerinSignInScreen
 import cz.kuclab.hertzchat.ui.settings.SettingsScreen
 import cz.kuclab.hertzchat.ui.theme.HertzMotion
+import cz.kuclab.hertzchat.ui.update.UpdateAvailableDialog
+import kotlinx.coroutines.delay
 
 @Composable
 fun HertzNavHost(
@@ -45,7 +48,6 @@ fun HertzNavHost(
     onGerinOAuthCallbackHandled: () -> Unit = {},
     openGerinAgent: Boolean = false,
     onOpenGerinAgentHandled: () -> Unit = {},
-    onHomeReady: () -> Unit = {},
 ) {
     val startDestination by viewModel.startDestination.collectAsState()
     val startupUpdate by viewModel.startupUpdate.collectAsState()
@@ -62,7 +64,6 @@ fun HertzNavHost(
         GerinSignInScreen(
             oauthCallback = gerinOAuthCallback,
             onOAuthCallbackHandled = onGerinOAuthCallbackHandled,
-            onReady = onHomeReady,
         )
         startupUpdate?.let { info ->
             UpdateAvailableDialog(
@@ -100,15 +101,10 @@ fun HertzNavHost(
     ) {
         composable(Routes.HOME) {
             GerinHomeScreen(
-                onOpenAccount = { navController.navigate(Routes.ACCOUNT) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenChat = { navController.navigate(Routes.GERIN_AGENT) },
                 onOpenFeature = { feature -> navController.navigate(Routes.settingsFeature(feature.name)) },
-                onReady = onHomeReady,
             )
-        }
-        composable(Routes.ACCOUNT) {
-            GerinAccountScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
@@ -124,10 +120,19 @@ fun HertzNavHost(
                 GerinFeature.valueOf(entry.arguments?.getString("feature").orEmpty())
             }.getOrNull()
             val featureViewModel: GerinFeaturesViewModel = hiltViewModel()
+            val lifecycleOwner = LocalLifecycleOwner.current
             if (feature == null) {
-                androidx.compose.runtime.LaunchedEffect(Unit) { navController.popBackStack() }
+                LaunchedEffect(Unit) { navController.popBackStack() }
             } else {
-                androidx.compose.runtime.LaunchedEffect(feature) { featureViewModel.open(feature) }
+                LaunchedEffect(feature) { featureViewModel.open(feature) }
+                LaunchedEffect(lifecycleOwner, feature) {
+                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        while (true) {
+                            delay(3_000L)
+                            featureViewModel.refreshActive(silentErrorIfCached = true)
+                        }
+                    }
+                }
                 Scaffold { padding ->
                     Box(modifier = Modifier.fillMaxSize().padding(padding)) {
                         GlassAmbientBackground()

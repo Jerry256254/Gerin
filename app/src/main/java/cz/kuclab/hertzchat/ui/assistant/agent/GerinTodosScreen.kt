@@ -69,13 +69,6 @@ internal fun TodosFeature(
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
-        item(key = "todos-refresh") {
-            GlassTextButton(
-                text = stringResource(R.string.gerin_todos_refresh),
-                onClick = viewModel::refreshActive,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
         val todos = state.data
         if (todos == null && !state.busy && state.errorCode == null) {
             item(key = "todos-empty") {

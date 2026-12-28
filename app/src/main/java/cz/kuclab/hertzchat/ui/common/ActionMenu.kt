@@ -214,11 +214,11 @@ fun GlassMenu(
                         modifier = Modifier
                             .width(IntrinsicSize.Max)
                             .heightIn(max = maxHeight)
-                            .padding(HertzDimensions.GridMedium),
+                            .padding(HertzDimensions.GridLarge),
                     ) {
                         Column(
                             modifier = Modifier
-                                .clip(HertzShapes.Small)
+                                .clip(HertzShapes.CardInner)
                                 .verticalScroll(rememberScrollState()),
                         ) {
                             content()
@@ -244,6 +244,7 @@ fun GlassMenuItem(
     enabled: Boolean = true,
     icon: ImageVector? = null,
     secondaryText: String? = null,
+    trailingIcon: ImageVector? = null,
 ) {
     val contentColor = HertzGlass.contentOnGlass()
     val color = when {
@@ -257,8 +258,8 @@ fun GlassMenuItem(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = HertzDimensions.MenuItemMinHeight)
-            .clip(HertzShapes.Small)
-            .background(contentColor.copy(alpha = 0.08f * press), HertzShapes.Small)
+            .clip(HertzShapes.CardInner)
+            .background(contentColor.copy(alpha = 0.08f * press), HertzShapes.CardInner)
             .clickable(interactionSource = interactionSource, indication = null, enabled = enabled, onClick = onClick)
             .padding(
                 horizontal = HertzDimensions.MenuHorizontalPadding,
@@ -267,14 +268,24 @@ fun GlassMenuItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = color,
+            Box(
                 modifier = Modifier
                     .padding(end = HertzDimensions.GridLarge)
-                    .size(HertzDimensions.IconSizeMedium),
-            )
+                    .size(36.dp)
+                    .clip(HertzShapes.Pill)
+                    .background(
+                        if (enabled) HertzGlass.fillRaised() else contentColor.copy(alpha = 0.04f),
+                        HertzShapes.Pill,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(HertzDimensions.IconSize),
+                )
+            }
         }
         if (icon == null && secondaryText == null) {
             Text(
@@ -289,8 +300,8 @@ fun GlassMenuItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 2,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = color,
                 )
@@ -298,12 +309,22 @@ fun GlassMenuItem(
                     Text(
                         text = secondaryText,
                         style = MaterialTheme.typography.bodySmall,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         color = color.copy(alpha = 0.68f),
                     )
                 }
             }
+        }
+        if (trailingIcon != null) {
+            Icon(
+                imageVector = trailingIcon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = HertzDimensions.GridMedium)
+                    .size(HertzDimensions.IconSizeSmall),
+            )
         }
     }
 }

@@ -5,6 +5,10 @@
     <string name="common_close">Cerrar</string>
 
     <string name="settings_title">Ajustes</string>
+    <string name="settings_profile_title">Perfil y ajustes</string>
+    <string name="settings_notifications_title">Notificaciones</string>
+    <string name="settings_notifications_subtitle">Avisos de respuestas de Gerin</string>
+    <string name="gerin_chat_menu_title">Menú del chat</string>
     <string name="settings_section_language">Idioma</string>
     <string name="settings_language_label">Idioma de la app</string>
     <string name="settings_spawn_label">Pantalla de inicio</string>

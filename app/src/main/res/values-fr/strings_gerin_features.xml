@@ -246,7 +246,7 @@
     <string name="gerin_calendar_invalid">Vérifiez le titre, la date, l’heure et le fuseau. Heure : HH:MM, date : AAAA-MM-JJ.</string>
     <string name="gerin_profile_open_todos">Tâches</string>
     <string name="gerin_todos_title">Tâches</string>
-    <string name="gerin_todos_subtitle">Lecture seule. Les listes se rechargent à l’ouverture, au retour dans l’app ou avec Actualiser.</string>
+    <string name="gerin_todos_subtitle">Lecture seule. Les listes se mettent à jour automatiquement en arrière-plan.</string>
     <string name="gerin_todos_refresh">Actualiser</string>
     <string name="gerin_todos_yours">Vos tâches</string>
     <string name="gerin_todos_gerin">Tâches de Gerin</string>

@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +26,7 @@ import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.locale.AppLanguage
 import cz.kuclab.hertzchat.locale.LANGUAGE_SYSTEM
 import cz.kuclab.hertzchat.locale.SUPPORTED_LANGUAGES
+import cz.kuclab.hertzchat.ui.theme.HertzIcons
 
 @Composable
 private fun AppLanguage.displayName(): String =
@@ -64,7 +63,7 @@ fun LanguagePickerRow(
         Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             if (showIcon) {
                 Icon(
-                    Icons.Filled.Language,
+                    HertzIcons.Globe,
                     contentDescription = null,
                     tint = HertzGlass.contentOnGlass().copy(alpha = 0.72f),
                     modifier = Modifier.padding(end = HertzDimensions.GridLarge),

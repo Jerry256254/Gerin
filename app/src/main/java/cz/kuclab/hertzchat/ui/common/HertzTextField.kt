@@ -54,7 +54,7 @@ fun HertzTextField(
     val contentColor = HertzGlass.contentOnGlass()
     val secondaryColor = if (isError) scheme.error else scheme.onSurfaceVariant
     val disabledAlpha = if (enabled) 1f else 0.38f
-    val fieldHorizontalPadding = HertzDimensions.GridXLarge
+    val fieldHorizontalPadding = HertzDimensions.GridXXLarge
 
     Column(modifier = modifier) {
         if (label != null) {

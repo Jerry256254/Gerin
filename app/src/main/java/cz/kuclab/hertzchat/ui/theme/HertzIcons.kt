@@ -350,4 +350,120 @@ object HertzIcons {
             "M14 3v5h5",
         )
     }
+    val Bell: ImageVector by lazy {
+        strokeIcon(
+            "HertzBell",
+            "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9",
+            "M13.73 21a2 2 0 0 1-3.46 0",
+        )
+    }
+    val Mail: ImageVector by lazy {
+        strokeIcon(
+            "HertzMail",
+            "M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z",
+            "M22 8l-10 6L2 8",
+        )
+    }
+    val Clock: ImageVector by lazy {
+        strokeIcon(
+            "HertzClock",
+            "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z",
+            "M12 7v5l3 2",
+        )
+    }
+    val Globe: ImageVector by lazy {
+        strokeIcon(
+            "HertzGlobe",
+            "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z",
+            "M3 12h18",
+            "M12 3a14 14 0 0 1 0 18",
+            "M12 3a14 14 0 0 0 0 18",
+        )
+    }
+    val Lock: ImageVector by lazy {
+        strokeIcon(
+            "HertzLock",
+            "M5 11h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z",
+            "M8 11V7a4 4 0 0 1 8 0v4",
+        )
+    }
+    val Smartphone: ImageVector by lazy {
+        strokeIcon(
+            "HertzSmartphone",
+            "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+            "M12 17h.01",
+        )
+    }
+    val Sliders: ImageVector by lazy {
+        strokeIcon(
+            "HertzSliders",
+            "M4 7h5M13 7h7M4 17h11M19 17h1",
+            "M9 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+            "M15 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",
+        )
+    }
+    val Moon: ImageVector by lazy {
+        strokeIcon(
+            "HertzMoon",
+            "M20 14.5A8 8 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z",
+        )
+    }
+    val Sparkles: ImageVector by lazy {
+        strokeIcon(
+            "HertzSparkles",
+            "M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z",
+            "M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z",
+        )
+    }
+    val BrainMap: ImageVector by lazy {
+        strokeIcon(
+            "HertzBrainMap",
+            "M10 5a2 2 0 1 1 4 0a2 2 0 1 1 -4 0",
+            "M4 17a2 2 0 1 1 4 0a2 2 0 1 1 -4 0",
+            "M16 17a2 2 0 1 1 4 0a2 2 0 1 1 -4 0",
+            "M11 7l-4 8",
+            "M13 7l4 8",
+            "M8 17h8",
+        )
+    }
+    val Info: ImageVector by lazy {
+        strokeIcon(
+            "HertzInfo",
+            "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z",
+            "M12 11v5",
+            "M12 8h.01",
+        )
+    }
+    val Logout: ImageVector by lazy {
+        strokeIcon(
+            "HertzLogout",
+            "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4",
+            "M16 17l5-5-5-5",
+            "M21 12H9",
+        )
+    }
+    val BarChart: ImageVector by lazy {
+        strokeIcon(
+            "HertzBarChart",
+            "M6 20v-6",
+            "M12 20V4",
+            "M18 20v-10",
+        )
+    }
+    val Storage: ImageVector by lazy {
+        strokeIcon(
+            "HertzStorage",
+            "M4 7a8 3 0 1 0 16 0a8 3 0 1 0 -16 0",
+            "M4 7v10a8 3 0 0 0 16 0V7",
+            "M4 12a8 3 0 0 0 16 0",
+        )
+    }
+    val Update: ImageVector by lazy {
+        strokeIcon(
+            "HertzUpdate",
+            "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z",
+            "M12 16V8",
+            "M8.5 11.5L12 8l3.5 3.5",
+        )
+    }
 }

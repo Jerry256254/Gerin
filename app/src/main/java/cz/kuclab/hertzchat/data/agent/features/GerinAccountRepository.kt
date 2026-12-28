@@ -94,14 +94,17 @@ data class GerinAccountSectionState<out T>(
 class GerinAccountRepository internal constructor(
     private val sessionAccess: GerinFeatureSessionAccess,
     private val api: GerinAccountApi,
+    private val homeCache: GerinHomeCache? = null,
 ) {
     @Inject
     constructor(
         agentRepository: GerinAgentRepository,
         api: GerinAccountApi,
+        homeCache: GerinHomeCache,
     ) : this(
         sessionAccess = agentRepository.asFeatureSessionAccess(),
         api = api,
+        homeCache = homeCache,
     )
 
     private val generation = AtomicLong(0L)
@@ -148,10 +151,13 @@ class GerinAccountRepository internal constructor(
     private val _connections = MutableStateFlow<GerinAccountSectionState<AccountConnections>>(GerinAccountSectionState())
     val connections: StateFlow<GerinAccountSectionState<AccountConnections>> = _connections.asStateFlow()
 
-    private val _calendarEvents = MutableStateFlow<GerinAccountSectionState<AccountCalendarEventPage>>(GerinAccountSectionState())
+    private val initialCalendar = homeCache?.loadCalendar()
+    private val _calendarEvents = MutableStateFlow<GerinAccountSectionState<AccountCalendarEventPage>>(
+        GerinAccountSectionState(data = initialCalendar?.second),
+    )
     val calendarEvents: StateFlow<GerinAccountSectionState<AccountCalendarEventPage>> = _calendarEvents.asStateFlow()
     @Volatile
-    private var calendarRange: Pair<String, String>? = null
+    private var calendarRange: Pair<String, String>? = initialCalendar?.first
 
     private val _schedules = MutableStateFlow<GerinAccountSectionState<List<AccountScheduleTask>>>(GerinAccountSectionState())
     val schedules: StateFlow<GerinAccountSectionState<List<AccountScheduleTask>>> = _schedules.asStateFlow()
@@ -186,16 +192,25 @@ class GerinAccountRepository internal constructor(
     private val _timeZone = MutableStateFlow<GerinAccountSectionState<AccountTimeZone>>(GerinAccountSectionState())
     val timeZone: StateFlow<GerinAccountSectionState<AccountTimeZone>> = _timeZone.asStateFlow()
 
-    private val _todos = MutableStateFlow<GerinAccountSectionState<AccountTodos>>(GerinAccountSectionState())
+    private val _todos = MutableStateFlow<GerinAccountSectionState<AccountTodos>>(
+        GerinAccountSectionState(data = homeCache?.loadTodos()),
+    )
     val todos: StateFlow<GerinAccountSectionState<AccountTodos>> = _todos.asStateFlow()
 
     // ---------- loads (gerin.agent.read) ----------
 
-    suspend fun loadUsage() = loadSection(_usage, GerinAccountContract.SCOPE_READ) { session ->
+    suspend fun loadUsage(silentErrorIfCached: Boolean = false) =
+        loadSection(_usage, GerinAccountContract.SCOPE_READ, silentErrorIfCached = silentErrorIfCached) { session ->
         api.getUsage(session.accessToken)
     }
 
-    suspend fun loadTodos() = loadSection(_todos, GerinAccountContract.SCOPE_READ) { session ->
+    suspend fun loadTodos(silentErrorIfCached: Boolean = false) =
+        loadSection(
+            _todos,
+            GerinAccountContract.SCOPE_READ,
+            silentErrorIfCached = silentErrorIfCached,
+            onSuccess = { homeCache?.saveTodos(it) },
+        ) { session ->
         api.getTodos(session.accessToken)
     }
 
@@ -209,7 +224,12 @@ class GerinAccountRepository internal constructor(
         api.getConnections(session.accessToken)
     }
 
-    suspend fun loadCalendarEvents(from: String, to: String, expectedResetGeneration: Long? = null) {
+    suspend fun loadCalendarEvents(
+        from: String,
+        to: String,
+        expectedResetGeneration: Long? = null,
+        silentErrorIfCached: Boolean = false,
+    ) {
         synchronized(stateLock) {
             // Validate lineage before any range, busy or error state is written.
             ensureResetGeneration(expectedResetGeneration)
@@ -226,7 +246,13 @@ class GerinAccountRepository internal constructor(
                 _calendarEvents.value = GerinAccountSectionState(busy = true)
             }
         }
-        loadSectionCancellable(_calendarEvents, GerinAccountContract.SCOPE_READ, expectedResetGeneration) { session, isStale ->
+        loadSectionCancellable(
+            _calendarEvents,
+            GerinAccountContract.SCOPE_READ,
+            expectedResetGeneration,
+            silentErrorIfCached = silentErrorIfCached,
+            onSuccess = { page -> homeCache?.saveCalendar(from, to, page) },
+        ) { session, isStale ->
             val accumulated = mutableListOf<AccountCalendarEvent>()
             var offset = 0
             var lastPage: AccountCalendarEventPage? = null
@@ -592,6 +618,7 @@ class GerinAccountRepository internal constructor(
         _dreamFile.value = GerinAccountSectionState()
         _timeZone.value = GerinAccountSectionState()
         _todos.value = GerinAccountSectionState()
+        homeCache?.clear()
     }
 
     fun clearBrainNode() = synchronized(stateLock) {
@@ -615,14 +642,24 @@ class GerinAccountRepository internal constructor(
         state: MutableStateFlow<GerinAccountSectionState<T>>,
         scope: String,
         expectedResetGeneration: Long? = null,
+        silentErrorIfCached: Boolean = false,
+        onSuccess: ((T) -> Unit)? = null,
         fetch: suspend (AgentSession) -> T,
-    ) = loadSectionCancellable(state, scope, expectedResetGeneration) { session, _ -> fetch(session) }
+    ) = loadSectionCancellable(
+        state,
+        scope,
+        expectedResetGeneration,
+        silentErrorIfCached = silentErrorIfCached,
+        onSuccess = onSuccess,
+    ) { session, _ -> fetch(session) }
 
     /** Fetch may stop expensive work when a newer request or reset supersedes it. */
     private suspend fun <T> loadSectionCancellable(
         state: MutableStateFlow<GerinAccountSectionState<T>>,
         scope: String,
         expectedResetGeneration: Long? = null,
+        silentErrorIfCached: Boolean = false,
+        onSuccess: ((T) -> Unit)? = null,
         fetch: suspend (AgentSession, isStale: () -> Boolean) -> T,
     ) {
         val request = beginRequest(state, expectedResetGeneration, quietIfCached = true)
@@ -631,10 +668,17 @@ class GerinAccountRepository internal constructor(
                 if (scope !in session.scopes) throw AgentScopeException(scope)
                 fetch(session) { !isCurrentRequest(state, request) }
             }
-            synchronized(stateLock) {
-                if (!isCurrentRequest(state, request)) return
-                state.value = GerinAccountSectionState(data = result)
+            val accepted = synchronized(stateLock) {
+                if (!isCurrentRequest(state, request)) {
+                    false
+                } else {
+                    if (state.value.data != result || state.value.busy || state.value.errorCode != null) {
+                        state.value = GerinAccountSectionState(data = result)
+                    }
+                    true
+                }
             }
+            if (accepted) onSuccess?.invoke(result)
         } catch (error: CancellationException) {
             synchronized(stateLock) {
                 if (isCurrentRequest(state, request)) state.update { it.copy(busy = false) }
@@ -643,7 +687,13 @@ class GerinAccountRepository internal constructor(
         } catch (error: Throwable) {
             synchronized(stateLock) {
                 if (!isCurrentRequest(state, request)) return
-                state.update { it.copy(busy = false, errorCode = error.featureErrorCode()) }
+                val keepQuiet = silentErrorIfCached && state.value.data != null
+                state.update {
+                    it.copy(
+                        busy = false,
+                        errorCode = if (keepQuiet) null else error.featureErrorCode(),
+                    )
+                }
             }
         }
     }

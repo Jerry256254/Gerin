@@ -13,6 +13,10 @@
     <string name="common_close">Close</string>
 
     <string name="settings_title">Settings</string>
+    <string name="settings_profile_title">Profile &amp; Settings</string>
+    <string name="settings_notifications_title">Notifications</string>
+    <string name="settings_notifications_subtitle">Alerts for Gerin replies</string>
+    <string name="gerin_chat_menu_title">Chat menu</string>
     <string name="settings_section_language">Language</string>
     <string name="settings_language_label">App language</string>
     <string name="settings_spawn_label">Spawn screen</string>

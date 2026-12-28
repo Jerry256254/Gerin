@@ -11,24 +11,24 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
 /**
- * DESIGN.md radius scale:
- * - 6 dp for small elements (day cells, small tags, inner controls, checkboxes)
- * - 10 dp for controls, buttons, inputs, and top bars (never oval-clipping text)
- * - 12 dp for cards, dialogs, menus, bubbles, and input sheets
- * - Pill (50 %) strictly reserved for tiny badges, switches, and circular avatars
+ * Modern concentric rounded shapes for frosted glassmorphism:
+ * - 24 dp outer cards, pills, bars, menus, and dialogs (paired with 16-24 dp padding -> zero text clipping)
+ * - 14 dp concentric inner surfaces (24 - 10 = 14)
+ * - 12 dp small controls, day cells, and compact items
+ * - Pill (50 %) for circular 48 dp icon buttons, switches, avatars, and tiny badges
  */
 object HertzShapes {
-    val Card = RoundedCornerShape(12.dp)
-    val Dialog = RoundedCornerShape(12.dp)
-    val Menu = RoundedCornerShape(12.dp)
-    val Control = RoundedCornerShape(10.dp)
-    val InputSheet = RoundedCornerShape(12.dp)
-    val CardInner = RoundedCornerShape(6.dp)
-    val BubbleMine = RoundedCornerShape(12.dp)
-    val BubbleTheirs = RoundedCornerShape(12.dp)
+    val Card = RoundedCornerShape(24.dp)
+    val Dialog = RoundedCornerShape(26.dp)
+    val Menu = RoundedCornerShape(24.dp)
+    val Control = RoundedCornerShape(24.dp)
+    val InputSheet = RoundedCornerShape(24.dp)
+    val CardInner = RoundedCornerShape(14.dp)
+    val BubbleMine = RoundedCornerShape(20.dp)
+    val BubbleTheirs = RoundedCornerShape(20.dp)
     val Pill = RoundedCornerShape(percent = 50)
-    val Media = RoundedCornerShape(10.dp)
-    val Small = RoundedCornerShape(6.dp)
+    val Media = RoundedCornerShape(18.dp)
+    val Small = RoundedCornerShape(12.dp)
 }
 
 /**
@@ -111,16 +111,16 @@ object HertzDimensions {
     val BarVerticalPadding = 8.dp
     val BarContentTop = 64.dp
     val HomeListBottomSpace = 160.dp
-    val BlurRadius = 24.dp
-    val OverlayBlurRadius = 24.dp
+    val BlurRadius = 28.dp
+    val OverlayBlurRadius = 28.dp
     val ScrollFade = 24.dp
 
-    val MenuMinWidth = 200.dp
+    val MenuMinWidth = 220.dp
     val MenuMaxWidth = 312.dp
     val ActionTileHeight = 104.dp
     const val ActionTileColumns = 2
-    val MenuMaxHeight = 360.dp
-    const val MenuMaxScreenFraction = 0.6f
+    val MenuMaxHeight = 520.dp
+    const val MenuMaxScreenFraction = 0.72f
     val MenuItemMinHeight = 48.dp
     val MenuHorizontalPadding = 12.dp
 

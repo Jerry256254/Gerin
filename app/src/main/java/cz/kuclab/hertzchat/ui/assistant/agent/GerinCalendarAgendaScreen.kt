@@ -1,5 +1,9 @@
 package cz.kuclab.hertzchat.ui.assistant.agent
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +57,7 @@ import cz.kuclab.hertzchat.ui.common.HertzTextField
 import cz.kuclab.hertzchat.ui.common.softScrollFade
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzIcons
+import cz.kuclab.hertzchat.ui.theme.HertzMotion
 import cz.kuclab.hertzchat.ui.theme.HertzShapes
 import java.time.LocalDate
 import java.time.YearMonth
@@ -474,68 +481,97 @@ internal fun CalendarEventRow(
     onToggleDone: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = HertzDimensions.GridMedium)) {
-        Text(
-            text = event.title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            color = if (event.done) MaterialTheme.colorScheme.onSurfaceVariant else HertzGlass.contentOnGlass(),
-        )
-        Text(
-            text = buildString {
-                append(event.date)
-                if (event.endDate != null && event.endDate != event.date) append(" – ${event.endDate}")
-                if (event.time != null) {
-                    append(" · ${event.time}")
-                    if (event.endTime != null) append("–${event.endTime}")
-                } else {
-                    append(" · ").append(stringResource(R.string.gerin_calendar_all_day))
-                }
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = HertzGlass.accentText(),
-            modifier = Modifier.padding(top = HertzDimensions.Grid),
-        )
-        val notes = event.notes ?: event.description
-        if (!notes.isNullOrBlank()) {
-            Text(
-                text = notes,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = HertzDimensions.Grid),
+    var expanded by remember(event.id) { mutableStateOf(false) }
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = HertzMotion.microSpec(),
+        label = "calendarEventExpand",
+    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(HertzShapes.Small)
+                .clickable { expanded = !expanded }
+                .padding(vertical = HertzDimensions.GridLarge),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = event.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = if (expanded) 4 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (event.done) MaterialTheme.colorScheme.onSurfaceVariant else HertzGlass.contentOnGlass(),
+                )
+                Text(
+                    text = buildString {
+                        append(event.date)
+                        if (event.endDate != null && event.endDate != event.date) append(" – ${event.endDate}")
+                        if (event.time != null) {
+                            append(" · ${event.time}")
+                            if (event.endTime != null) append("–${event.endTime}")
+                        } else {
+                            append(" · ").append(stringResource(R.string.gerin_calendar_all_day))
+                        }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = HertzGlass.accentText(),
+                    modifier = Modifier.padding(top = HertzDimensions.Grid),
+                )
+            }
+            Icon(
+                imageVector = HertzIcons.ScrollDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(HertzDimensions.IconSizeSmall).rotate(rotation),
             )
         }
-        if (!event.readOnly) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridMedium),
-                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GlassTextButton(
-                    text = stringResource(R.string.gerin_feature_edit),
-                    onClick = onEdit,
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f),
-                )
-                GlassTextButton(
-                    text = stringResource(
-                        if (event.done) R.string.gerin_calendar_reopen else R.string.gerin_calendar_mark_done,
-                    ),
-                    onClick = onToggleDone,
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f),
-                )
-                GlassTextButton(
-                    text = stringResource(R.string.common_delete),
-                    onClick = onDelete,
-                    enabled = !busy,
-                    destructive = true,
-                    modifier = Modifier.weight(1f),
-                )
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(HertzMotion.containerSpec()),
+            exit = shrinkVertically(HertzMotion.overlayExitSpec()),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = HertzDimensions.GridMedium)) {
+                val notes = event.notes ?: event.description
+                if (!notes.isNullOrBlank()) {
+                    Text(
+                        text = notes,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = HertzDimensions.GridMedium),
+                    )
+                }
+                if (!event.readOnly) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        GlassPillButton(
+                            text = stringResource(R.string.gerin_feature_edit),
+                            onClick = onEdit,
+                            enabled = !busy,
+                            filled = false,
+                            modifier = Modifier.weight(1f),
+                        )
+                        GlassTextButton(
+                            text = stringResource(
+                                if (event.done) R.string.gerin_calendar_reopen else R.string.gerin_calendar_mark_done,
+                            ),
+                            onClick = onToggleDone,
+                            enabled = !busy,
+                        )
+                        GlassTextButton(
+                            text = stringResource(R.string.common_delete),
+                            onClick = onDelete,
+                            enabled = !busy,
+                            destructive = true,
+                        )
+                    }
+                }
             }
         }
     }

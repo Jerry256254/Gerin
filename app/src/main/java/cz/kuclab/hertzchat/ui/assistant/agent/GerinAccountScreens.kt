@@ -1,12 +1,20 @@
 package cz.kuclab.hertzchat.ui.assistant.agent
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -21,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -39,6 +49,7 @@ import cz.kuclab.hertzchat.network.agent.account.isValidGmailAddress
 import cz.kuclab.hertzchat.network.agent.account.isValidGmailAppPassword
 import cz.kuclab.hertzchat.network.agent.account.isValidIanaTimeZone
 import cz.kuclab.hertzchat.ui.common.AppCard
+import cz.kuclab.hertzchat.ui.common.GlassDivider
 import cz.kuclab.hertzchat.ui.common.GlassPillButton
 import cz.kuclab.hertzchat.ui.common.GlassTextButton
 import cz.kuclab.hertzchat.ui.common.HertzAlertDialog
@@ -48,6 +59,8 @@ import cz.kuclab.hertzchat.ui.common.HertzLinearProgressIndicator
 import cz.kuclab.hertzchat.ui.common.HertzTextField
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzIcons
+import cz.kuclab.hertzchat.ui.theme.HertzMotion
+import cz.kuclab.hertzchat.ui.theme.HertzShapes
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -147,7 +160,7 @@ internal fun AccountUsageFeature(
         title = stringResource(R.string.gerin_account_usage_title),
         subtitle = stringResource(R.string.gerin_account_usage_subtitle),
         onBack = onBack,
-        busy = state.busy,
+        busy = state.busy && usage == null,
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
@@ -274,7 +287,7 @@ internal fun AccountConnectorsFeature(
         title = stringResource(R.string.gerin_account_connectors_title),
         subtitle = stringResource(R.string.gerin_account_connectors_subtitle),
         onBack = onBack,
-        busy = state.busy,
+        busy = state.busy && state.data == null,
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
@@ -462,7 +475,7 @@ internal fun AccountCalendarFeature(
         title = stringResource(R.string.gerin_account_calendar_title),
         subtitle = stringResource(R.string.gerin_account_calendar_subtitle),
         onBack = onBack,
-        busy = state.busy,
+        busy = state.busy && calendar == null,
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
@@ -638,7 +651,7 @@ internal fun AccountGmailFeature(
         title = stringResource(R.string.gerin_account_gmail_title),
         subtitle = stringResource(R.string.gerin_account_gmail_subtitle),
         onBack = onBack,
-        busy = state.busy,
+        busy = state.busy && connections == null,
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
@@ -869,7 +882,7 @@ internal fun AccountSchedulesFeature(
         title = stringResource(R.string.gerin_account_schedules_title),
         subtitle = stringResource(R.string.gerin_account_schedules_subtitle),
         onBack = onBack,
-        busy = state.busy,
+        busy = state.busy && state.data == null,
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
@@ -929,72 +942,136 @@ private fun ScheduleTaskCard(
     onResume: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    AppCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
-            Text(
-                text = task.title?.takeIf { it.isNotBlank() } ?: task.id,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            AccountStatusLine(
-                stringResource(R.string.gerin_account_schedule_status_label),
-                task.status,
-            )
-            AccountStatusLine(null, task.schedule?.let(::formatSchedule))
-            task.nextRunAtEpochMs?.let {
-                AccountStatusLine(
-                    stringResource(R.string.gerin_account_schedule_next_run_label),
-                    formatTimestamp(it),
-                )
-            }
-            task.lastRunAtEpochMs?.let {
-                AccountStatusLine(
-                    stringResource(R.string.gerin_account_schedule_last_run_label),
-                    formatTimestamp(it),
-                )
-            }
-            AccountStatusLine(
-                stringResource(R.string.gerin_account_schedule_run_count_label),
-                task.runCount.toString(),
-            )
-            AccountStatusLine(
-                stringResource(R.string.gerin_account_schedule_last_outcome_label),
-                task.lastOutcome,
-            )
-            if (task.pending != null) {
-                Text(
-                    text = stringResource(R.string.gerin_account_schedule_pending),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HertzGlass.accentText(),
-                    modifier = Modifier.padding(top = HertzDimensions.Grid),
-                )
-            }
-            AccountErrorLine(task.lastError)
+    var expanded by remember(task.id) { mutableStateOf(false) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = HertzMotion.microSpec(),
+        label = "scheduleExpand",
+    )
+    val isPaused = task.status?.equals("paused", ignoreCase = true) == true
+    val scheduleSummary = task.schedule?.let(::formatSchedule)
+    AppCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = { expanded = !expanded },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(HertzDimensions.CardPadding)
+                .animateContentSize(HertzMotion.containerSpec()),
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridMedium),
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
             ) {
-                GlassTextButton(
-                    text = stringResource(R.string.gerin_account_schedule_pause),
-                    onClick = onPause,
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f),
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = task.title?.takeIf { it.isNotBlank() } ?: task.id,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = HertzGlass.contentOnGlass(),
+                        maxLines = if (expanded) 3 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (!scheduleSummary.isNullOrBlank()) {
+                        Text(
+                            text = scheduleSummary,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = HertzDimensions.Grid),
+                        )
+                    }
+                }
+                if (!task.status.isNullOrBlank()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(HertzShapes.Pill)
+                            .background(if (isPaused) HertzGlass.fillAccentTint() else HertzGlass.fillRaised())
+                            .padding(horizontal = HertzDimensions.GridMedium, vertical = HertzDimensions.Grid),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = task.status,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isPaused) HertzGlass.accentText() else HertzGlass.contentOnGlass(),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = HertzIcons.ScrollDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .size(HertzDimensions.IconSizeSmall)
+                        .rotate(chevronRotation),
                 )
-                GlassTextButton(
-                    text = stringResource(R.string.gerin_account_schedule_resume),
-                    onClick = onResume,
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f),
-                )
-                GlassTextButton(
-                    text = stringResource(R.string.common_delete),
-                    onClick = onDelete,
-                    enabled = !busy,
-                    destructive = true,
-                    modifier = Modifier.weight(1f),
-                )
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(HertzMotion.containerSpec()),
+                exit = shrinkVertically(HertzMotion.overlayExitSpec()),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    GlassDivider(modifier = Modifier.padding(vertical = HertzDimensions.GridLarge))
+                    task.nextRunAtEpochMs?.let {
+                        AccountStatusLine(
+                            stringResource(R.string.gerin_account_schedule_next_run_label),
+                            formatTimestamp(it),
+                        )
+                    }
+                    task.lastRunAtEpochMs?.let {
+                        AccountStatusLine(
+                            stringResource(R.string.gerin_account_schedule_last_run_label),
+                            formatTimestamp(it),
+                        )
+                    }
+                    AccountStatusLine(
+                        stringResource(R.string.gerin_account_schedule_run_count_label),
+                        task.runCount.toString(),
+                    )
+                    AccountStatusLine(
+                        stringResource(R.string.gerin_account_schedule_last_outcome_label),
+                        task.lastOutcome,
+                    )
+                    if (task.pending != null) {
+                        Text(
+                            text = stringResource(R.string.gerin_account_schedule_pending),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = HertzGlass.accentText(),
+                            modifier = Modifier.padding(top = HertzDimensions.Grid),
+                        )
+                    }
+                    AccountErrorLine(task.lastError)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = HertzDimensions.CardPadding),
+                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                    ) {
+                        GlassPillButton(
+                            text = stringResource(
+                                if (isPaused) R.string.gerin_account_schedule_resume
+                                else R.string.gerin_account_schedule_pause,
+                            ),
+                            onClick = if (isPaused) onResume else onPause,
+                            enabled = !busy,
+                            filled = false,
+                            modifier = Modifier.weight(1f),
+                        )
+                        GlassPillButton(
+                            text = stringResource(R.string.common_delete),
+                            onClick = onDelete,
+                            enabled = !busy,
+                            filled = false,
+                            destructive = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
         }
     }
@@ -1015,7 +1092,7 @@ internal fun AccountBrainFeature(
         title = stringResource(R.string.gerin_account_brain_title),
         subtitle = stringResource(R.string.gerin_account_brain_subtitle),
         onBack = onBack,
-        busy = state.busy || nodeState.busy,
+        busy = (state.busy && brain == null) || nodeState.busy,
         errorCode = state.errorCode ?: nodeState.errorCode,
         noticeCode = noticeCode,
     ) {
@@ -1134,7 +1211,7 @@ internal fun AccountSkillsFeature(
         title = stringResource(R.string.gerin_account_skills_title),
         subtitle = stringResource(R.string.gerin_account_skills_subtitle),
         onBack = onBack,
-        busy = state.busy || detailState.busy,
+        busy = (state.busy && skills == null) || detailState.busy,
         errorCode = state.errorCode ?: detailState.errorCode,
         noticeCode = noticeCode,
     ) {
@@ -1229,7 +1306,7 @@ internal fun AccountBehaviorFeature(
         title = stringResource(R.string.gerin_account_agent_behavior_label),
         subtitle = stringResource(R.string.gerin_account_behavior_subtitle),
         onBack = onBack,
-        busy = state.busy,
+        busy = state.busy && behavior == null,
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
@@ -1316,7 +1393,7 @@ internal fun AccountDreamsFeature(
         title = stringResource(R.string.gerin_account_dreams_title),
         subtitle = stringResource(R.string.gerin_account_dreams_subtitle),
         onBack = onBack,
-        busy = state.busy || fileState.busy,
+        busy = (state.busy && dreams == null) || fileState.busy,
         errorCode = state.errorCode ?: fileState.errorCode,
         noticeCode = noticeCode,
     ) {
@@ -1414,7 +1491,7 @@ internal fun AccountTimeZoneFeature(
         title = stringResource(R.string.gerin_account_timezone_title),
         subtitle = stringResource(R.string.gerin_account_timezone_subtitle),
         onBack = onBack,
-        busy = state.busy,
+        busy = state.busy && timeZone == null,
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {

@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,9 +28,10 @@ import cz.kuclab.hertzchat.ui.theme.HertzShapes
 import dev.chrisbanes.haze.HazeState
 
 /**
- * The single floating top-bar geometry. Every leading control, title island,
- * trailing action and external-surface variant uses the same 48 dp height,
- * 8 dp gaps and horizontal grid. [leading] is used for the home profile avatar.
+ * The single floating top-bar geometry across every screen:
+ * - Left 48 dp circular slot (Back button or Gerin logo)
+ * - Center flexible 48 dp frosted pill (exact same X-position and width on every screen)
+ * - Right 48 dp circular slot (Settings / Chat menu / balanced spacer)
  */
 @Composable
 fun GlassBar(
@@ -53,15 +56,16 @@ fun GlassBar(
         horizontalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onBack != null) {
-            GlassCircleButton(
+        when {
+            onBack != null -> GlassCircleButton(
                 icon = HertzIcons.Back,
                 contentDescription = stringResource(R.string.common_back),
                 onClick = onBack,
                 hazeState = hazeState,
             )
+            leading != null -> leading()
+            else -> Spacer(Modifier.size(HertzDimensions.TouchTarget))
         }
-        leading?.invoke()
         GlassSurface(
             shape = HertzShapes.Control,
             hazeState = hazeState,
@@ -79,7 +83,11 @@ fun GlassBar(
             }
             titleBadge?.invoke(this)
         }
-        actions?.invoke(this)
+        if (actions != null) {
+            actions()
+        } else {
+            Spacer(Modifier.size(HertzDimensions.TouchTarget))
+        }
     }
 }
 
@@ -116,6 +124,8 @@ fun ExternalChromeBar(
                 hazeState = hazeState,
                 onScrim = onScrim,
             )
+        } else {
+            Spacer(Modifier.size(HertzDimensions.TouchTarget))
         }
         GlassSurface(
             shape = HertzShapes.Control,
@@ -128,7 +138,11 @@ fun ExternalChromeBar(
                 color = if (onScrim) HertzOnScrim else HertzGlass.contentOnGlass(),
             )
         }
-        actions?.invoke(this)
+        if (actions != null) {
+            actions()
+        } else {
+            Spacer(Modifier.size(HertzDimensions.TouchTarget))
+        }
     }
 }
 
@@ -148,6 +162,6 @@ private fun BoxScope.BarTitle(
         modifier = Modifier
             .align(Alignment.CenterStart)
             .fillMaxWidth()
-            .padding(horizontal = HertzDimensions.GridXLarge),
+            .padding(horizontal = HertzDimensions.GridXXLarge),
     )
 }

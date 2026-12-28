@@ -106,6 +106,21 @@ class GerinToolsPickerTest {
             HertzIcons.Connectors,
             HertzIcons.Account,
             HertzIcons.File,
+            HertzIcons.Bell,
+            HertzIcons.Mail,
+            HertzIcons.Clock,
+            HertzIcons.Globe,
+            HertzIcons.Lock,
+            HertzIcons.Smartphone,
+            HertzIcons.Sliders,
+            HertzIcons.Moon,
+            HertzIcons.Sparkles,
+            HertzIcons.BrainMap,
+            HertzIcons.Info,
+            HertzIcons.Logout,
+            HertzIcons.BarChart,
+            HertzIcons.Storage,
+            HertzIcons.Update,
         ).forEach { assertNotNull(it) }
     }
 }

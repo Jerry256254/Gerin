@@ -246,7 +246,7 @@
     <string name="gerin_calendar_invalid">Revisa el título, la fecha, la hora y la zona. La hora es HH:MM y la fecha AAAA-MM-DD.</string>
     <string name="gerin_profile_open_todos">Tareas</string>
     <string name="gerin_todos_title">Tareas</string>
-    <string name="gerin_todos_subtitle">Solo lectura. Las listas se recargan al abrir esta pantalla, al volver a la app o al pulsar Actualizar.</string>
+    <string name="gerin_todos_subtitle">Solo lectura. Las listas se actualizan automáticamente en segundo plano.</string>
     <string name="gerin_todos_refresh">Actualizar</string>
     <string name="gerin_todos_yours">Tus tareas</string>
     <string name="gerin_todos_gerin">Tareas de Gerin</string>

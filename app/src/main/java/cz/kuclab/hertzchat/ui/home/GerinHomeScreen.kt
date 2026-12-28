@@ -1,21 +1,25 @@
 package cz.kuclab.hertzchat.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -31,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
@@ -57,36 +62,39 @@ import cz.kuclab.hertzchat.ui.assistant.agent.defaultCalendarSelectedDate
 import cz.kuclab.hertzchat.ui.assistant.agent.gerinMascotState
 import cz.kuclab.hertzchat.ui.assistant.agent.parseCalendarEventSpan
 import cz.kuclab.hertzchat.ui.assistant.agent.selectedTodoList
+import cz.kuclab.hertzchat.ui.assistant.agent.toInput
 import cz.kuclab.hertzchat.ui.assistant.agent.visibleTodoLists
 import cz.kuclab.hertzchat.ui.common.AppCard
 import cz.kuclab.hertzchat.ui.common.AtomSpinner
 import cz.kuclab.hertzchat.ui.common.GerinContactAvatar
-import cz.kuclab.hertzchat.ui.common.GerinMascotState
 import cz.kuclab.hertzchat.ui.common.GlassAmbientBackground
+import cz.kuclab.hertzchat.ui.common.GlassBar
 import cz.kuclab.hertzchat.ui.common.GlassCircleButton
 import cz.kuclab.hertzchat.ui.common.GlassDivider
 import cz.kuclab.hertzchat.ui.common.GlassPillButton
+import cz.kuclab.hertzchat.ui.common.GlassSurface
+import cz.kuclab.hertzchat.ui.common.GlassTextButton
+import cz.kuclab.hertzchat.ui.common.HertzAlertDialog
 import cz.kuclab.hertzchat.ui.common.HertzGlass
-import cz.kuclab.hertzchat.ui.theme.GerinPalette
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzIcons
 import cz.kuclab.hertzchat.ui.theme.HertzMotion
 import cz.kuclab.hertzchat.ui.theme.HertzShapes
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.delay
 
-private val HomeTodoRowHeight = 40.dp
-private val HomeTodoFooterReserve = 24.dp
+private const val HOME_AUTO_REFRESH_MS = 2_000L
 
 @Composable
 fun GerinHomeScreen(
-    onOpenAccount: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenChat: () -> Unit,
     onOpenFeature: (GerinFeature) -> Unit = {},
-    onReady: () -> Unit = {},
     agentViewModel: GerinAgentViewModel = hiltViewModel(),
     featureViewModel: GerinFeaturesViewModel = hiltViewModel(),
 ) {
@@ -95,9 +103,13 @@ fun GerinHomeScreen(
     val todosState by featureViewModel.accountTodos.collectAsState()
     val month by featureViewModel.agendaMonth.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
-    val connected = state.hasLink && state.status == GerinAgentStatus.CONNECTED
+    // Stay signed in regardless of whether the Chat SSE stream is currently open.
+    val signedIn = state.hasLink &&
+        state.status != GerinAgentStatus.NOT_PAIRED &&
+        state.status != GerinAgentStatus.REVOKED &&
+        state.status != GerinAgentStatus.PAIRING
     val mascotState = gerinMascotState(
-        connected = state.networkOnline && connected,
+        connected = state.networkOnline && signedIn,
         hasLink = state.hasLink,
         phase = null,
         errorCode = state.errorCode,
@@ -105,108 +117,112 @@ fun GerinHomeScreen(
         doneMessageVisible = false,
     )
 
-    LaunchedEffect(lifecycleOwner, connected) {
+    // Quiet continuous background refresh while Home is visible: cached data stays
+    // permanently visible and silently updates whenever server state changes.
+    LaunchedEffect(lifecycleOwner, signedIn) {
+        if (!signedIn) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            if (connected) featureViewModel.loadHomeWidgets()
-        }
-    }
-    LaunchedEffect(Unit) { onReady() }
-
-    Scaffold(contentWindowInsets = WindowInsets(0, 0, 0, 0)) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            GlassAmbientBackground()
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = HertzDimensions.ScreenPadding)
-                    .padding(top = HertzDimensions.GridMedium, bottom = HertzDimensions.GridLarge),
-                verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
-            ) {
-                HomeTopHeader(
-                    mascotState = mascotState,
-                    onOpenSettings = onOpenSettings,
-                    onOpenAccount = onOpenAccount,
-                )
-
-                HomeCalendarWidget(
-                    connected = connected,
-                    viewModel = featureViewModel,
-                    busy = calendarState.busy,
-                    errorCode = calendarState.errorCode,
-                    events = calendarState.data?.events.orEmpty(),
-                    month = month,
-                    onOpenAgenda = { onOpenFeature(GerinFeature.AGENDA) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                HomeTodoWidget(
-                    connected = connected,
-                    busy = todosState.busy,
-                    errorCode = todosState.errorCode,
-                    todos = todosState.data,
-                    onOpenTodos = { onOpenFeature(GerinFeature.TODOS) },
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
-
-                GlassPillButton(
-                    text = stringResource(R.string.gerin_home_open_chat),
-                    onClick = onOpenChat,
-                    modifier = Modifier.fillMaxWidth().height(HertzDimensions.ControlHeight),
-                )
+            while (true) {
+                featureViewModel.loadHomeWidgets(silentErrorIfCached = true)
+                delay(HOME_AUTO_REFRESH_MS)
             }
         }
     }
-}
 
-@Composable
-private fun HomeTopHeader(
-    mascotState: GerinMascotState,
-    onOpenSettings: () -> Unit,
-    onOpenAccount: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().height(HertzDimensions.BarHeight),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-        ) {
-            GerinContactAvatar(
-                size = HertzDimensions.HomeGerinAvatarSize,
-                contentDescription = null,
-                state = mascotState,
-            )
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.titleLarge,
-                color = HertzGlass.contentOnGlass(),
-                maxLines = 1,
-            )
-        }
+    val hazeState = remember { HazeState() }
+    Scaffold { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .haze(hazeState, HertzGlass.hazeStyle()),
+            ) {
+                GlassAmbientBackground()
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = HertzDimensions.ScreenPadding)
+                        .padding(
+                            top = HertzDimensions.BarContentTop + HertzDimensions.Grid,
+                            bottom = HertzDimensions.ScreenPadding,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+                ) {
+                    HomeCalendarWidget(
+                        signedIn = signedIn,
+                        viewModel = featureViewModel,
+                        busy = calendarState.busy,
+                        errorCode = calendarState.errorCode,
+                        events = calendarState.data?.events.orEmpty(),
+                        month = month,
+                        onOpenAgenda = { onOpenFeature(GerinFeature.AGENDA) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-        ) {
-            GlassCircleButton(
-                icon = HertzIcons.Settings,
-                contentDescription = stringResource(R.string.settings_title),
-                onClick = onOpenSettings,
-                size = HertzDimensions.ControlVisualSize,
-                visualSize = HertzDimensions.ControlVisualSize,
-                iconSize = HertzDimensions.IconSize,
-            )
-            GlassCircleButton(
-                icon = HertzIcons.Account,
-                contentDescription = stringResource(R.string.gerin_home_account),
-                onClick = onOpenAccount,
-                size = HertzDimensions.ControlVisualSize,
-                visualSize = HertzDimensions.ControlVisualSize,
-                iconSize = HertzDimensions.IconSize,
+                    HomeTodoWidget(
+                        signedIn = signedIn,
+                        busy = todosState.busy,
+                        errorCode = todosState.errorCode,
+                        todos = todosState.data,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                    )
+
+                    GlassSurface(
+                        shape = RoundedCornerShape(28.dp),
+                        fill = MaterialTheme.colorScheme.primary,
+                        showEdge = false,
+                        onClick = onOpenChat,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.gerin_home_open_chat),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(horizontal = HertzDimensions.GridXXLarge),
+                        )
+                    }
+                }
+            }
+
+            // Unified 3-slot top bar: identical 48 dp left circle, center title pill,
+            // and 48 dp right circle on Home, Chat, Settings, and every section screen.
+            GlassBar(
+                title = stringResource(R.string.app_name),
+                hazeState = hazeState,
+                leading = {
+                    GlassSurface(
+                        shape = HertzShapes.Pill,
+                        hazeState = hazeState,
+                        modifier = Modifier.size(HertzDimensions.TouchTarget),
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            GerinContactAvatar(
+                                size = HertzDimensions.AvatarSizeSmall,
+                                contentDescription = stringResource(R.string.app_name),
+                                state = mascotState,
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    GlassCircleButton(
+                        icon = HertzIcons.Settings,
+                        contentDescription = stringResource(R.string.settings_profile_title),
+                        onClick = onOpenSettings,
+                        hazeState = hazeState,
+                    )
+                },
+                modifier = Modifier.align(Alignment.TopCenter),
             )
         }
     }
@@ -214,7 +230,7 @@ private fun HomeTopHeader(
 
 @Composable
 private fun HomeCalendarWidget(
-    connected: Boolean,
+    signedIn: Boolean,
     viewModel: GerinFeaturesViewModel,
     busy: Boolean,
     errorCode: String?,
@@ -226,7 +242,9 @@ private fun HomeCalendarWidget(
     val locale = Locale.getDefault()
     val today = LocalDate.now()
     var selectedDateState by remember { mutableStateOf<LocalDate?>(null) }
+    var expandedEventId by remember { mutableStateOf<String?>(null) }
     var editorTarget by remember { mutableStateOf<CalendarEditorTarget?>(null) }
+    var pendingDelete by remember { mutableStateOf<AccountCalendarEvent?>(null) }
     val selectedDate = selectedDateState?.takeIf { YearMonth.from(it) == month }
         ?: defaultCalendarSelectedDate(month, today)
     val eventsWithSpans = remember(events) {
@@ -252,17 +270,19 @@ private fun HomeCalendarWidget(
 
     AppCard(modifier = modifier) {
         Column(
-            modifier = Modifier.padding(HertzDimensions.GridLarge),
+            modifier = Modifier
+                .padding(HertzDimensions.CardPadding)
+                .animateContentSize(HertzMotion.containerSpec()),
             verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
         ) {
-            if (!connected) {
+            if (!signedIn) {
                 Text(
                     text = stringResource(R.string.gerin_home_widget_needs_account),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                if (errorCode != null) {
+                if (errorCode != null && events.isEmpty()) {
                     Text(
                         text = stringResource(R.string.gerin_feature_error),
                         style = MaterialTheme.typography.labelSmall,
@@ -304,12 +324,14 @@ private fun HomeCalendarWidget(
                         Box(
                             modifier = Modifier
                                 .height(HertzDimensions.IconSizeLarge)
-                                .clip(HertzShapes.Small)
+                                .clip(HertzShapes.Pill)
+                                .background(HertzGlass.fillAccentTint())
                                 .clickable(enabled = !busy) {
                                     selectedDateState = today
+                                    expandedEventId = null
                                     viewModel.changeAgendaMonth(YearMonth.from(today))
                                 }
-                                .padding(horizontal = HertzDimensions.GridMedium),
+                                .padding(horizontal = HertzDimensions.GridLarge),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -327,6 +349,7 @@ private fun HomeCalendarWidget(
                         onClick = {
                             val target = month.minusMonths(1)
                             selectedDateState = defaultCalendarSelectedDate(target, today)
+                            expandedEventId = null
                             viewModel.changeAgendaMonth(target)
                         },
                     )
@@ -337,6 +360,7 @@ private fun HomeCalendarWidget(
                         onClick = {
                             val target = month.plusMonths(1)
                             selectedDateState = defaultCalendarSelectedDate(target, today)
+                            expandedEventId = null
                             viewModel.changeAgendaMonth(target)
                         },
                     )
@@ -357,6 +381,7 @@ private fun HomeCalendarWidget(
                     compact = true,
                     onDateClick = { date ->
                         selectedDateState = date
+                        expandedEventId = null
                         val target = YearMonth.from(date)
                         if (target != month) viewModel.changeAgendaMonth(target)
                     },
@@ -364,69 +389,84 @@ private fun HomeCalendarWidget(
 
                 GlassDivider()
 
-                val firstEvent = selectedEvents.firstOrNull()
                 val dateLabel = remember(selectedDate, locale) {
                     selectedDate.format(DateTimeFormatter.ofPattern("d. MMM", locale))
                 }
-                val summary = when {
-                    firstEvent != null -> buildString {
-                        if (!firstEvent.time.isNullOrBlank()) {
-                            append(firstEvent.time).append("  ")
-                        }
-                        append(firstEvent.title)
-                    }
-                    busy -> stringResource(R.string.gerin_feature_loading)
-                    else -> stringResource(R.string.gerin_feature_empty)
-                }
-                val stripClickable = !busy && (firstEvent == null || !firstEvent.readOnly)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(HertzShapes.Small)
-                        .clickable(enabled = stripClickable) {
-                            editorTarget = if (firstEvent != null && !firstEvent.readOnly) {
-                                CalendarEditorTarget(event = firstEvent, date = firstEvent.date)
-                            } else {
-                                CalendarEditorTarget(event = null, date = selectedDate.toString())
+                if (selectedEvents.isEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(HertzShapes.Small)
+                            .clickable(enabled = !busy) {
+                                editorTarget = CalendarEditorTarget(event = null, date = selectedDate.toString())
                             }
-                        }
-                        .padding(vertical = HertzDimensions.Grid),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-                ) {
-                    Text(
-                        text = dateLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = summary,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = if (firstEvent != null) FontWeight.Medium else FontWeight.Normal,
-                        color = if (firstEvent != null) {
-                            HertzGlass.contentOnGlass()
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (selectedEvents.size > 1) {
-                        Box(
-                            modifier = Modifier
-                                .clip(HertzShapes.Pill)
-                                .background(HertzGlass.fillRaised())
-                                .padding(horizontal = HertzDimensions.GridMedium),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "+${selectedEvents.size - 1}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = HertzGlass.contentOnGlass(),
-                                maxLines = 1,
+                            .padding(vertical = HertzDimensions.Grid),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                    ) {
+                        Text(
+                            text = dateLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = if (busy) {
+                                stringResource(R.string.gerin_feature_loading)
+                            } else {
+                                stringResource(R.string.gerin_feature_empty)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                } else {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        selectedEvents.take(3).forEachIndexed { index, event ->
+                            if (index > 0) GlassDivider()
+                            val expanded = expandedEventId == event.id
+                            HomeExpandableCalendarEvent(
+                                event = event,
+                                dateLabel = if (index == 0) dateLabel else null,
+                                expanded = expanded,
+                                busy = busy,
+                                onToggleExpand = {
+                                    expandedEventId = if (expanded) null else event.id
+                                },
+                                onEdit = {
+                                    editorTarget = CalendarEditorTarget(event = event, date = event.date)
+                                },
+                                onToggleDone = {
+                                    viewModel.updateCalendarEvent(event, event.toInput(done = !event.done))
+                                },
+                                onDelete = { pendingDelete = event },
                             )
+                        }
+                        if (selectedEvents.size > 3) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(HertzShapes.Small)
+                                    .clickable(onClick = onOpenAgenda)
+                                    .padding(top = HertzDimensions.Grid),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = "+${selectedEvents.size - 3}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = HertzGlass.accentText(),
+                                )
+                                Icon(
+                                    imageVector = HertzIcons.ChevronRight,
+                                    contentDescription = stringResource(R.string.gerin_profile_open_calendar),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+                                )
+                            }
                         }
                     }
                 }
@@ -454,6 +494,160 @@ private fun HomeCalendarWidget(
             },
         )
     }
+
+    val delete = pendingDelete
+    if (delete != null) {
+        HertzAlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.gerin_calendar_delete_title)) },
+            text = { Text(stringResource(R.string.gerin_calendar_delete_body, delete.title)) },
+            dismissButton = {
+                GlassTextButton(stringResource(R.string.common_cancel), onClick = { pendingDelete = null })
+            },
+            confirmButton = {
+                GlassPillButton(
+                    text = stringResource(R.string.common_delete),
+                    onClick = {
+                        viewModel.deleteCalendarEvent(delete) { deleted ->
+                            if (deleted || viewModel.noticeCode.value == "CALENDAR_CONFLICT") {
+                                pendingDelete = null
+                                if (expandedEventId == delete.id) expandedEventId = null
+                            }
+                        }
+                    },
+                    enabled = !busy,
+                    destructive = true,
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun HomeExpandableCalendarEvent(
+    event: AccountCalendarEvent,
+    dateLabel: String?,
+    expanded: Boolean,
+    busy: Boolean,
+    onToggleExpand: () -> Unit,
+    onEdit: () -> Unit,
+    onToggleDone: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = HertzMotion.microSpec(),
+        label = "homeEventExpand",
+    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(HertzShapes.Small)
+                .clickable(onClick = onToggleExpand)
+                .padding(vertical = HertzDimensions.GridMedium),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+        ) {
+            if (dateLabel != null) {
+                Text(
+                    text = dateLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            if (!event.time.isNullOrBlank()) {
+                Text(
+                    text = event.time,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = HertzGlass.accentText(),
+                    maxLines = 1,
+                )
+            }
+            Text(
+                text = event.title,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                color = if (event.done) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    HertzGlass.contentOnGlass()
+                },
+                maxLines = if (expanded) 3 else 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = HertzIcons.ScrollDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(HertzDimensions.IconSizeSmall).rotate(rotation),
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(HertzMotion.containerSpec()),
+            exit = shrinkVertically(HertzMotion.overlayExitSpec()),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = HertzDimensions.GridMedium),
+                verticalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+            ) {
+                Text(
+                    text = buildString {
+                        append(event.date)
+                        if (event.endDate != null && event.endDate != event.date) append(" – ${event.endDate}")
+                        if (event.time != null) {
+                            append(" · ${event.time}")
+                            if (event.endTime != null) append("–${event.endTime}")
+                        } else {
+                            append(" · ").append(stringResource(R.string.gerin_calendar_all_day))
+                        }
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = HertzGlass.accentText(),
+                )
+                val notes = (event.notes ?: event.description)?.trim().orEmpty()
+                if (notes.isNotEmpty()) {
+                    Text(
+                        text = notes,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (!event.readOnly) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.Grid),
+                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                    ) {
+                        GlassPillButton(
+                            text = stringResource(R.string.gerin_feature_edit),
+                            onClick = onEdit,
+                            enabled = !busy,
+                            filled = false,
+                            modifier = Modifier.weight(1f),
+                        )
+                        GlassTextButton(
+                            text = stringResource(
+                                if (event.done) R.string.gerin_calendar_reopen else R.string.gerin_calendar_mark_done,
+                            ),
+                            onClick = onToggleDone,
+                            enabled = !busy,
+                        )
+                        GlassTextButton(
+                            text = stringResource(R.string.common_delete),
+                            onClick = onDelete,
+                            enabled = !busy,
+                            destructive = true,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -466,7 +660,7 @@ private fun CompactCalendarAction(
     Box(
         modifier = Modifier
             .size(HertzDimensions.IconSizeLarge)
-            .clip(HertzShapes.Small)
+            .clip(HertzShapes.Pill)
             .background(HertzGlass.fillRaised())
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -482,21 +676,22 @@ private fun CompactCalendarAction(
 
 @Composable
 private fun HomeTodoWidget(
-    connected: Boolean,
+    signedIn: Boolean,
     busy: Boolean,
     errorCode: String?,
     todos: AccountTodos?,
-    onOpenTodos: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selectedList by rememberSaveable { mutableStateOf("user") }
+    var expandedTaskId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showCompleted by rememberSaveable { mutableStateOf(false) }
     val currentList = todos?.let { selectedTodoList(it, selectedList) }
 
     AppCard(modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(HertzDimensions.GridLarge),
+                .padding(HertzDimensions.CardPadding),
             verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
         ) {
             Row(
@@ -505,11 +700,7 @@ private fun HomeTodoWidget(
                 horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
             ) {
                 Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(HertzShapes.Small)
-                        .clickable(enabled = connected, onClick = onOpenTodos)
-                        .padding(vertical = HertzDimensions.Grid),
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
                 ) {
@@ -536,28 +727,24 @@ private fun HomeTodoWidget(
                             )
                         }
                     }
-                    if (connected) {
-                        Icon(
-                            imageVector = HertzIcons.ChevronRight,
-                            contentDescription = stringResource(R.string.gerin_profile_open_todos),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(HertzDimensions.IconSizeSmall),
-                        )
-                    }
                 }
-                if (connected && todos != null) {
+                if (signedIn && todos != null) {
                     HomeTodoCompactSwitch(
                         selected = selectedList,
                         yoursLabel = stringResource(R.string.gerin_todos_yours),
                         gerinLabel = stringResource(R.string.gerin_todos_gerin),
-                        onSelect = { selectedList = it },
+                        onSelect = {
+                            selectedList = it
+                            expandedTaskId = null
+                            showCompleted = false
+                        },
                     )
                 }
             }
 
             GlassDivider()
 
-            if (!connected) {
+            if (!signedIn) {
                 Box(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentAlignment = Alignment.CenterStart,
@@ -569,7 +756,7 @@ private fun HomeTodoWidget(
                     )
                 }
             } else {
-                if (errorCode != null) {
+                if (errorCode != null && todos == null) {
                     Text(
                         text = stringResource(R.string.gerin_feature_error),
                         style = MaterialTheme.typography.labelSmall,
@@ -596,55 +783,97 @@ private fun HomeTodoWidget(
                     }
                 } else if (currentList != null) {
                     val visible = visibleTodoLists(currentList)
-                    if (visible.open.isEmpty()) {
+                    if (visible.open.isEmpty() && visible.done.isEmpty()) {
                         Box(
                             modifier = Modifier.weight(1f).fillMaxWidth(),
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             Text(
-                                text = stringResource(
-                                    if (currentList.items.isEmpty()) R.string.gerin_todos_empty_list
-                                    else R.string.gerin_todos_empty_open,
-                                ),
+                                text = stringResource(R.string.gerin_todos_empty_list),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     } else {
-                        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                            val slotHeight = HomeTodoRowHeight + HertzDimensions.Hairline
-                            val fitAll = (maxHeight / slotHeight).toInt().coerceAtLeast(1)
-                            val needsFooter = visible.open.size > fitAll
-                            val maxRows = if (needsFooter) {
-                                ((maxHeight - HomeTodoFooterReserve) / slotHeight)
-                                    .toInt()
-                                    .coerceAtLeast(1)
-                            } else {
-                                fitAll
-                            }
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                visible.open.take(maxRows).forEachIndexed { index, item ->
-                                    if (index > 0) GlassDivider()
-                                    HomeTodoLine(item = item)
+                        LazyColumn(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                        ) {
+                            if (visible.open.isEmpty()) {
+                                item(key = "open-empty") {
+                                    Text(
+                                        text = stringResource(R.string.gerin_todos_empty_open),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(vertical = HertzDimensions.GridMedium),
+                                    )
                                 }
-                                if (visible.open.size > maxRows) {
+                            } else {
+                                itemsIndexed(
+                                    items = visible.open,
+                                    key = { _, item -> "open-${currentList.id}-${item.id}" },
+                                ) { index, item ->
+                                    if (index > 0) GlassDivider()
+                                    val expanded = expandedTaskId == item.id
+                                    HomeExpandableTodoRow(
+                                        item = item,
+                                        completed = false,
+                                        expanded = expanded,
+                                        onToggle = {
+                                            expandedTaskId = if (expanded) null else item.id
+                                        },
+                                    )
+                                }
+                            }
+                            if (visible.done.isNotEmpty()) {
+                                item(key = "done-toggle") {
                                     GlassDivider()
-                                    Box(
+                                    Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(HomeTodoFooterReserve),
-                                        contentAlignment = Alignment.CenterStart,
+                                            .clip(HertzShapes.Small)
+                                            .clickable { showCompleted = !showCompleted }
+                                            .padding(vertical = HertzDimensions.GridMedium),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
                                     ) {
                                         Text(
                                             text = stringResource(
-                                                R.string.gerin_todos_counts,
-                                                currentList.openCount,
-                                                currentList.doneCount,
+                                                if (showCompleted) R.string.gerin_todos_hide_done
+                                                else R.string.gerin_todos_show_done,
+                                                visible.done.size,
                                             ),
-                                            style = MaterialTheme.typography.labelSmall,
+                                            style = MaterialTheme.typography.labelMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        val chevronRotation by animateFloatAsState(
+                                            targetValue = if (showCompleted) 180f else 0f,
+                                            animationSpec = HertzMotion.microSpec(),
+                                            label = "homeDoneToggle",
+                                        )
+                                        Icon(
+                                            imageVector = HertzIcons.ScrollDown,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier
+                                                .size(HertzDimensions.IconSizeSmall)
+                                                .rotate(chevronRotation),
+                                        )
+                                    }
+                                }
+                                if (showCompleted) {
+                                    itemsIndexed(
+                                        items = visible.done,
+                                        key = { _, item -> "done-${currentList.id}-${item.id}" },
+                                    ) { _, item ->
+                                        GlassDivider()
+                                        val expanded = expandedTaskId == item.id
+                                        HomeExpandableTodoRow(
+                                            item = item,
+                                            completed = true,
+                                            expanded = expanded,
+                                            onToggle = {
+                                                expandedTaskId = if (expanded) null else item.id
+                                            },
                                         )
                                     }
                                 }
@@ -667,8 +896,8 @@ private fun HomeTodoCompactSwitch(
     Row(
         modifier = Modifier
             .height(HertzDimensions.IconSizeLarge)
-            .clip(HertzShapes.Small)
-            .background(Color(GerinPalette.SurfaceLow))
+            .clip(HertzShapes.Pill)
+            .background(HertzGlass.fillRaised())
             .padding(HertzDimensions.Grid),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
@@ -700,10 +929,10 @@ private fun HomeTodoSwitchSegment(
     Box(
         modifier = Modifier
             .height(HertzDimensions.IconSizeMedium)
-            .clip(HertzShapes.Small)
+            .clip(HertzShapes.Pill)
             .background(bg)
             .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = HertzDimensions.GridMedium),
+            .padding(horizontal = HertzDimensions.GridLarge),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -721,30 +950,87 @@ private fun HomeTodoSwitchSegment(
 }
 
 @Composable
-private fun HomeTodoLine(item: AccountTodoItem) {
-    Row(
+private fun HomeExpandableTodoRow(
+    item: AccountTodoItem,
+    completed: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    val note = item.note?.trim().orEmpty()
+    val hasDetails = note.isNotEmpty() || !item.due.isNullOrBlank() || item.text.length > 42
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = HertzMotion.microSpec(),
+        label = "homeTodoExpand",
+    )
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(HomeTodoRowHeight),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+            .clip(HertzShapes.Small)
+            .clickable(onClick = onToggle)
+            .animateContentSize(HertzMotion.containerSpec())
+            .padding(vertical = HertzDimensions.GridMedium),
     ) {
-        Text(
-            text = item.text.ifBlank { stringResource(R.string.gerin_todos_untitled) },
-            style = MaterialTheme.typography.bodyMedium,
-            color = HertzGlass.contentOnGlass(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (!item.due.isNullOrBlank()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+        ) {
             Text(
-                text = item.due,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                text = item.text.ifBlank { stringResource(R.string.gerin_todos_untitled) },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (completed) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    HertzGlass.contentOnGlass()
+                },
+                maxLines = if (expanded) Int.MAX_VALUE else 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
+            if (!expanded && !item.due.isNullOrBlank()) {
+                Text(
+                    text = item.due,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            if (hasDetails) {
+                Icon(
+                    imageVector = HertzIcons.ScrollDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(HertzDimensions.IconSizeSmall).rotate(rotation),
+                )
+            }
+        }
+        AnimatedVisibility(
+            visible = expanded && (note.isNotEmpty() || !item.due.isNullOrBlank()),
+            enter = expandVertically(HertzMotion.containerSpec()),
+            exit = shrinkVertically(HertzMotion.overlayExitSpec()),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = HertzDimensions.GridMedium),
+                verticalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+            ) {
+                if (!item.due.isNullOrBlank()) {
+                    Text(
+                        text = stringResource(R.string.gerin_todos_due, item.due),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = HertzGlass.accentText(),
+                    )
+                }
+                if (note.isNotEmpty()) {
+                    Text(
+                        text = note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }

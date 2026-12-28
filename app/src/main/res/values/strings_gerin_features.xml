@@ -246,7 +246,7 @@
     <string name="gerin_calendar_invalid">Zkontroluj název, datum, čas a pásmo. Čas je HH:MM a datum RRRR-MM-DD.</string>
     <string name="gerin_profile_open_todos">Úkoly</string>
     <string name="gerin_todos_title">Úkoly</string>
-    <string name="gerin_todos_subtitle">Jen ke čtení. Seznamy se obnoví při otevření, návratu do aplikace a tlačítkem Obnovit.</string>
+    <string name="gerin_todos_subtitle">Jen ke čtení. Seznamy se automaticky aktualizují na pozadí.</string>
     <string name="gerin_todos_refresh">Obnovit</string>
     <string name="gerin_todos_yours">Tvoje úkoly</string>
     <string name="gerin_todos_gerin">Gerinovy úkoly</string>

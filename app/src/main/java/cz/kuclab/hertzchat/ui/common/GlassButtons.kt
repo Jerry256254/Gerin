@@ -79,8 +79,8 @@ fun GlassPillButton(
         !enabled -> HertzGlass.fill()
         filled && destructive -> scheme.error
         filled -> scheme.primary
-        destructive -> Color.Transparent
-        else -> Color.Transparent
+        destructive -> HertzGlass.fill()
+        else -> HertzGlass.fill()
     }
     val contentColor = when {
         !enabled -> HertzGlass.contentOnGlass().copy(alpha = 0.38f)
@@ -106,7 +106,7 @@ fun GlassPillButton(
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(
-                    horizontal = HertzDimensions.GridXLarge,
+                    horizontal = HertzDimensions.GridXXLarge,
                     vertical = HertzDimensions.GridLarge,
                 ),
             verticalAlignment = Alignment.CenterVertically,
