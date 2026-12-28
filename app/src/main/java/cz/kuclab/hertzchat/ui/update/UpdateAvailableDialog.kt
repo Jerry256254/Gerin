@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.ui.common.AtomSpinner
+import cz.kuclab.hertzchat.ui.common.GlassPillButton
 import cz.kuclab.hertzchat.ui.common.GlassTextButton
 import cz.kuclab.hertzchat.ui.common.HertzAlertDialog
 import cz.kuclab.hertzchat.ui.common.HertzLinearProgressIndicator
@@ -40,7 +41,6 @@ fun UpdateAvailableDialog(
                 when (updateState) {
                     is UpdateCheckState.Downloading -> {
                         if (updateState.progress < 0f) {
-                            // Size unknown yet - indeterminate mark, not a bar stuck at 0 %.
                             AtomSpinner(
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(top = HertzDimensions.GridLarge),
@@ -81,13 +81,16 @@ fun UpdateAvailableDialog(
             when (updateState) {
                 is UpdateCheckState.Downloading -> Unit
                 is UpdateCheckState.InstallBlocked -> {
-                    GlassTextButton(text = stringResource(R.string.settings_open_install_settings), onClick = onOpenInstallSettings)
+                    GlassPillButton(
+                        text = stringResource(R.string.settings_open_install_settings),
+                        onClick = onOpenInstallSettings,
+                    )
                 }
                 else -> {
                     if (info.apkUrl != null) {
-                        GlassTextButton(text = stringResource(R.string.update_now), onClick = onUpdate)
+                        GlassPillButton(text = stringResource(R.string.update_now), onClick = onUpdate)
                     } else {
-                        GlassTextButton(text = stringResource(R.string.update_open_github), onClick = onOpenReleasePage)
+                        GlassPillButton(text = stringResource(R.string.update_open_github), onClick = onOpenReleasePage)
                     }
                 }
             }

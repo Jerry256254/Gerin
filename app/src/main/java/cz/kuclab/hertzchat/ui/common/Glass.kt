@@ -44,41 +44,41 @@ import dev.chrisbanes.haze.hazeChild
  * zero gradients, drop shadows, or 3D bevels.
  */
 object HertzGlass {
-    /** Flat smoked pane for cards, rows and incoming messages. */
+    /** Flat neutral dark card surface. */
     @Composable
-    fun fill(): Color = Color(GerinPalette.SurfaceContainer).copy(alpha = 0.78f)
+    fun fill(): Color = Color(GerinPalette.SurfaceContainer)
 
-    /** Raised flat smoked pane for pills and inner surfaces. */
+    /** Raised neutral surface for inputs and raised elements. */
     @Composable
-    fun fillRaised(): Color = Color(GerinPalette.SurfaceHigh).copy(alpha = 0.86f)
+    fun fillRaised(): Color = Color(GerinPalette.SurfaceHigh)
 
-    /** Subtle flat red tint for active or highlighted pill chips. */
+    /** Subtle flat accent fill for active inline highlights only. */
     @Composable
-    fun fillAccentTint(): Color = Color(GerinPalette.Primary).copy(alpha = 0.16f)
+    fun fillAccentTint(): Color = Color(GerinPalette.PrimaryContainer)
 
-    /** Pinned composer and floating controls. */
+    /** Pinned composer and floating bars. */
     @Composable
-    fun fillPinned(): Color = Color(GerinPalette.SurfaceHigh).copy(alpha = 0.88f)
+    fun fillPinned(): Color = Color(GerinPalette.SurfaceContainer).copy(alpha = 0.92f)
 
     /** Menus stay crisp over blurred background. */
     @Composable
-    fun menuFill(): Color = Color(GerinPalette.SurfaceHighest).copy(alpha = 0.92f)
+    fun menuFill(): Color = Color(GerinPalette.SurfaceHighest).copy(alpha = 0.96f)
 
-    /** Dialogs and sheets stay readable over blurred background. */
+    /** Dialogs and sheets stay crisp over blurred background. */
     @Composable
-    fun dialogFill(): Color = Color(GerinPalette.SurfaceHighest).copy(alpha = 0.96f)
+    fun dialogFill(): Color = Color(GerinPalette.SurfaceHighest)
 
-    /** Uniform flat glass hairline edge. */
+    /** Uniform flat 1 dp neutral border. */
     @Composable
     fun stroke(): Color = Color(GerinPalette.Border)
 
-    /** Uniform flat red hairline edge. */
+    /** Uniform flat 1 dp accent border. */
     @Composable
     fun accentStroke(): Color = Color(GerinPalette.BorderAccent)
 
-    /** Flat frosted tint used by in-layout Haze surfaces. */
+    /** Flat frosted tint used by blurred floating bars. */
     @Composable
-    fun hazeTint(): Color = Color(GerinPalette.SurfaceContainer).copy(alpha = 0.62f)
+    fun hazeTint(): Color = Color(GerinPalette.SurfaceContainer).copy(alpha = 0.78f)
 
     /** Shared Haze style for blurred floating chrome. */
     @Composable
@@ -295,14 +295,13 @@ fun GlassCircleButton(
         onScrim -> HertzOnScrim
         else -> HertzGlass.contentOnGlass()
     }
+    val buttonShape = HertzShapes.Control
     val hazeMod = if (blurred) {
-        Modifier.hazeChild(hazeState!!, HertzShapes.Pill, HertzGlass.hazeStyle())
+        Modifier.hazeChild(hazeState!!, buttonShape, HertzGlass.hazeStyle())
     } else {
         Modifier
     }
     val underlay = if (blurred) HertzGlass.hazeTint() else fill
-    // Press feedback is a breath of brightness only - no ripple wash, and icons
-    // and buttons are never scaled or otherwise deformed.
     val interactionSource = remember { MutableInteractionSource() }
     val press = if (enabled) glassPressAlpha(interactionSource) else 0f
     val pressColor = HertzGlass.contentOnGlass()
@@ -310,10 +309,10 @@ fun GlassCircleButton(
     val discSize = visualSize ?: size
     val isSolidFill = (accent || danger) && enabled
     val edge = when {
-        isSolidFill && showFocusRing -> Modifier.glassFocusRing(HertzShapes.Pill, interactionSource)
+        isSolidFill && showFocusRing -> Modifier.glassFocusRing(buttonShape, interactionSource)
         isSolidFill -> Modifier
-        showFocusRing -> Modifier.glassEdge(HertzShapes.Pill, interactionSource)
-        else -> Modifier.border(HertzDimensions.Hairline, HertzGlass.stroke(), HertzShapes.Pill)
+        showFocusRing -> Modifier.glassEdge(buttonShape, interactionSource)
+        else -> Modifier.border(HertzDimensions.Hairline, HertzGlass.stroke(), buttonShape)
     }
     Box(
         modifier = modifier
@@ -324,7 +323,7 @@ fun GlassCircleButton(
         Box(
             modifier = Modifier
                 .size(discSize)
-                .clip(HertzShapes.Pill)
+                .clip(buttonShape)
                 .background(underlay)
                 .then(hazeMod)
                 .then(edge),
@@ -337,7 +336,7 @@ fun GlassCircleButton(
                 modifier = Modifier.offset(x = iconOffset.x, y = iconOffset.y).size(iconSize),
             )
             if (press > 0f) {
-                Box(Modifier.matchParentSize().background(pressColor.copy(alpha = 0.10f * press), HertzShapes.Pill))
+                Box(Modifier.matchParentSize().background(pressColor.copy(alpha = 0.10f * press), buttonShape))
             }
         }
     }

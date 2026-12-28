@@ -18,14 +18,22 @@ data class UpdateInfo(val latestVersion: String, val releaseUrl: String, val apk
 private data class GithubAsset(val name: String, val browser_download_url: String)
 
 @Serializable
-private data class GithubRelease(val tag_name: String, val html_url: String, val assets: List<GithubAsset> = emptyList())
+private data class GithubRelease(
+    val tag_name: String,
+    val html_url: String,
+    val draft: Boolean = false,
+    val prerelease: Boolean = false,
+    val assets: List<GithubAsset> = emptyList(),
+)
 
-private const val LATEST_RELEASE_API_URL = "https://api.github.com/repos/Jerry256254/GerinChat/releases/latest"
+internal const val LATEST_RELEASE_API_URL = "https://api.github.com/repos/Jerry256254/Gerin/releases/latest"
+
+private val updateJson = Json { ignoreUnknownKeys = true }
 
 /** Dotted-version compare shared by the settings check and the cold-start check. */
 internal fun isNewerVersion(remote: String, local: String): Boolean {
-    val remoteParts = remote.split(".").map { it.toIntOrNull() ?: 0 }
-    val localParts = local.split(".").map { it.toIntOrNull() ?: 0 }
+    val remoteParts = remote.trim().trimStart('v', 'V').split(".").map { it.toIntOrNull() ?: 0 }
+    val localParts = local.trim().trimStart('v', 'V').split(".").map { it.toIntOrNull() ?: 0 }
     for (i in 0 until maxOf(remoteParts.size, localParts.size)) {
         val r = remoteParts.getOrElse(i) { 0 }
         val l = localParts.getOrElse(i) { 0 }
@@ -34,20 +42,54 @@ internal fun isNewerVersion(remote: String, local: String): Boolean {
     return false
 }
 
+/** Parses a GitHub Releases API payload into [UpdateInfo], enforcing HTTPS download links. */
+internal fun parseLatestReleaseJson(body: String): UpdateInfo {
+    val release = updateJson.decodeFromString(GithubRelease.serializer(), body)
+    val version = release.tag_name.trim().trimStart('v', 'V')
+    require(version.isNotEmpty()) { "Missing release version tag" }
+    val releaseUrl = release.html_url.trim().takeIf { it.startsWith("https://") }
+        ?: "https://github.com/Jerry256254/Gerin/releases/latest"
+    val apkAssets = release.assets.filter { asset ->
+        asset.name.endsWith(".apk", ignoreCase = true) &&
+            asset.browser_download_url.startsWith("https://")
+    }
+    val preferredApk = apkAssets.firstOrNull { it.name.equals("Gerin.apk", ignoreCase = true) }
+        ?: apkAssets.firstOrNull()
+    return UpdateInfo(
+        latestVersion = version,
+        releaseUrl = releaseUrl,
+        apkUrl = preferredApk?.browser_download_url,
+    )
+}
+
 /**
- * Checks GitHub Releases for the newest published version. There's no update
- * server of our own - GitHub's public API is just read, same as a browser
- * would, with no account/token needed.
+ * Checks GitHub Releases for Jerry256254/Gerin. Uses the public GitHub API with
+ * no authentication required.
  */
 @Singleton
 class UpdateChecker @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
 
-    private val json = Json { ignoreUnknownKeys = true }
-
     suspend fun checkLatestVersion(): Result<UpdateInfo> = withContext(Dispatchers.IO) {
-        // Gerin must not read or install Gerin Chat releases.
-        Result.failure(IllegalStateException(context.getString(R.string.settings_update_check_failed)))
+        runCatching {
+            val connection = URL(LATEST_RELEASE_API_URL).openConnection() as HttpURLConnection
+            connection.requestMethod = "GET"
+            connection.instanceFollowRedirects = true
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 15_000
+            connection.setRequestProperty("Accept", "application/vnd.github+json")
+            connection.setRequestProperty("User-Agent", "Gerin-Android")
+            try {
+                val code = connection.responseCode
+                if (code != HttpURLConnection.HTTP_OK) {
+                    error(context.getString(R.string.update_http_error, code))
+                }
+                val body = connection.inputStream.bufferedReader().use { it.readText() }
+                parseLatestReleaseJson(body)
+            } finally {
+                connection.disconnect()
+            }
+        }
     }
 }

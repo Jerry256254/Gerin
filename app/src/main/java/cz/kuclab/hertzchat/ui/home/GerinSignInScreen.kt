@@ -22,9 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.data.agent.GerinAgentStatus
@@ -78,22 +75,17 @@ fun GerinSignInScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(
-                                horizontal = HertzDimensions.GridXXLarge,
-                                vertical = HertzDimensions.SectionSpaceLarge,
-                            ),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                            .padding(HertzDimensions.DialogPadding),
+                        horizontalAlignment = Alignment.Start,
                     ) {
                         GerinContactAvatar(
-                            size = HertzDimensions.DetailsAvatarSize,
+                            size = HertzDimensions.AvatarSizeLarge,
                             contentDescription = null,
                         )
                         Text(
                             text = stringResource(R.string.gerin_agent_not_paired_title),
                             style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = HertzDimensions.GridLarge),
+                            modifier = Modifier.padding(top = HertzDimensions.SectionSpace),
                         )
                         Text(
                             text = stringResource(
@@ -105,7 +97,6 @@ fun GerinSignInScreen(
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
                             modifier = Modifier.padding(top = HertzDimensions.GridMedium),
                         )
                         GlassPillButton(
@@ -120,7 +111,7 @@ fun GerinSignInScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = HertzDimensions.SectionSpaceLarge)
-                                .height(50.dp),
+                                .height(HertzDimensions.ControlHeight),
                         )
                         if (state.status == GerinAgentStatus.PAIRING) {
                             GlassTextButton(

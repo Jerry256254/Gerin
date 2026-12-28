@@ -443,7 +443,7 @@ private fun ProsConsSection(
             Text(
                 text = marker,
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 color = markerColor,
                 modifier = Modifier.padding(end = HertzDimensions.GridMedium),
             )

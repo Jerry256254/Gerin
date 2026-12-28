@@ -1,5 +1,6 @@
 package cz.kuclab.hertzchat.ui.navigation
 
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -12,8 +13,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import cz.kuclab.hertzchat.ui.common.GlassAmbientBackground
+import cz.kuclab.hertzchat.ui.update.UpdateAvailableDialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -45,6 +48,9 @@ fun HertzNavHost(
     onHomeReady: () -> Unit = {},
 ) {
     val startDestination by viewModel.startDestination.collectAsState()
+    val startupUpdate by viewModel.startupUpdate.collectAsState()
+    val startupUpdateState by viewModel.startupUpdateState.collectAsState()
+    val context = LocalContext.current
     val destination = startDestination ?: return
     val agentViewModel: GerinAgentViewModel = hiltViewModel()
     val agentState by agentViewModel.state.collectAsState()
@@ -58,6 +64,18 @@ fun HertzNavHost(
             onOAuthCallbackHandled = onGerinOAuthCallbackHandled,
             onReady = onHomeReady,
         )
+        startupUpdate?.let { info ->
+            UpdateAvailableDialog(
+                info = info,
+                updateState = startupUpdateState,
+                onUpdate = viewModel::downloadAndInstallStartupUpdate,
+                onOpenReleasePage = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.releaseUrl))) }
+                },
+                onOpenInstallSettings = viewModel::openInstallSettings,
+                onDismiss = viewModel::dismissStartupUpdate,
+            )
+        }
         return
     }
 
@@ -152,5 +170,18 @@ fun HertzNavHost(
 
     LaunchedEffect(notificationTarget) {
         if (notificationTarget != null) onNotificationTargetHandled()
+    }
+
+    startupUpdate?.let { info ->
+        UpdateAvailableDialog(
+            info = info,
+            updateState = startupUpdateState,
+            onUpdate = viewModel::downloadAndInstallStartupUpdate,
+            onOpenReleasePage = {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.releaseUrl))) }
+            },
+            onOpenInstallSettings = viewModel::openInstallSettings,
+            onDismiss = viewModel::dismissStartupUpdate,
+        )
     }
 }

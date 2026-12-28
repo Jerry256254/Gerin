@@ -49,7 +49,7 @@ fun GlassBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = HertzDimensions.BarHorizontalPadding)
-            .padding(top = HertzDimensions.Grid, bottom = HertzDimensions.BarVerticalPadding),
+            .padding(vertical = HertzDimensions.BarVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -63,10 +63,9 @@ fun GlassBar(
         }
         leading?.invoke()
         GlassSurface(
-            shape = HertzShapes.Pill,
+            shape = HertzShapes.Control,
             hazeState = hazeState,
             onClick = onTitleClick,
-            shadowElevation = HertzDimensions.FloatingElevation,
             modifier = Modifier.weight(1f).height(HertzDimensions.BarHeight),
         ) {
             titleMenu?.invoke(this)
@@ -105,7 +104,7 @@ fun ExternalChromeBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = HertzDimensions.BarHorizontalPadding)
-            .padding(top = HertzDimensions.Grid, bottom = HertzDimensions.BarVerticalPadding),
+            .padding(vertical = HertzDimensions.BarVerticalPadding),
         horizontalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -119,10 +118,9 @@ fun ExternalChromeBar(
             )
         }
         GlassSurface(
-            shape = HertzShapes.Pill,
+            shape = HertzShapes.Control,
             fill = if (onScrim) HertzScrim.copy(alpha = 0.62f) else HertzGlass.fill(),
             hazeState = hazeState,
-            shadowElevation = HertzDimensions.FloatingElevation,
             modifier = Modifier.weight(1f).height(HertzDimensions.BarHeight),
         ) {
             BarTitle(
@@ -144,12 +142,12 @@ private fun BoxScope.BarTitle(
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         color = color,
-        textAlign = TextAlign.Center,
+        textAlign = TextAlign.Start,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier
-            .align(Alignment.Center)
+            .align(Alignment.CenterStart)
             .fillMaxWidth()
-            .padding(horizontal = HertzDimensions.CardPadding),
+            .padding(horizontal = HertzDimensions.GridXLarge),
     )
 }

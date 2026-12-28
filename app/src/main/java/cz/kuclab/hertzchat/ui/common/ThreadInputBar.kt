@@ -84,13 +84,8 @@ fun ThreadInputBar(
     // The island deliberately does not consume it: touching to type must not recolor
     // or thicken the composer's resting hairline.
     val fieldInteractionSource = remember { MutableInteractionSource() }
-    // A lone line is a pill; a paragraph becomes a rounded sheet instead of a
-    // stretched broken sausage - the radius stays fixed while the island grows.
-    val islandShape = if (textMode && isSheetIsland(draft)) {
-        HertzShapes.InputSheet
-    } else {
-        HertzShapes.Pill
-    }
+    // Consistent 12 dp rounded input bar so text and side buttons never clip at oval ends.
+    val islandShape = HertzShapes.InputSheet
     // No navigationBarsPadding: both host screens sit inside Scaffold content,
     // which already offsets for the nav bar - adding it again floated the whole
     // island a nav-bar-height above the thread's bottom clearance and the newest

@@ -108,14 +108,14 @@ fun ActionTileView(
         Box(
             modifier = Modifier
                 .size(HertzDimensions.ControlVisualSize)
-                .clip(HertzShapes.Pill)
-                .background(HertzGlass.fillAccentTint(), HertzShapes.Pill),
+                .clip(HertzShapes.Small)
+                .background(HertzGlass.fill(), HertzShapes.Small),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = tile.icon,
                 contentDescription = null,
-                tint = if (enabled) HertzGlass.accentText() else content.copy(alpha = 0.38f),
+                tint = if (enabled) content else content.copy(alpha = 0.38f),
                 modifier = Modifier.size(HertzDimensions.IconSize),
             )
         }

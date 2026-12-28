@@ -42,9 +42,10 @@ object UpdateInstaller {
         runCatching {
             dest.parentFile?.mkdirs()
             val connection = URL(url).openConnection() as HttpURLConnection
+            connection.instanceFollowRedirects = true
             connection.connectTimeout = 15_000
             connection.readTimeout = 30_000
-            connection.setRequestProperty("User-Agent", "GerinChat-Android")
+            connection.setRequestProperty("User-Agent", "Gerin-Android")
             try {
                 if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                     error(context.getString(R.string.update_http_error, connection.responseCode))

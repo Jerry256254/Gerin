@@ -191,7 +191,7 @@ private fun TodoSwitchSegment(
     )
     Box(
         modifier = modifier
-            .clip(HertzShapes.Control)
+            .clip(HertzShapes.Small)
             .background(fill)
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.GridMedium),

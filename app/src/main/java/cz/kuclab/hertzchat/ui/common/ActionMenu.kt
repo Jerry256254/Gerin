@@ -218,7 +218,7 @@ fun GlassMenu(
                     ) {
                         Column(
                             modifier = Modifier
-                                .clip(HertzShapes.Control)
+                                .clip(HertzShapes.Small)
                                 .verticalScroll(rememberScrollState()),
                         ) {
                             content()
@@ -257,8 +257,8 @@ fun GlassMenuItem(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = HertzDimensions.MenuItemMinHeight)
-            .clip(HertzShapes.Control)
-            .background(contentColor.copy(alpha = 0.08f * press), HertzShapes.Control)
+            .clip(HertzShapes.Small)
+            .background(contentColor.copy(alpha = 0.08f * press), HertzShapes.Small)
             .clickable(interactionSource = interactionSource, indication = null, enabled = enabled, onClick = onClick)
             .padding(
                 horizontal = HertzDimensions.MenuHorizontalPadding,

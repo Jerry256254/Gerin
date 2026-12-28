@@ -54,18 +54,12 @@ fun HertzTextField(
     val contentColor = HertzGlass.contentOnGlass()
     val secondaryColor = if (isError) scheme.error else scheme.onSurfaceVariant
     val disabledAlpha = if (enabled) 1f else 0.38f
-    val fieldHorizontalPadding = if (singleLine) HertzDimensions.GridXXLarge else HertzDimensions.CardPadding
+    val fieldHorizontalPadding = HertzDimensions.GridXLarge
 
     Column(modifier = modifier) {
         if (label != null) {
-            // The label lives outside the clipped glass body. It cannot enter the
-            // corner arcs and a labeled single-line field stays one 48dp row tall.
             Box(
-                modifier = Modifier.padding(
-                    start = HertzDimensions.GridLarge,
-                    end = HertzDimensions.GridLarge,
-                    bottom = HertzDimensions.Grid,
-                ),
+                modifier = Modifier.padding(bottom = HertzDimensions.Grid),
             ) {
                 FieldTextStyle(
                     MaterialTheme.typography.labelSmall,
@@ -76,8 +70,9 @@ fun HertzTextField(
         }
         GlassSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = if (singleLine) HertzShapes.Pill else HertzShapes.InputSheet,
-            fill = if (isError) scheme.errorContainer.copy(alpha = 0.45f) else HertzGlass.fill(),
+            shape = HertzShapes.Control,
+            fill = if (isError) scheme.errorContainer else HertzGlass.fillRaised(),
+            accentEdge = isError,
             shadowElevation = HertzDimensions.NoElevation,
         ) {
             Row(
@@ -85,10 +80,8 @@ fun HertzTextField(
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = HertzDimensions.ControlHeight)
                     .padding(
-                        start = fieldHorizontalPadding,
-                        end = fieldHorizontalPadding,
-                        top = HertzDimensions.GridMedium,
-                        bottom = HertzDimensions.GridMedium,
+                        horizontal = fieldHorizontalPadding,
+                        vertical = HertzDimensions.GridLarge,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

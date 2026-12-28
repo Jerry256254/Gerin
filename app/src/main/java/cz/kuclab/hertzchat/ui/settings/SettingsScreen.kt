@@ -64,6 +64,7 @@ import cz.kuclab.hertzchat.ui.common.glassClickable
 import cz.kuclab.hertzchat.ui.common.glassFocusRing
 import cz.kuclab.hertzchat.ui.common.glassPressAlpha
 import cz.kuclab.hertzchat.ui.common.softScrollFade
+import cz.kuclab.hertzchat.ui.theme.GerinPalette
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzIcons
 import cz.kuclab.hertzchat.ui.theme.HertzMotion
@@ -334,12 +335,16 @@ private fun SectionTitle(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(top = top, bottom = HertzDimensions.GridMedium),
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(HertzDimensions.IconSizeSmall))
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+        )
         Text(
             text,
-            style = MaterialTheme.typography.titleSmall,
-            color = HertzGlass.accentText(),
-            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = HertzDimensions.GridMedium),
         )
     }
@@ -403,7 +408,13 @@ private fun UpdateCheckRow(
             )
         }
         if (state is UpdateCheckState.Checking) {
-            AtomSpinner(color = MaterialTheme.colorScheme.primary, size = HertzDimensions.IconSize)
+            GlassPillButton(
+                text = stringResource(R.string.settings_check_update),
+                onClick = {},
+                enabled = false,
+                loading = true,
+                filled = false,
+            )
         } else {
             GlassPillButton(
                 text = stringResource(R.string.settings_check_update),
@@ -416,20 +427,20 @@ private fun UpdateCheckRow(
         is UpdateCheckState.UpToDate -> Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = HertzDimensions.GridMedium),
-            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+                .padding(top = HertzDimensions.GridLarge),
+            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 HertzIcons.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
+                tint = androidx.compose.ui.graphics.Color(GerinPalette.Success),
                 modifier = Modifier.size(HertzDimensions.IconSize),
             )
             Text(
                 stringResource(R.string.settings_up_to_date),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.secondary,
+                color = androidx.compose.ui.graphics.Color(GerinPalette.Success),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -437,20 +448,20 @@ private fun UpdateCheckRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = HertzDimensions.GridMedium),
-                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+                    .padding(top = HertzDimensions.GridLarge),
+                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     Icons.Filled.NewReleases,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = androidx.compose.ui.graphics.Color(GerinPalette.Info),
                     modifier = Modifier.size(HertzDimensions.IconSize),
                 )
                 Text(
                     stringResource(R.string.settings_update_available, state.version),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = HertzGlass.accentText(),
+                    color = HertzGlass.contentOnGlass(),
                     modifier = Modifier.weight(1f),
                 )
             }

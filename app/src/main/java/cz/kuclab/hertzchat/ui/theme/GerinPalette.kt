@@ -2,45 +2,45 @@ package cz.kuclab.hertzchat.ui.theme
 
 import kotlin.math.pow
 
-/** Pure obsidian-and-crimson glass palette for Gerin. Values are ARGB longs. */
+/**
+ * Neutral dark base + single pure-red accent + dedicated status colors
+ * conforming strictly to DESIGN.md.
+ */
 object GerinPalette {
-    /** True OLED black canvas. */
+    /** Neutral base (background, surfaces, text, border). */
     const val Background: Long = 0xFF000000
-
-    /** Pure 0-degree signal crimson red (4.85:1 contrast with pure white). */
-    const val Primary: Long = 0xFFE50000
-    /** Lifted 0-degree luminous red for small text and glyphs (>= 4.9:1 on every glass tier). */
-    const val PrimaryText: Long = 0xFFFF4242
-    const val OnPrimary: Long = 0xFFFFFFFF
-    /** Deep ruby smoked-glass container. */
-    const val PrimaryContainer: Long = 0xFF280505
-    const val OnPrimaryContainer: Long = 0xFFFFEBEB
-
-    /** Optical titanium white and brushed graphite ink. */
-    const val Text: Long = 0xFFF5F5F7
-    const val TextSecondary: Long = 0xFFA0A0AA
-
-    /** Neutral carbon smoked-glass elevation tiers over pure black. */
     const val SurfaceLowest: Long = 0xFF000000
-    const val SurfaceLow: Long = 0xFF080808
-    const val SurfaceContainer: Long = 0xFF111111
-    const val SurfaceHigh: Long = 0xFF171717
-    const val SurfaceHighest: Long = 0xFF1D1D1D
-    const val SurfaceVariant: Long = 0xFF131313
-    const val Outline: Long = 0xFF7A7A85
+    const val SurfaceLow: Long = 0xFF0C0C0E
+    const val SurfaceContainer: Long = 0xFF141416
+    const val SurfaceHigh: Long = 0xFF1C1C1F
+    const val SurfaceHighest: Long = 0xFF222226
+    const val SurfaceVariant: Long = 0xFF18181B
+    const val Text: Long = 0xFFF5F5F7
+    const val TextSecondary: Long = 0xFFA1A1AA
+    const val Outline: Long = 0xFF71717A
+    const val Border: Long = 0xFF2A2A2E
 
-    const val Error: Long = 0xFFFF4D4D
+    /** Single accent color: used only for primary buttons, links, and active states. */
+    const val Primary: Long = 0xFFE50000
+    /** Accessible lifted 0-degree red for links and active text (>= 4.7:1 on every surface). */
+    const val PrimaryText: Long = 0xFFFF4747
+    const val OnPrimary: Long = 0xFFFFFFFF
+    const val PrimaryContainer: Long = 0xFF260909
+    const val OnPrimaryContainer: Long = 0xFFFFECEC
+    const val BorderAccent: Long = 0xFF5C1515
+
+    /** Dedicated status colors that do not compete with the primary accent. */
+    const val Success: Long = 0xFF22C55E
+    const val Warning: Long = 0xFFF59E0B
+    const val Info: Long = 0xFF38BDF8
+    const val Error: Long = 0xFFEF4444
     const val OnError: Long = 0xFF140000
-    const val ErrorContainer: Long = 0xFF330606
-    const val OnErrorContainer: Long = 0xFFFFD6D6
+    const val ErrorContainer: Long = 0xFF2B1111
+    const val OnErrorContainer: Long = 0xFFFECACA
 
     const val Scrim: Long = 0xFF000000
     const val OnScrim: Long = 0xFFFFFFFF
-
-    /** Flat glass hairline borders and highlight marks. */
-    const val Border: Long = 0x22FFFFFF
-    const val BorderAccent: Long = 0x5CE50000
-    const val Mark: Long = 0x44E50000
+    const val Mark: Long = 0x40E50000
 }
 
 internal fun relativeLuminance(argb: Long): Double {

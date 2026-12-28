@@ -11,74 +11,76 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
 /**
- * Compact, continuous rounded geometry. Controls are full pills; cards, sheets
- * and dialogs keep concentric radii so nested glass pills align tightly.
+ * DESIGN.md radius scale:
+ * - 6 dp for small elements (day cells, small tags, inner controls, checkboxes)
+ * - 10 dp for controls, buttons, inputs, and top bars (never oval-clipping text)
+ * - 12 dp for cards, dialogs, menus, bubbles, and input sheets
+ * - Pill (50 %) strictly reserved for tiny badges, switches, and circular avatars
  */
 object HertzShapes {
-    val Card = RoundedCornerShape(24.dp)
-    val Dialog = RoundedCornerShape(28.dp)
-    val Menu = RoundedCornerShape(24.dp)
-    val Control = RoundedCornerShape(percent = 50)
-    val InputSheet = RoundedCornerShape(24.dp)
-    val CardInner = RoundedCornerShape(16.dp)
-    val BubbleMine = RoundedCornerShape(22.dp)
-    val BubbleTheirs = RoundedCornerShape(22.dp)
+    val Card = RoundedCornerShape(12.dp)
+    val Dialog = RoundedCornerShape(12.dp)
+    val Menu = RoundedCornerShape(12.dp)
+    val Control = RoundedCornerShape(10.dp)
+    val InputSheet = RoundedCornerShape(12.dp)
+    val CardInner = RoundedCornerShape(6.dp)
+    val BubbleMine = RoundedCornerShape(12.dp)
+    val BubbleTheirs = RoundedCornerShape(12.dp)
     val Pill = RoundedCornerShape(percent = 50)
-    val Media = RoundedCornerShape(20.dp)
-    val Small = RoundedCornerShape(12.dp)
+    val Media = RoundedCornerShape(10.dp)
+    val Small = RoundedCornerShape(6.dp)
 }
 
 /**
- * Shared 4 dp precision grid and compact control geometry. Screens compose
- * these values to maximize usable space while preserving 48 dp touch targets.
+ * Strict DESIGN.md spacing scale: 4, 8, 12, 16, 24, 32, 48, 64 dp.
+ * Every screen and component aligns to the 16 dp horizontal grid.
  */
 object HertzDimensions {
     val Grid = 4.dp
     val GridMedium = 8.dp
     val GridLarge = 12.dp
     val GridXLarge = 16.dp
-    val GridXXLarge = 20.dp
+    val GridXXLarge = 24.dp
     val NoSpace = 0.dp
     val SectionSpace = 16.dp
     val SectionSpaceLarge = 24.dp
 
     val ScreenPadding = 16.dp
-    val CardPadding = 14.dp
-    val DialogPadding = 20.dp
+    val CardPadding = 16.dp
+    val DialogPadding = 24.dp
     val DialogMaxWidth = 420.dp
     val DialogContentMaxHeight = 360.dp
-    /** Floating month window: bounded content, fixed six-week grid and small markers. */
     val CalendarDialogContentMaxHeight = 520.dp
     const val CalendarDialogMaxScreenFraction = 0.56f
     val CalendarEditorMaxHeight = CalendarDialogContentMaxHeight
-    val CalendarWeekdayMinHeight = 28.dp
-    val CalendarEventDotSize = 5.dp
-    val CalendarEventDotGap = 3.dp
-    val CalendarEventDotAreaHeight = 7.dp
+    val CalendarWeekdayMinHeight = 24.dp
+    val CalendarEventDotSize = 4.dp
+    val CalendarEventDotGap = 4.dp
+    val CalendarEventDotAreaHeight = 8.dp
     const val CalendarMaxEventDots = 3
     val CrashReportMaxHeight = 420.dp
-    val SheetHandleWidth = 36.dp
+    val SheetHandleWidth = 32.dp
     val SheetHandleHeight = 4.dp
-    val ProgressHeight = 5.dp
+    val ProgressHeight = 4.dp
     val ItemSpacing = 8.dp
     val RowSpacing = 12.dp
 
     val TouchTarget = 48.dp
-    val CalendarDayCellMinHeight = 44.dp
-    val HomeCalendarDayCell = 26.dp
+    val CalendarDayCellMinHeight = 48.dp
+    val HomeCalendarDayCell = 28.dp
     val ControlHeight = 48.dp
     val ControlVisualSize = 40.dp
     val ControlIconSize = 20.dp
-    val ToolButtonHeight = 52.dp
+    val ToolButtonHeight = 48.dp
     val ControlGap = 8.dp
     val IconSize = 20.dp
     val IconSizeSmall = 16.dp
-    val IconSizeMedium = 26.dp
-    val IconSizeLarge = 36.dp
-    val IconSizeXLarge = 60.dp
+    val IconSizeMedium = 24.dp
+    val IconSizeLarge = 32.dp
+    val IconSizeXLarge = 64.dp
     val SpinnerSizeMedium = 24.dp
-    val SpinnerSizeLarge = 30.dp
-    val ColorSwatchSize = 30.dp
+    val SpinnerSizeLarge = 32.dp
+    val ColorSwatchSize = 32.dp
     val SwitchWidth = 48.dp
     val SwitchHeight = 28.dp
     val SwitchThumbSize = 20.dp
@@ -91,59 +93,57 @@ object HertzDimensions {
     val Hairline = 1.dp
     val FocusRing = 2.dp
     val NoElevation = 0.dp
-    val FloatingElevation = 8.dp
-    val GlassElevation = 10.dp
-    val AvatarSize = 44.dp
+    val FloatingElevation = 0.dp
+    val GlassElevation = 0.dp
+    val AvatarSize = 40.dp
     val AvatarSizeTiny = 20.dp
-    val AvatarSizeSmall = 34.dp
-    /** (BarHeight 48 - AvatarSizeSmall 34) / 2: avatar inset matches the pill's top and sides. */
-    val BarAvatarInset = 7.dp
-    val AvatarSizeLarge = 52.dp
-    val ProfileAvatarSize = 96.dp
-    val DetailsAvatarSize = 72.dp
-    val EmptyStateIconContainer = 76.dp
+    val AvatarSizeSmall = 32.dp
+    /** (BarHeight 48 - AvatarSizeSmall 32) / 2 = 8 dp. */
+    val BarAvatarInset = 8.dp
+    val AvatarSizeLarge = 48.dp
+    val ProfileAvatarSize = 64.dp
+    val DetailsAvatarSize = 64.dp
+    val EmptyStateIconContainer = 64.dp
     val AvatarTextLargeThreshold = 40.dp
 
     val BarHeight = 48.dp
     val BarHorizontalPadding = 16.dp
     val BarVerticalPadding = 8.dp
-    val BarContentTop = 68.dp
+    val BarContentTop = 64.dp
     val HomeListBottomSpace = 160.dp
-    val BlurRadius = 26.dp
-    val OverlayBlurRadius = 26.dp
-    val ScrollFade = 28.dp
+    val BlurRadius = 24.dp
+    val OverlayBlurRadius = 24.dp
+    val ScrollFade = 24.dp
 
     val MenuMinWidth = 200.dp
     val MenuMaxWidth = 312.dp
-    /** Two-column attachment tiles share this height so a leftover tile stays the same size. */
-    val ActionTileHeight = 112.dp
+    val ActionTileHeight = 104.dp
     const val ActionTileColumns = 2
     val MenuMaxHeight = 360.dp
     const val MenuMaxScreenFraction = 0.6f
-    val MenuItemMinHeight = 46.dp
-    val MenuHorizontalPadding = 14.dp
+    val MenuItemMinHeight = 48.dp
+    val MenuHorizontalPadding = 12.dp
 
     val MessageBubbleMinWidth = 48.dp
     val MessageBubbleMaxWidth = 320.dp
     val AttachmentBubbleMinWidth = 220.dp
     val MediaBubbleSize = 220.dp
-    val MediaActionIconSize = 34.dp
-    val MediaActionContainerSize = 60.dp
-    val AttachmentThumbnailSize = 68.dp
-    /** Compact attachment, tool and Space pills: short enough to sit side by side. */
-    val CompactPillHeight = 30.dp
-    val CompactPillIcon = 15.dp
-    val CompactPillThumb = 18.dp
+    val MediaActionIconSize = 32.dp
+    val MediaActionContainerSize = 64.dp
+    val AttachmentThumbnailSize = 64.dp
+    val CompactPillHeight = 32.dp
+    val CompactPillIcon = 16.dp
+    val CompactPillThumb = 20.dp
     val CompactPillMaxWidth = 168.dp
-    val ViewfinderStrokeWidth = 5.dp
+    val ViewfinderStrokeWidth = 4.dp
     val StrokeWidthThin = 2.dp
     val QrCodeSizeSmall = 180.dp
     val QrCodeSizeCompact = 144.dp
     val QrCodeSize = 220.dp
     val QrCodeSizeLarge = 240.dp
-    val ComposerFallbackHeight = 68.dp
-    val ComposerAttachmentsFallback = 36.dp
-    val ComposerFallbackMaxHeight = 116.dp
+    val ComposerFallbackHeight = 64.dp
+    val ComposerAttachmentsFallback = 32.dp
+    val ComposerFallbackMaxHeight = 112.dp
     val ComposerBarHeight = 56.dp
     val ComposerControlVisualSize = ControlVisualSize
     val ComposerIconSize = ControlIconSize
@@ -151,24 +151,23 @@ object HertzDimensions {
     /** Alpha-centroid corrections measured from the supplied SVG artwork at 20 dp. */
     val ComposerSendIconOffset = DpOffset((-1.25).dp, 1.5.dp)
     val ComposerAttachIconOffset = DpOffset(0.dp, (-0.25).dp)
-    val VoiceCompactHeight = 30.dp
-    val VoiceWaveHeight = 22.dp
+    val VoiceCompactHeight = 32.dp
+    val VoiceWaveHeight = 24.dp
     val VoiceBarWidth = 3.dp
     val VoiceBarGap = 3.dp
     val VoiceBarMinHeight = 4.dp
-    val HomeGerinAvatarSize = 44.dp
-    val ProfileTileMinHeight = 76.dp
-    val ProfileTileIconSize = 18.dp
+    val HomeGerinAvatarSize = 32.dp
+    val ProfileTileMinHeight = 64.dp
+    val ProfileTileIconSize = 16.dp
     val FeatureCompactMaxHeight = 420.dp
-    val TypingBubbleMinWidth = 60.dp
+    val TypingBubbleMinWidth = 64.dp
     val TypingDotSize = 6.dp
-    val TypingDotGap = 5.dp
+    val TypingDotGap = 4.dp
 }
 
-/** Rounded defaults for any remaining Material container; custom controls use HertzShapes directly. */
 val HertzThemeShapes = Shapes(
     extraSmall = HertzShapes.Small,
-    small = HertzShapes.Media,
+    small = HertzShapes.Control,
     medium = HertzShapes.Card,
     large = HertzShapes.Dialog,
     extraLarge = HertzShapes.Dialog,

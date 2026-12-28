@@ -102,7 +102,7 @@ class SettingsViewModel @Inject constructor(
         }
         _updateCheckState.value = UpdateCheckState.Downloading(version, 0f)
         viewModelScope.launch {
-            val dest = java.io.File(java.io.File(context.cacheDir, "updates").apply { mkdirs() }, "gerinchat-$version.apk")
+            val dest = java.io.File(java.io.File(context.cacheDir, "updates").apply { mkdirs() }, "gerin-$version.apk")
             UpdateInstaller.downloadApk(context, apkUrl, dest) { progress ->
                 _updateCheckState.value = UpdateCheckState.Downloading(version, progress)
             }.fold(

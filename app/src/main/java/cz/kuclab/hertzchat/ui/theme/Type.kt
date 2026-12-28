@@ -9,18 +9,19 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import cz.kuclab.hertzchat.R
 
-/** One geometric typeface for the whole app. Sora stays razor-sharp in compact dark glass. */
+/**
+ * Single geometric font family with strictly three weights (Normal, Medium, SemiBold)
+ * and the exact DESIGN.md size scale: 13, 15, 17, 20, 28, 36 sp.
+ */
 private val GerinFont = FontFamily(
     Font(R.font.sora, FontWeight.Normal),
     Font(R.font.sora, FontWeight.Medium),
     Font(R.font.sora, FontWeight.SemiBold),
-    Font(R.font.sora, FontWeight.Bold),
 )
 
-/** One tight precision type scale for every screen; individual screens do not invent sizes. */
 private fun hertzText(
-    size: Int,
-    lineHeight: Int,
+    size: Float,
+    lineHeight: Float,
     weight: FontWeight = FontWeight.Normal,
     letterSpacing: TextUnit = 0.sp,
 ): TextStyle = TextStyle(
@@ -32,19 +33,19 @@ private fun hertzText(
 )
 
 val HertzTypography = Typography(
-    displayLarge = hertzText(48, 54, FontWeight.SemiBold, (-0.75).sp),
-    displayMedium = hertzText(38, 44, FontWeight.SemiBold, (-0.5).sp),
-    displaySmall = hertzText(30, 36, FontWeight.SemiBold, (-0.4).sp),
-    headlineLarge = hertzText(28, 34, FontWeight.SemiBold, (-0.35).sp),
-    headlineMedium = hertzText(24, 30, FontWeight.SemiBold, (-0.3).sp),
-    headlineSmall = hertzText(21, 27, FontWeight.SemiBold, (-0.25).sp),
-    titleLarge = hertzText(19, 24, FontWeight.SemiBold, (-0.2).sp),
-    titleMedium = hertzText(15, 20, FontWeight.SemiBold, (-0.15).sp),
-    titleSmall = hertzText(14, 18, FontWeight.SemiBold, (-0.1).sp),
-    bodyLarge = hertzText(15, 21, FontWeight.Normal, 0.sp),
-    bodyMedium = hertzText(14, 19, FontWeight.Normal, 0.sp),
-    bodySmall = hertzText(12, 16, FontWeight.Normal, 0.05.sp),
-    labelLarge = hertzText(14, 18, FontWeight.SemiBold, (-0.05).sp),
-    labelMedium = hertzText(12, 15, FontWeight.Medium, 0.05.sp),
-    labelSmall = hertzText(11, 14, FontWeight.Medium, 0.1.sp),
+    displayLarge = hertzText(36f, 40f, FontWeight.SemiBold, (-0.5).sp),
+    displayMedium = hertzText(36f, 40f, FontWeight.SemiBold, (-0.5).sp),
+    displaySmall = hertzText(28f, 32f, FontWeight.SemiBold, (-0.35).sp),
+    headlineLarge = hertzText(28f, 32f, FontWeight.SemiBold, (-0.35).sp),
+    headlineMedium = hertzText(28f, 32f, FontWeight.SemiBold, (-0.3).sp),
+    headlineSmall = hertzText(20f, 24f, FontWeight.SemiBold, (-0.2).sp),
+    titleLarge = hertzText(20f, 24f, FontWeight.SemiBold, (-0.2).sp),
+    titleMedium = hertzText(17f, 20f, FontWeight.SemiBold, (-0.15).sp),
+    titleSmall = hertzText(15f, 20f, FontWeight.Medium),
+    bodyLarge = hertzText(15f, 22.5f, FontWeight.Normal),
+    bodyMedium = hertzText(15f, 22.5f, FontWeight.Normal),
+    bodySmall = hertzText(13f, 19.5f, FontWeight.Normal),
+    labelLarge = hertzText(15f, 20f, FontWeight.Medium),
+    labelMedium = hertzText(13f, 17f, FontWeight.Medium),
+    labelSmall = hertzText(13f, 17f, FontWeight.Medium),
 )

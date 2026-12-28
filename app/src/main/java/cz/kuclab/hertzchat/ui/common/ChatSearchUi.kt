@@ -47,8 +47,8 @@ fun ChatSearchBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = HertzDimensions.BarHorizontalPadding)
-            .padding(top = HertzDimensions.Grid, bottom = HertzDimensions.BarVerticalPadding),
-        shape = HertzShapes.Pill,
+            .padding(vertical = HertzDimensions.BarVerticalPadding),
+        shape = HertzShapes.Control,
         hazeState = hazeState,
         onClick = { focusRequester.requestFocus() },
         interactionSource = barInteractionSource,

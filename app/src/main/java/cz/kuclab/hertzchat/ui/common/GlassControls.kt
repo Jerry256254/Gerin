@@ -254,13 +254,13 @@ fun GlassSlider(
     }
 }
 
-/** One crisp optical hairline divider; no platform Material divider tint or inset. */
+/** Flat 1 dp neutral hairline divider. */
 @Composable
 fun GlassDivider(modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
             .height(HertzDimensions.Hairline)
-            .background(Color.White.copy(alpha = 0.09f)),
+            .background(HertzGlass.stroke()),
     )
 }

@@ -60,25 +60,27 @@ fun GlassTextButton(
     }
 }
 
-/** Flat crimson, smoked glass, or destructive pill action. */
+/** Primary filled, secondary outlined, or destructive action button (10 dp corners). */
 @Composable
 fun GlassPillButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    loading: Boolean = false,
     filled: Boolean = true,
     destructive: Boolean = false,
     icon: ImageVector? = null,
     hazeState: HazeState? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val interactive = enabled && !loading
     val containerColor = when {
         !enabled -> HertzGlass.fill()
         filled && destructive -> scheme.error
         filled -> scheme.primary
-        destructive -> scheme.errorContainer.copy(alpha = 0.45f)
-        else -> HertzGlass.fillRaised()
+        destructive -> Color.Transparent
+        else -> Color.Transparent
     }
     val contentColor = when {
         !enabled -> HertzGlass.contentOnGlass().copy(alpha = 0.38f)
@@ -98,7 +100,7 @@ fun GlassPillButton(
         shadowElevation = HertzDimensions.NoElevation,
         hazeState = if (filled) null else hazeState,
         onClick = onClick,
-        enabled = enabled,
+        enabled = interactive,
     ) {
         Row(
             modifier = Modifier
@@ -109,7 +111,13 @@ fun GlassPillButton(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) {
+            if (loading) {
+                AtomSpinner(
+                    color = contentColor,
+                    size = HertzDimensions.IconSizeSmall,
+                    modifier = Modifier.padding(end = HertzDimensions.ControlGap),
+                )
+            } else if (icon != null) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,

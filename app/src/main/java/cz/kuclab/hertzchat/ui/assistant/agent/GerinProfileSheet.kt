@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.data.agent.GerinAgentState
@@ -69,30 +68,37 @@ internal fun GerinProfileContent(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = HertzDimensions.ScreenPadding)
             .padding(top = HertzDimensions.BarContentTop)
-            .padding(bottom = HertzDimensions.SectionSpaceLarge + HertzDimensions.ScreenPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(bottom = HertzDimensions.SectionSpaceLarge),
+        horizontalAlignment = Alignment.Start,
     ) {
-        GerinContactAvatar(
-            size = HertzDimensions.DetailsAvatarSize,
-            contentDescription = null,
-            state = mascotState,
-        )
-        Text(
-            stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = HertzDimensions.GridLarge),
-        )
-        if (!state.accountLabel.isNullOrBlank()) {
-            Text(
-                state.accountLabel,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = HertzDimensions.Grid),
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridMedium),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+        ) {
+            GerinContactAvatar(
+                size = HertzDimensions.AvatarSizeLarge,
+                contentDescription = null,
+                state = mascotState,
             )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!state.accountLabel.isNullOrBlank()) {
+                    Text(
+                        state.accountLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = HertzDimensions.Grid),
+                    )
+                }
+            }
         }
 
         Row(
@@ -147,7 +153,7 @@ internal fun GerinProfileContent(
         GlassPillButton(
             text = stringResource(R.string.gerin_agent_logout),
             onClick = onLogout,
-            modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.SectionSpace),
+            modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.SectionSpaceLarge),
             filled = false,
             destructive = true,
         )
@@ -172,14 +178,13 @@ private fun ProfileSectionCard(
             Icon(
                 icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(HertzDimensions.IconSizeSmall),
             )
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = HertzGlass.accentText(),
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = HertzDimensions.GridMedium),
             )
         }
@@ -248,7 +253,6 @@ private fun GerinUsageBar(
                 Text(
                     text = stringResource(R.string.gerin_account_usage_title),
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
@@ -256,21 +260,24 @@ private fun GerinUsageBar(
                         val formatted = NumberFormat.getPercentInstance(Locale.getDefault()).format(it / 100.0)
                         stringResource(R.string.gerin_profile_usage_remaining, formatted)
                     } ?: "—",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = HertzGlass.accentText(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = HertzGlass.contentOnGlass(),
                 )
             }
             HertzLinearProgressIndicator(
                 progress = fraction,
-                modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridMedium),
+                modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridLarge),
             )
             Text(
                 text = if (resetAt == null || countdown == null) countdownText else {
                     stringResource(R.string.gerin_profile_usage_reset, countdownText)
                 },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (resetAt == null && hasError) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridMedium),
             )
         }
@@ -299,7 +306,7 @@ private fun GerinProfileTile(
             Icon(
                 icon,
                 contentDescription = null,
-                tint = HertzGlass.accentText(),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .padding(end = HertzDimensions.GridMedium)
                     .size(HertzDimensions.IconSize),
@@ -307,7 +314,7 @@ private fun GerinProfileTile(
             Text(
                 title,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -341,7 +348,6 @@ private fun GerinProfileActionRow(
         Text(
             title,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
