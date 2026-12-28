@@ -52,4 +52,8 @@
     <string name="gerin_agent_stop_unconfirmed_label">L’arrêt n’a pas été confirmé.</string>
     <string name="gerin_agent_notice_stop_already_stopped">Le travail était déjà arrêté.</string>
     <string name="gerin_agent_notice_stop_not_found">Cette tâche n’est plus disponible.</string>
+    <string name="gerin_rooms_title">Rooms</string>
+    <string name="gerin_rooms_badge_soon">Bientôt</string>
+    <string name="gerin_rooms_subtitle">Projets avec leur propre dossier dans Gerin Cloud et discussions nommées automatiquement par Gerin.</string>
+    <string name="gerin_rooms_waiting_note">Cette fonctionnalité sera activée dans la prochaine version dès que les endpoints serveur seront connectés.</string>
 </resources>

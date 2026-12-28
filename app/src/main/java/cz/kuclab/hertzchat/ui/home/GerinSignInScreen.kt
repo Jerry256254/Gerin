@@ -32,11 +32,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.data.agent.GerinAgentStatus
 import cz.kuclab.hertzchat.ui.assistant.agent.GerinAgentViewModel
@@ -214,19 +217,22 @@ fun GerinSignInScreen(
 @Composable
 private fun AsciiRedFireBackground(modifier: Modifier = Modifier) {
     val reduced = HertzMotion.reduced
+    val lifecycleOwner = LocalLifecycleOwner.current
     val cols = 42
     val rows = 76
     val engine = remember { AsciiFireEngine(cols, rows) }
     var frameTick by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(reduced) {
+    LaunchedEffect(lifecycleOwner, reduced) {
         engine.warmUp(steps = 60)
         frameTick += 1
         if (reduced) return@LaunchedEffect
-        while (true) {
-            delay(55L)
-            engine.step()
-            frameTick += 1
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(72L)
+                engine.step()
+                frameTick += 1
+            }
         }
     }
 

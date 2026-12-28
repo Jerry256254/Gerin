@@ -39,4 +39,6 @@
 
     <!-- Notification channels and foreground service -->
 <string name="service_preview_file">📎 Soubor</string>
+    <string name="gerin_background_channel_name">Služba oznámení na pozadí</string>
+    <string name="gerin_background_service_running">Připojeno pro příjem oznámení</string>
 </resources>

@@ -121,6 +121,42 @@ class GerinCalendarMonthModelTest {
         )
     }
 
+    @Test
+    fun `range picker creates inclusive span on later tap and resets cleanly`() {
+        val dec10 = LocalDate.of(2026, 12, 10)
+        val dec14 = LocalDate.of(2026, 12, 14)
+        val dec12 = LocalDate.of(2026, 12, 12)
+        val dec08 = LocalDate.of(2026, 12, 8)
+
+        val single = CalendarDateRangeSelection(start = dec10)
+        val range = selectCalendarDateRange(single, dec14)
+        assertEquals(dec10, range.start)
+        assertEquals(dec14, range.end)
+        assertTrue(range.isEndpoint(dec10))
+        assertTrue(range.isEndpoint(dec14))
+        assertTrue(range.isInBetween(dec12))
+        assertFalse(range.isInBetween(dec10))
+
+        // Tapping any day while a range is active starts a fresh single day
+        val reset = selectCalendarDateRange(range, dec12)
+        assertEquals(dec12, reset.start)
+        assertNull(reset.end)
+
+        // Tapping an earlier day moves the single day
+        val earlier = selectCalendarDateRange(reset, dec08)
+        assertEquals(dec08, earlier.start)
+        assertNull(earlier.end)
+    }
+
+    @Test
+    fun `time helper parses and formats HH_MM bounds safely`() {
+        assertEquals(9 * 60 + 30, parseCalendarTimeMinutes("09:30"))
+        assertNull(parseCalendarTimeMinutes("25:00"))
+        assertNull(parseCalendarTimeMinutes("bad"))
+        assertEquals("09:05", formatCalendarTimeMinutes(9 * 60 + 5))
+        assertEquals("23:59", formatCalendarTimeMinutes(9999))
+    }
+
     private fun CalendarMonthModel.cellOn(date: String): CalendarDayCell =
         cells.single { cell -> cell.date == LocalDate.parse(date) }
 }

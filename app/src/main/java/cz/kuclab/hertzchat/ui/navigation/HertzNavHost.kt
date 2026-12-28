@@ -164,7 +164,7 @@ fun HertzNavHost(
                 LaunchedEffect(featureLifecycleOwner, feature) {
                     featureLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                         while (true) {
-                            delay(5_000L)
+                            delay(20_000L)
                             featureViewModel.refreshActive(silentErrorIfCached = true)
                         }
                     }

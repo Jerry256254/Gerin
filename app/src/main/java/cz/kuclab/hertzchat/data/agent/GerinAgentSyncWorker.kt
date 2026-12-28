@@ -72,18 +72,39 @@ class GerinAgentSyncWorker @AssistedInject constructor(
 
     companion object {
         private const val WORK_NAME = "gerin_agent_channel_sync"
+        private const val ONE_SHOT_WORK_NAME = "gerin_agent_channel_sync_now"
+
+        private fun networkConstraints(): Constraints =
+            Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         fun schedule(context: Context) {
-            // No background sync. Chat with Gerin runs only while the app is open.
-            cancel(context)
+            val request = PeriodicWorkRequestBuilder<GerinAgentSyncWorker>(15L, TimeUnit.MINUTES)
+                .setConstraints(networkConstraints())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30L, TimeUnit.SECONDS)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
+                WORK_NAME,
+                ExistingPeriodicWorkPolicy.KEEP,
+                request,
+            )
         }
 
         fun scheduleNow(context: Context) {
-            cancel(context)
+            val request = OneTimeWorkRequestBuilder<GerinAgentSyncWorker>()
+                .setConstraints(networkConstraints())
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30L, TimeUnit.SECONDS)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                ONE_SHOT_WORK_NAME,
+                ExistingWorkPolicy.KEEP,
+                request,
+            )
         }
 
         fun cancel(context: Context) {
-            WorkManager.getInstance(context.applicationContext).cancelUniqueWork(WORK_NAME)
+            val wm = WorkManager.getInstance(context.applicationContext)
+            wm.cancelUniqueWork(WORK_NAME)
+            wm.cancelUniqueWork(ONE_SHOT_WORK_NAME)
         }
     }
 }

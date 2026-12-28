@@ -131,7 +131,7 @@ fun SettingsScreen(
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 featureViewModel.refreshUsageSilent()
-                delay(5_000L)
+                delay(30_000L)
             }
         }
     }
@@ -251,6 +251,7 @@ fun SettingsScreen(
                                                         }
                                                     }
                                                 }
+                                                viewModel.setNotificationsEnabled(enabled)
                                                 agentViewModel.setNotifyEnabled(enabled)
                                             },
                                             contentDescription = stringResource(R.string.settings_notifications_title),

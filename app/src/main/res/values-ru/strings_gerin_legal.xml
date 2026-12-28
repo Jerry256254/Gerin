@@ -39,4 +39,6 @@
 
     <!-- Notification channels and foreground service -->
 <string name="service_preview_file">📎 Файл</string>
+    <string name="gerin_background_channel_name">Фоновая служба уведомлений</string>
+    <string name="gerin_background_service_running">Подключено для уведомлений</string>
 </resources>

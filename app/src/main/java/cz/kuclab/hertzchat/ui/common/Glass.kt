@@ -83,7 +83,7 @@ object HertzGlass {
     /** Shared foggy frosted Haze style with subtle optical frost grain. */
     @Composable
     fun hazeStyle(tint: Color = hazeTint()): HazeStyle =
-        HazeStyle(tint = tint, blurRadius = HertzDimensions.BlurRadius, noiseFactor = 0.08f)
+        HazeStyle(tint = tint, blurRadius = HertzDimensions.BlurRadius, noiseFactor = 0.05f)
 
     /** Own messages use flat pure crimson red. */
     @Composable

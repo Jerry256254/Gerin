@@ -185,9 +185,15 @@ fun GerinAgentScreen(
     )
     val showTyping = (activityPhase != null && isGerinTypingPhase(effectiveActivityPhase)) ||
         (jobTyping && channelActive)
-    val lastUserIndex = messages.indexOfLast { it.fromMe }
-    val hasFinalAnswerAfterSend = lastUserIndex >= 0 &&
-        messages.drop(lastUserIndex + 1).any { !it.fromMe && it.isFinal && !it.deleted }
+    val lastUserIndex = remember(messages) { messages.indexOfLast { it.fromMe } }
+    val latestFinalAfterSend = remember(messages, lastUserIndex) {
+        if (lastUserIndex >= 0) {
+            messages.drop(lastUserIndex + 1).lastOrNull { !it.fromMe && it.isFinal && !it.deleted }
+        } else {
+            null
+        }
+    }
+    val hasFinalAnswerAfterSend = latestFinalAfterSend != null
     var retainedDrafts by remember { mutableStateOf(agentDrafts) }
     if (agentDrafts.isNotEmpty()) retainedDrafts = agentDrafts
     if (hasFinalAnswerAfterSend) retainedDrafts = emptyList()
@@ -200,11 +206,6 @@ fun GerinAgentScreen(
     var retainedLiveKey by remember { mutableStateOf(gerinLiveAnswerKey(liveJobId)) }
     if (liveJobId != null) retainedLiveKey = gerinLiveAnswerKey(liveJobId)
     val liveAnswerKey = retainedLiveKey
-    val latestFinalAfterSend = if (hasFinalAnswerAfterSend) {
-        messages.drop(lastUserIndex + 1).lastOrNull { !it.fromMe && it.isFinal && !it.deleted }
-    } else {
-        null
-    }
     val showLiveAnswer = visibleAgentDrafts.isNotEmpty() || latestFinalAfterSend != null
     val listRows = remember(rows, latestFinalAfterSend?.messageId) {
         if (latestFinalAfterSend != null) {
@@ -256,6 +257,7 @@ fun GerinAgentScreen(
     var chromeHeightPx by remember { mutableIntStateOf(0) }
     var composerHeightPx by remember { mutableIntStateOf(0) }
     var chatMenuOpen by remember { mutableStateOf(false) }
+    var roomsSheetOpen by remember { mutableStateOf(false) }
     var attachMenuOpen by remember { mutableStateOf(false) }
     var confirmResync by remember { mutableStateOf(false) }
     var previewTarget by remember { mutableStateOf<AgentPreviewTarget?>(null) }
@@ -271,6 +273,7 @@ fun GerinAgentScreen(
             localViewer != null -> localViewer = null
             previewTarget != null -> previewTarget = null
             attachMenuOpen -> attachMenuOpen = false
+            roomsSheetOpen -> roomsSheetOpen = false
             chatMenuOpen -> chatMenuOpen = false
             activeFeature != null -> featureViewModel.close()
             else -> onBack()
@@ -280,7 +283,7 @@ fun GerinAgentScreen(
         if (activeFeature == null) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                delay(5_000L)
+                delay(20_000L)
                 featureViewModel.refreshActive(silentErrorIfCached = true)
             }
         }
@@ -380,6 +383,26 @@ fun GerinAgentScreen(
         state.status != GerinAgentStatus.CURSOR_EXPIRED && state.status != GerinAgentStatus.PAIRING &&
         state.status != GerinAgentStatus.NOT_PAIRED
 
+    val messageHandoverVisible = remember(
+        rows,
+        latestHandoverMessageId,
+        liveHandoverKnown,
+        manualHandover,
+        finishedHandoverIds,
+    ) {
+        rows.any { row ->
+            val handover = cz.kuclab.hertzchat.network.agent.GerinHandoverJson.decode(row.message.handoverJson)
+            handover != null && handoverCardVisible(
+                messageHandover = handover,
+                messageId = row.message.messageId,
+                latestHandoverMessageId = latestHandoverMessageId,
+                liveKnown = liveHandoverKnown,
+                liveHandover = manualHandover,
+                finishedIds = finishedHandoverIds,
+            )
+        }
+    }
+
     Scaffold { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding).imePadding()) {
             Box(modifier = Modifier.fillMaxSize().haze(hazeState, HertzGlass.hazeStyle())) {
@@ -476,17 +499,6 @@ fun GerinAgentScreen(
                     }
                     val bannerHandover = manualHandover?.takeIf { live ->
                         liveHandoverKnown && (live.id.isBlank() || live.id !in finishedHandoverIds)
-                    }
-                    val messageHandoverVisible = rows.any { row ->
-                        val handover = cz.kuclab.hertzchat.network.agent.GerinHandoverJson.decode(row.message.handoverJson)
-                        handover != null && handoverCardVisible(
-                            messageHandover = handover,
-                            messageId = row.message.messageId,
-                            latestHandoverMessageId = latestHandoverMessageId,
-                            liveKnown = liveHandoverKnown,
-                            liveHandover = manualHandover,
-                            finishedIds = finishedHandoverIds,
-                        )
                     }
                     if (bannerHandover != null && takeoverHandover == null && !messageHandoverVisible) {
                         item(key = "handover-banner") {
@@ -605,6 +617,14 @@ fun GerinAgentScreen(
                         )
                     }
                 },
+                actions = {
+                    GlassCircleButton(
+                        icon = HertzIcons.Rooms,
+                        contentDescription = stringResource(R.string.gerin_rooms_title),
+                        onClick = { roomsSheetOpen = true },
+                        hazeState = hazeState,
+                    )
+                },
                 modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { chromeHeightPx = it.height },
             )
 
@@ -673,6 +693,15 @@ fun GerinAgentScreen(
                     featureViewModel.open(feature)
                 },
             )
+        }
+    }
+
+    if (roomsSheetOpen) {
+        HertzModalBottomSheet(
+            onDismissRequest = { roomsSheetOpen = false },
+            fullScreen = false,
+        ) {
+            ChatRoomsPlaceholderSheet()
         }
     }
 
@@ -1465,17 +1494,19 @@ private data class ChatMenuTile(
 private fun ChatAgentMenuSheet(
     onSelect: (GerinFeature) -> Unit,
 ) {
-    val tiles = listOf(
-        ChatMenuTile(GerinFeature.SOUL, R.string.gerin_agent_soul, HertzIcons.Soul),
-        ChatMenuTile(GerinFeature.MEMORY, R.string.gerin_agent_memory, HertzIcons.Memory),
-        ChatMenuTile(GerinFeature.SPACES, R.string.gerin_agent_spaces, HertzIcons.Spaces),
-        ChatMenuTile(GerinFeature.FILES, R.string.gerin_files_title, HertzIcons.Files),
-        ChatMenuTile(GerinFeature.SCHEDULES, R.string.gerin_account_schedules_title, HertzIcons.Clock),
-        ChatMenuTile(GerinFeature.SKILLS, R.string.gerin_account_skills_title, HertzIcons.Sparkles),
-        ChatMenuTile(GerinFeature.BEHAVIOR, R.string.gerin_account_agent_behavior_label, HertzIcons.Sliders),
-        ChatMenuTile(GerinFeature.DREAMS, R.string.gerin_account_dreams_title, HertzIcons.Moon),
-        ChatMenuTile(GerinFeature.BRAIN, R.string.gerin_account_brain_title, HertzIcons.BrainMap),
-    )
+    val tiles = remember {
+        listOf(
+            ChatMenuTile(GerinFeature.SOUL, R.string.gerin_agent_soul, HertzIcons.Soul),
+            ChatMenuTile(GerinFeature.MEMORY, R.string.gerin_agent_memory, HertzIcons.Memory),
+            ChatMenuTile(GerinFeature.SPACES, R.string.gerin_agent_spaces, HertzIcons.Spaces),
+            ChatMenuTile(GerinFeature.FILES, R.string.gerin_files_title, HertzIcons.Files),
+            ChatMenuTile(GerinFeature.SCHEDULES, R.string.gerin_account_schedules_title, HertzIcons.Clock),
+            ChatMenuTile(GerinFeature.SKILLS, R.string.gerin_account_skills_title, HertzIcons.Sparkles),
+            ChatMenuTile(GerinFeature.BEHAVIOR, R.string.gerin_account_agent_behavior_label, HertzIcons.Sliders),
+            ChatMenuTile(GerinFeature.DREAMS, R.string.gerin_account_dreams_title, HertzIcons.Moon),
+            ChatMenuTile(GerinFeature.BRAIN, R.string.gerin_account_brain_title, HertzIcons.BrainMap),
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1531,6 +1562,79 @@ private fun ChatAgentMenuSheet(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Placeholder sheet for Rooms (projects with cloud folders & auto-named chats). */
+@Composable
+private fun ChatRoomsPlaceholderSheet() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = HertzDimensions.ScreenPadding)
+            .padding(bottom = HertzDimensions.SectionSpaceLarge),
+        verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+    ) {
+        AppCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(HertzDimensions.CardPadding),
+                verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(HertzShapes.Pill)
+                            .background(HertzGlass.fillAccentTint()),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = HertzIcons.Rooms,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(HertzDimensions.IconSize),
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.gerin_rooms_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = HertzGlass.contentOnGlass(),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(HertzShapes.Pill)
+                            .background(HertzGlass.fillAccentTint())
+                            .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.Grid),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.gerin_rooms_badge_soon),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = HertzGlass.accentText(),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.gerin_rooms_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = HertzGlass.contentOnGlass(),
+                )
+                GlassDivider()
+                Text(
+                    text = stringResource(R.string.gerin_rooms_waiting_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

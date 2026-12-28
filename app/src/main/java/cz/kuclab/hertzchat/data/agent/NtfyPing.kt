@@ -169,9 +169,14 @@ object NtfyPing {
         currentCoroutineContext()[Job]?.invokeOnCompletion { connection.disconnect() }
         try {
             connection.connectTimeout = CONNECT_TIMEOUT_MS
-            connection.readTimeout = 90_000
+            // ntfy sends a lightweight keepalive roughly every 45-60s; a 120s
+            // read timeout avoids unnecessary TLS reconnects while still detecting
+            // half-open mobile sockets promptly.
+            connection.readTimeout = 120_000
             connection.requestMethod = "GET"
             connection.setRequestProperty("Accept", "text/event-stream")
+            connection.setRequestProperty("Accept-Encoding", "identity")
+            connection.setRequestProperty("Cache-Control", "no-cache")
             connection.connect()
             if (connection.responseCode !in 200..299) {
                 throw java.io.IOException("ntfy SSE HTTP ${connection.responseCode}")

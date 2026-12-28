@@ -39,4 +39,6 @@
 
     <!-- Notification channels and foreground service -->
 <string name="service_preview_file">📎 Archivo</string>
+    <string name="gerin_background_channel_name">Servicio de notificaciones en segundo plano</string>
+    <string name="gerin_background_service_running">Conectado para notificaciones</string>
 </resources>

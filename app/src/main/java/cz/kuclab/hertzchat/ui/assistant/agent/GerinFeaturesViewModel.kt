@@ -52,6 +52,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.YearMonth
 
+private const val PREFETCH_COOLDOWN_MS = 60_000L
+
 /** Native, API-only sections reachable from the Gerin profile. No WebView is involved. */
 enum class GerinFeature {
     MEMORY,
@@ -139,21 +141,24 @@ class GerinFeaturesViewModel @Inject constructor(
 
     private var resetJob: Job? = null
     private var prefetchJob: Job? = null
+    private var lastPrefetchAtMs = 0L
     private var noticeDismissJob: Job? = null
     private var lifecycleGeneration = 0L
     private var galleryReturnToSpaces = false
 
     /**
-     * Loads every profile section in the background so opening one is not the
-     * first network request. Failures stay on that section and do not stop the rest.
+     * Lightweight chat warm-up: loads only Spaces needed by chat message cards
+     * and the attach picker, throttled so repeated resumes never trigger a
+     * multi-endpoint request storm. Other sections load on demand when opened.
      */
     fun prefetchAll() {
+        val now = System.currentTimeMillis()
         if (prefetchJob?.isActive == true) return
+        if (now - lastPrefetchAtMs < PREFETCH_COOLDOWN_MS && spacesRepository.spaces.value.isNotEmpty()) return
+        lastPrefetchAtMs = now
         prefetchJob = viewModelScope.launch {
             resetJob?.join()
-            GerinFeature.entries.forEach { feature ->
-                launch { runCatching { refresh(feature) } }
-            }
+            runCatching { spacesRepository.load() }
         }
     }
 
@@ -236,6 +241,7 @@ class GerinFeaturesViewModel @Inject constructor(
         accountRepository.reset()
         prefetchJob?.cancel()
         prefetchJob = null
+        lastPrefetchAtMs = 0L
         resetJob = viewModelScope.launch {
             memorySoulRepository.reset()
             spacesRepository.reset()

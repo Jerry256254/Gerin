@@ -91,7 +91,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-private const val HOME_AUTO_REFRESH_MS = 5_000L
+private const val HOME_AUTO_REFRESH_MS = 20_000L
 
 @Composable
 fun GerinHomeScreen(

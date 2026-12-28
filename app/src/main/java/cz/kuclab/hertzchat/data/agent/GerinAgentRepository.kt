@@ -105,7 +105,7 @@ import cz.kuclab.hertzchat.data.agent.AgentLocalCodec.toModel
 
 private const val MAX_AGENT_TEXT_CHARS = 100_000
 private const val PAIRING_TTL_MS = 5L * 60L * 1000L
-internal const val AGENT_FOREGROUND_POLL_INTERVAL_MS = 8_000L
+internal const val AGENT_FOREGROUND_POLL_INTERVAL_MS = 15_000L
 private const val FOREGROUND_POLL_MAX_BACKOFF_MS = 20_000L
 private const val STREAM_HEALTHY_SKIP_POLL_MS = 15_000L
 private const val STREAM_MAX_BACKOFF_MS = 15_000L
@@ -293,8 +293,14 @@ class GerinAgentRepository @Inject constructor(
                     return@launch
                 }
                 _sessionLoaded.value = true
-                GerinAgentSyncWorker.schedule(context)
-                GerinNtfyFallbackControl.kick(context)
+                val restoredLink = currentLink
+                if (restoredLink != null && !oauthStore.isPushUserDisabled(restoredLink.linkId)) {
+                    if (!restoredLink.notifyEnabled || restoredLink.notifyTopic.isNullOrBlank()) {
+                        registerNotifyTopic()
+                    }
+                    GerinAgentSyncWorker.schedule(context)
+                    GerinNtfyFallbackControl.kick(context)
+                }
                 _state.update { it.copy(busy = true) }
                 syncNowInternal()
                 retryOutboxInternal()
@@ -598,10 +604,16 @@ class GerinAgentRepository @Inject constructor(
      */
     fun onAppBackgrounded() {
         if (foreground) return
-        GerinNtfyFallbackControl.kick(context)
-        GerinAgentSyncWorker.scheduleNow(context)
-        if (currentSession != null || currentLink != null || _state.value.activeJobs.isNotEmpty()) {
-            GerinAgentReplyWatchWorker.schedule(context)
+        val link = currentLink
+        val pushAllowed = link != null &&
+            link.notifyEnabled &&
+            !oauthStore.isPushUserDisabled(link.linkId)
+        if (pushAllowed) {
+            GerinNtfyFallbackControl.kick(context)
+            GerinAgentSyncWorker.schedule(context)
+            if (_state.value.activeJobs.isNotEmpty()) {
+                GerinAgentReplyWatchWorker.schedule(context)
+            }
         }
     }
 
@@ -1484,6 +1496,7 @@ class GerinAgentRepository @Inject constructor(
         runCatching { oauthStore.clearPending() }
         terminalJobs.clear()
         GerinAgentSyncWorker.cancel(context)
+        GerinAgentReplyWatchWorker.cancel(context)
         currentSession = null
         val link = currentLink?.takeIf { linkId == null || it.linkId == linkId } ?: currentLink
         if (link != null) {
@@ -1533,6 +1546,7 @@ class GerinAgentRepository @Inject constructor(
                         oauthStore.setPushUserDisabled(link.linkId, false)
                     }
                     registerNtfyFallback(link.linkId)
+                    GerinAgentSyncWorker.schedule(context)
                     // Leave ntfy active as a fallback while the next foreground
                     // resume attempts the event-driven UnifiedPush transport.
                     oauthStore.setUnifiedPushAttempted(link.linkId, false)
@@ -1556,6 +1570,9 @@ class GerinAgentRepository @Inject constructor(
                         oauthStore.setUnifiedPushAttempted(link.linkId, false)
                     }
                     GerinNtfyFallbackControl.stop(context)
+                    GerinAgentSyncWorker.cancel(context)
+        GerinAgentReplyWatchWorker.cancel(context)
+                    GerinAgentReplyWatchWorker.cancel(context)
                     notifier.cancelAllForLink(link.linkId)
                     if (registration != null) unregisterDistributor(link.linkId)
                     if (registration != null) {

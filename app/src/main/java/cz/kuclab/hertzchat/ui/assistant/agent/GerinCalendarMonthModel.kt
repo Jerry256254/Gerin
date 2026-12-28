@@ -98,6 +98,52 @@ internal fun buildCalendarMonth(
 internal fun defaultCalendarSelectedDate(month: YearMonth, today: LocalDate): LocalDate =
     if (YearMonth.from(today) == month) today else month.atDay(1)
 
+/** Interactive single-day or inclusive start–end date range inside the event editor. */
+internal data class CalendarDateRangeSelection(
+    val start: LocalDate,
+    val end: LocalDate? = null,
+) {
+    val effectiveEnd: LocalDate
+        get() = end ?: start
+
+    fun isEndpoint(date: LocalDate): Boolean =
+        date == start || (end != null && date == end)
+
+    fun isInBetween(date: LocalDate): Boolean =
+        end != null && date.isAfter(start) && date.isBefore(end)
+}
+
+/**
+ * Pure tap transition for the interactive calendar range picker:
+ * - When a single day is selected and the user taps a later date -> creates an inclusive range.
+ * - When a single day is selected and the user taps an earlier/same date -> moves the single day.
+ * - When a range is already active -> starts a fresh single-day selection on the tapped date.
+ */
+internal fun selectCalendarDateRange(
+    current: CalendarDateRangeSelection,
+    tapped: LocalDate,
+): CalendarDateRangeSelection = when {
+    current.end != null -> CalendarDateRangeSelection(start = tapped, end = null)
+    tapped.isAfter(current.start) -> CalendarDateRangeSelection(start = current.start, end = tapped)
+    else -> CalendarDateRangeSelection(start = tapped, end = null)
+}
+
+internal fun parseIsoCalendarDateOrNull(value: String?): LocalDate? =
+    value?.let(::parseIsoCalendarDate)
+
+internal fun parseCalendarTimeMinutes(value: String?): Int? {
+    if (value.isNullOrBlank() || value.length != 5 || value[2] != ':') return null
+    val hour = value.substring(0, 2).toIntOrNull() ?: return null
+    val minute = value.substring(3, 5).toIntOrNull() ?: return null
+    if (hour !in 0..23 || minute !in 0..59) return null
+    return hour * 60 + minute
+}
+
+internal fun formatCalendarTimeMinutes(totalMinutes: Int): String {
+    val clamped = totalMinutes.coerceIn(0, 23 * 60 + 59)
+    return "%02d:%02d".format(Locale.US, clamped / 60, clamped % 60)
+}
+
 private fun parseIsoCalendarDate(value: String): LocalDate? {
     if (value.length != 10) return null
     return runCatching { LocalDate.parse(value) }

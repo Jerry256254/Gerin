@@ -275,4 +275,10 @@
     <string name="gerin_handover_enter">Enter</string>
     <string name="gerin_handover_done">Готово</string>
     <string name="gerin_handover_cancel">Отменить передачу</string>
+    <string name="gerin_calendar_event_description">Описание</string>
+    <string name="gerin_calendar_all_day_label">Весь день</string>
+    <string name="gerin_calendar_time_from">С</string>
+    <string name="gerin_calendar_time_to">До</string>
+    <string name="gerin_calendar_select_dates_hint">Нажмите день или диапазон дат</string>
+    <string name="gerin_calendar_pick_time_title">Выбрать время</string>
 </resources>

@@ -111,8 +111,8 @@ object HertzDimensions {
     val BarVerticalPadding = 8.dp
     val BarContentTop = 64.dp
     val HomeListBottomSpace = 160.dp
-    val BlurRadius = 28.dp
-    val OverlayBlurRadius = 28.dp
+    val BlurRadius = 22.dp
+    val OverlayBlurRadius = 22.dp
     val ScrollFade = 24.dp
 
     val MenuMinWidth = 220.dp

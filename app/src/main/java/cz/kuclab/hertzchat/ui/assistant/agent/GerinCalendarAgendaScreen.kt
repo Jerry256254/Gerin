@@ -48,6 +48,7 @@ import cz.kuclab.hertzchat.network.agent.account.isValidCalendarEventInput
 import cz.kuclab.hertzchat.ui.common.GlassCircleButton
 import cz.kuclab.hertzchat.ui.common.GlassDivider
 import cz.kuclab.hertzchat.ui.common.GlassPillButton
+import cz.kuclab.hertzchat.ui.common.GlassSurface
 import cz.kuclab.hertzchat.ui.common.GlassSwitch
 import cz.kuclab.hertzchat.ui.common.GlassTextButton
 import cz.kuclab.hertzchat.ui.common.HertzAlertDialog
@@ -586,23 +587,37 @@ internal fun CalendarEventEditorDialog(
     onUpdate: (AccountCalendarEvent, AccountCalendarEventInput) -> Unit,
 ) {
     val event = target.event
+    val locale = Locale.getDefault()
+    val today = remember { LocalDate.now() }
+    val initialStart = remember(target) {
+        parseIsoCalendarDateOrNull(event?.date ?: target.date) ?: today
+    }
+    val initialEnd = remember(target, initialStart) {
+        parseIsoCalendarDateOrNull(event?.endDate)?.takeIf { it.isAfter(initialStart) }
+    }
     var title by remember(target) { mutableStateOf(event?.title.orEmpty()) }
-    var date by remember(target) { mutableStateOf(event?.date ?: target.date) }
-    var endDate by remember(target) { mutableStateOf(event?.endDate?.takeIf { it != event.date }.orEmpty()) }
-    var time by remember(target) { mutableStateOf(event?.time.orEmpty()) }
-    var endTime by remember(target) { mutableStateOf(event?.endTime.orEmpty()) }
     var notes by remember(target) { mutableStateOf((event?.notes ?: event?.description).orEmpty()) }
-    var done by remember(target) { mutableStateOf(event?.done == true) }
+    var dateRange by remember(target) {
+        mutableStateOf(CalendarDateRangeSelection(start = initialStart, end = initialEnd))
+    }
+    var visibleMonth by remember(target) { mutableStateOf(YearMonth.from(initialStart)) }
+    var allDay by remember(target) { mutableStateOf(event?.time.isNullOrBlank()) }
+    var startTime by remember(target) { mutableStateOf(event?.time?.takeIf { it.isNotBlank() } ?: "09:00") }
+    var endTime by remember(target) { mutableStateOf(event?.endTime?.takeIf { it.isNotBlank() } ?: "10:00") }
+    var pickingTimeField by remember(target) { mutableStateOf<CalendarTimeField?>(null) }
     val timeZone = remember(target) { event?.timeZone ?: ZoneId.systemDefault().id }
+
+    val effectiveTime = if (allDay) null else startTime
+    val effectiveEndTime = if (allDay) null else endTime.ifBlank { null }
     val input = AccountCalendarEventInput(
         title = title.trim(),
-        date = date.trim(),
-        endDate = endDate.trim().ifBlank { null },
-        time = time.trim().ifBlank { null },
-        endTime = endTime.trim().ifBlank { null },
+        date = dateRange.start.toString(),
+        endDate = dateRange.end?.toString(),
+        time = effectiveTime,
+        endTime = effectiveEndTime,
         timeZone = timeZone,
         notes = notes.trim().ifBlank { null },
-        done = done,
+        done = event?.done == true,
     )
     val valid = isValidCalendarEventInput(input)
 
@@ -621,6 +636,7 @@ internal fun CalendarEventEditorDialog(
                     .heightIn(max = HertzDimensions.CalendarEditorMaxHeight)
                     .verticalScroll(rememberScrollState())
                     .softScrollFade(),
+                verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
             ) {
                 HertzTextField(
                     value = title,
@@ -630,69 +646,100 @@ internal fun CalendarEventEditorDialog(
                     enabled = !busy,
                 )
                 HertzTextField(
-                    value = date,
-                    onValueChange = { date = it },
-                    label = { Text(stringResource(R.string.gerin_calendar_event_date)) },
-                    singleLine = true,
-                    enabled = !busy,
-                    modifier = Modifier.padding(top = HertzDimensions.GridMedium),
-                )
-                HertzTextField(
-                    value = endDate,
-                    onValueChange = { endDate = it },
-                    label = { Text(stringResource(R.string.gerin_calendar_event_end_date)) },
-                    singleLine = true,
-                    enabled = !busy,
-                    modifier = Modifier.padding(top = HertzDimensions.GridMedium),
-                )
-                HertzTextField(
-                    value = time,
-                    onValueChange = { time = it },
-                    label = { Text(stringResource(R.string.gerin_calendar_event_time)) },
-                    singleLine = true,
-                    enabled = !busy,
-                    modifier = Modifier.padding(top = HertzDimensions.GridMedium),
-                )
-                HertzTextField(
-                    value = endTime,
-                    onValueChange = { endTime = it },
-                    label = { Text(stringResource(R.string.gerin_calendar_event_end_time)) },
-                    singleLine = true,
-                    enabled = !busy,
-                    modifier = Modifier.padding(top = HertzDimensions.GridMedium),
-                )
-                HertzTextField(
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text(stringResource(R.string.gerin_calendar_event_notes)) },
+                    label = { Text(stringResource(R.string.gerin_calendar_event_description)) },
                     singleLine = false,
                     minLines = 2,
-                    maxLines = 5,
+                    maxLines = 4,
                     enabled = !busy,
-                    modifier = Modifier.padding(top = HertzDimensions.GridMedium),
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.GridMedium),
-                    verticalAlignment = Alignment.CenterVertically,
+
+                // Interactive single-day or start–end range calendar picker
+                CalendarRangePickerCard(
+                    month = visibleMonth,
+                    selection = dateRange,
+                    today = today,
+                    locale = locale,
+                    enabled = !busy,
+                    onPreviousMonth = { visibleMonth = visibleMonth.minusMonths(1) },
+                    onNextMonth = { visibleMonth = visibleMonth.plusMonths(1) },
+                    onDateTap = { tapped ->
+                        dateRange = selectCalendarDateRange(dateRange, tapped)
+                        val tappedMonth = YearMonth.from(tapped)
+                        if (tappedMonth != visibleMonth) visibleMonth = tappedMonth
+                    },
+                )
+
+                // All-day toggle + Od/Do time pickers (no "Hotovo" field in editor)
+                GlassSurface(
+                    shape = HertzShapes.CardInner,
+                    fill = HertzGlass.fill(),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
-                        text = stringResource(R.string.gerin_calendar_event_done),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    GlassSwitch(
-                        checked = done,
-                        onCheckedChange = { done = it },
-                        enabled = !busy,
-                        contentDescription = stringResource(R.string.gerin_calendar_event_done),
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(HertzDimensions.GridLarge),
+                        verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.gerin_calendar_all_day_label),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = HertzGlass.contentOnGlass(),
+                                modifier = Modifier.weight(1f),
+                            )
+                            GlassSwitch(
+                                checked = allDay,
+                                onCheckedChange = { checked ->
+                                    allDay = checked
+                                    if (!checked) {
+                                        if (parseCalendarTimeMinutes(startTime) == null) startTime = "09:00"
+                                        if (parseCalendarTimeMinutes(endTime) == null) endTime = "10:00"
+                                    }
+                                },
+                                enabled = !busy,
+                                contentDescription = stringResource(R.string.gerin_calendar_all_day_label),
+                            )
+                        }
+                        AnimatedVisibility(
+                            visible = !allDay,
+                            enter = expandVertically(HertzMotion.containerSpec()),
+                            exit = shrinkVertically(HertzMotion.overlayExitSpec()),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                            ) {
+                                CalendarTimeChip(
+                                    label = stringResource(R.string.gerin_calendar_time_from),
+                                    value = startTime,
+                                    enabled = !busy,
+                                    onClick = { pickingTimeField = CalendarTimeField.START },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                CalendarTimeChip(
+                                    label = stringResource(R.string.gerin_calendar_time_to),
+                                    value = endTime,
+                                    enabled = !busy,
+                                    onClick = { pickingTimeField = CalendarTimeField.END },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
                 }
+
                 if (!valid && title.isNotBlank()) {
                     Text(
                         text = stringResource(R.string.gerin_calendar_invalid),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(top = HertzDimensions.GridMedium),
                     )
                 }
             }
@@ -707,6 +754,410 @@ internal fun CalendarEventEditorDialog(
                     if (event == null) onCreate(input) else onUpdate(event, input)
                 },
                 enabled = !busy && valid,
+            )
+        },
+    )
+
+    val timeField = pickingTimeField
+    if (timeField != null) {
+        val currentMinutes = parseCalendarTimeMinutes(
+            if (timeField == CalendarTimeField.START) startTime else endTime,
+        ) ?: (9 * 60)
+        CalendarTimePickerDialog(
+            title = stringResource(
+                if (timeField == CalendarTimeField.START) {
+                    R.string.gerin_calendar_time_from
+                } else {
+                    R.string.gerin_calendar_time_to
+                },
+            ),
+            initialMinutes = currentMinutes,
+            onDismiss = { pickingTimeField = null },
+            onConfirm = { pickedMinutes ->
+                val formatted = formatCalendarTimeMinutes(pickedMinutes)
+                if (timeField == CalendarTimeField.START) {
+                    startTime = formatted
+                    val endMin = parseCalendarTimeMinutes(endTime)
+                    if (dateRange.end == null && (endMin == null || endMin <= pickedMinutes)) {
+                        endTime = formatCalendarTimeMinutes((pickedMinutes + 60).coerceAtMost(23 * 60 + 59))
+                    }
+                } else {
+                    endTime = formatted
+                }
+                pickingTimeField = null
+            },
+        )
+    }
+}
+
+private enum class CalendarTimeField { START, END }
+
+@Composable
+private fun CalendarTimeChip(
+    label: String,
+    value: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GlassSurface(
+        shape = HertzShapes.Small,
+        fill = HertzGlass.fillRaised(),
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.GridMedium),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = HertzGlass.accentText(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CalendarRangePickerCard(
+    month: YearMonth,
+    selection: CalendarDateRangeSelection,
+    today: LocalDate,
+    locale: Locale,
+    enabled: Boolean,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onDateTap: (LocalDate) -> Unit,
+) {
+    val monthModel = remember(month, locale, today) {
+        buildCalendarMonth(month = month, locale = locale, today = today)
+    }
+    val monthLabel = remember(month, locale) {
+        month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+            .replaceFirstChar { ch -> if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString() }
+    }
+    val rangeSummary = remember(selection, locale) {
+        val shortFmt = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        if (selection.end == null) {
+            selection.start.format(shortFmt)
+        } else {
+            "${selection.start.format(shortFmt)} – ${selection.end.format(shortFmt)}"
+        }
+    }
+
+    GlassSurface(
+        shape = HertzShapes.CardInner,
+        fill = HertzGlass.fill(),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(HertzDimensions.GridLarge),
+            verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(HertzDimensions.IconSizeLarge)
+                        .clip(HertzShapes.Pill)
+                        .background(HertzGlass.fillRaised())
+                        .clickable(enabled = enabled, onClick = onPreviousMonth),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = HertzIcons.ChevronLeft,
+                        contentDescription = stringResource(R.string.gerin_calendar_previous_month),
+                        tint = HertzGlass.contentOnGlass(),
+                        modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+                    )
+                }
+                Text(
+                    text = monthLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = HertzGlass.contentOnGlass(),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(HertzDimensions.IconSizeLarge)
+                        .clip(HertzShapes.Pill)
+                        .background(HertzGlass.fillRaised())
+                        .clickable(enabled = enabled, onClick = onNextMonth),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = HertzIcons.ChevronRight,
+                        contentDescription = stringResource(R.string.gerin_calendar_next_month),
+                        tint = HertzGlass.contentOnGlass(),
+                        modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+                    )
+                }
+            }
+
+            // Selected date / range summary pill
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(HertzShapes.Small)
+                    .background(HertzGlass.fillAccentTint())
+                    .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.Grid),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = rangeSummary,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = HertzGlass.contentOnGlass(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.gerin_calendar_select_dates_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            // Weekday header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+            ) {
+                monthModel.weekdays.forEach { day ->
+                    Text(
+                        text = day.getDisplayName(TextStyle.SHORT, locale),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            // Interactive 6-week grid supporting single-day and range highlighting
+            monthModel.cells.chunked(CALENDAR_DAYS_PER_WEEK).forEach { week ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+                ) {
+                    week.forEach { cell ->
+                        val isEndpoint = selection.isEndpoint(cell.date)
+                        val isInRange = selection.isInBetween(cell.date)
+                        val cellBg = when {
+                            isEndpoint -> MaterialTheme.colorScheme.primary
+                            isInRange -> HertzGlass.fillAccentTint()
+                            else -> Color.Transparent
+                        }
+                        val textColor = when {
+                            isEndpoint -> MaterialTheme.colorScheme.onPrimary
+                            isInRange -> HertzGlass.contentOnGlass()
+                            cell.isToday -> HertzGlass.accentText()
+                            !cell.isCurrentMonth -> MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+                            else -> HertzGlass.contentOnGlass()
+                        }
+                        val todayRing = if (!isEndpoint && cell.isToday) {
+                            Modifier.border(
+                                width = HertzDimensions.Hairline,
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = HertzShapes.Small,
+                            )
+                        } else {
+                            Modifier
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(32.dp)
+                                .clip(HertzShapes.Small)
+                                .background(cellBg)
+                                .then(todayRing)
+                                .clickable(enabled = enabled) { onDateTap(cell.date) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = cell.date.dayOfMonth.toString(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isEndpoint || cell.isToday) FontWeight.SemiBold else FontWeight.Normal,
+                                color = textColor,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CalendarTimePickerDialog(
+    title: String,
+    initialMinutes: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    var hour by remember(initialMinutes) { mutableStateOf((initialMinutes / 60).coerceIn(0, 23)) }
+    var minute by remember(initialMinutes) { mutableStateOf((initialMinutes % 60).coerceIn(0, 59)) }
+
+    HertzAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("$title · ${stringResource(R.string.gerin_calendar_pick_time_title)}") },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+            ) {
+                // Live readout + fine ±1 min buttons
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(HertzShapes.CardInner)
+                        .background(HertzGlass.fillRaised())
+                        .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.GridMedium),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(HertzDimensions.IconSizeLarge)
+                            .clip(HertzShapes.Pill)
+                            .background(HertzGlass.fill())
+                            .clickable {
+                                val next = (hour * 60 + minute - 1 + 1440) % 1440
+                                hour = next / 60
+                                minute = next % 60
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("−", style = MaterialTheme.typography.titleMedium, color = HertzGlass.contentOnGlass())
+                    }
+                    Text(
+                        text = formatCalendarTimeMinutes(hour * 60 + minute),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = HertzGlass.accentText(),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(HertzDimensions.IconSizeLarge)
+                            .clip(HertzShapes.Pill)
+                            .background(HertzGlass.fill())
+                            .clickable {
+                                val next = (hour * 60 + minute + 1) % 1440
+                                hour = next / 60
+                                minute = next % 60
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("+", style = MaterialTheme.typography.titleMedium, color = HertzGlass.contentOnGlass())
+                    }
+                }
+
+                // Hours 00..23 (6 x 4)
+                Column(verticalArrangement = Arrangement.spacedBy(HertzDimensions.Grid)) {
+                    (0..23).chunked(6).forEach { rowHours ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+                        ) {
+                            rowHours.forEach { h ->
+                                val selected = h == hour
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(32.dp)
+                                        .clip(HertzShapes.Small)
+                                        .background(
+                                            if (selected) MaterialTheme.colorScheme.primary else HertzGlass.fill(),
+                                        )
+                                        .clickable { hour = h },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = "%02d".format(Locale.US, h),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            HertzGlass.contentOnGlass()
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                GlassDivider()
+
+                // Minutes 00..55 step 5 (6 x 2)
+                Column(verticalArrangement = Arrangement.spacedBy(HertzDimensions.Grid)) {
+                    (0..55 step 5).chunked(6).forEach { rowMinutes ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+                        ) {
+                            rowMinutes.forEach { m ->
+                                val selected = m == minute
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(32.dp)
+                                        .clip(HertzShapes.Small)
+                                        .background(
+                                            if (selected) MaterialTheme.colorScheme.primary else HertzGlass.fill(),
+                                        )
+                                        .clickable { minute = m },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = ":%02d".format(Locale.US, m),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.onPrimary
+                                        } else {
+                                            HertzGlass.contentOnGlass()
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            GlassTextButton(stringResource(R.string.common_cancel), onClick = onDismiss)
+        },
+        confirmButton = {
+            GlassPillButton(
+                text = stringResource(R.string.common_save),
+                onClick = { onConfirm(hour * 60 + minute) },
             )
         },
     )

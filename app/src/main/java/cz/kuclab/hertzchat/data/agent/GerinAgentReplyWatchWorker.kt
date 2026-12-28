@@ -64,10 +64,24 @@ class GerinAgentReplyWatchWorker @AssistedInject constructor(
 
     companion object {
         private const val WORK_NAME = "gerin_agent_reply_watch"
-        private const val WATCH_WINDOW_MS = 3L * 60L * 1000L
-        private const val WATCH_INTERVAL_MS = 4_000L
+        private const val WATCH_WINDOW_MS = 2L * 60L * 1000L
+        private const val WATCH_INTERVAL_MS = 8_000L
 
         fun schedule(context: Context) {
+            val request = OneTimeWorkRequestBuilder<GerinAgentReplyWatchWorker>()
+                .setConstraints(
+                    Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(),
+                )
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30L, TimeUnit.SECONDS)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                request,
+            )
+        }
+
+        fun cancel(context: Context) {
             WorkManager.getInstance(context.applicationContext).cancelUniqueWork(WORK_NAME)
         }
     }
