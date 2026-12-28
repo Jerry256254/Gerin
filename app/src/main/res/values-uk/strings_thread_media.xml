@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1:1 chat thread: ChatScreen, ChatViewModel, CollapsibleText -->
+<string name="chat_attach">Прикріпити</string>
+    <string name="chat_show_full_message">Показати все повідомлення</string>
+    <string name="chat_hide_message">Сховати повідомлення</string>
+
+    <!-- Group chat thread: GroupChatScreen, GroupChatViewModel -->
+<plurals name="group_member_count">
+        <item quantity="one">%1$d учасник</item>
+        <item quantity="few">%1$d учасники</item>
+        <item quantity="many">%1$d учасників</item>
+        <item quantity="other">%1$d учасника</item>
+    </plurals>
+
+    <!-- Media bubbles, fullscreen viewer and download notices -->
+    <string name="media_play_video">Відтворити відео</string>
+    <string name="media_download_voice">Завантажити голосове повідомлення</string>
+    <string name="media_download_file">Завантажити файл</string>
+    <string name="media_viewer_title">Перегляд</string>
+    <string name="media_fullscreen_image">Зображення на весь екран</string>
+    <!-- Photo editor -->
+<!-- Attachment tray and staging -->
+    <string name="attachment_remove">Видалити вкладення</string>
+    </resources>

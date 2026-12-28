@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gerin assistant screen and WebView controller -->
+<string name="gerin_web_load_failed">Web se nepodařilo načíst</string>
+    <string name="gerin_http_error">HTTP %1$d</string>
+    <string name="gerin_download_failed">Stažení se nepodařilo spustit</string>
+    <string name="gerin_link_open_failed">Odkaz se nepodařilo otevřít</string>
+
+    <!-- Identity status on onboarding + QR identity migration -->
+<!-- Built-in file viewer -->
+    <string name="file_default_name">Soubor</string>
+    <string name="file_missing">Soubor už není na zařízení k dispozici.</string>
+    <string name="file_unsupported_reason">Tenhle typ souboru vestavěný prohlížeč neumí - můžeš si ho stáhnout nebo otevřít v jiné appce.</string>
+    <string name="file_office_fallback">Tenhle dokument se nepodařilo přečíst v aplikaci. Můžeš ho stáhnout nebo otevřít v jiné appce.</string>
+    <string name="file_download">Stáhnout</string>
+    <string name="file_open_external">Otevřít v jiné appce</string>
+    <string name="file_preview_truncated">Náhled je zkrácený (prvních %1$d kB)</string>
+    <string name="file_pdf_open_failed">PDF se nepodařilo otevřít</string>
+    <string name="file_pdf_page_content_desc">Strana %1$d</string>
+    <string name="file_pdf_previous_page">Předchozí strana</string>
+    <string name="file_pdf_next_page">Další strana</string>
+    <string name="file_not_available">Soubor už není k dispozici</string>
+    <string name="file_saved_to">Uloženo do %1$s</string>
+    <string name="file_save_failed">Uložení selhalo</string>
+
+    <!-- Update available dialog -->
+    <string name="update_title">Je tu nová verze %1$s</string>
+    <string name="update_message">Máš starou verzi - aktualizuj, nové verze přinášejí i bezpečnostní opravy.</string>
+    <string name="update_downloading">Stahuji verzi %1$s…</string>
+    <string name="update_install_blocked">Povol instalaci z tohoto zdroje a zkus to znovu.</string>
+    <string name="update_now">Aktualizovat</string>
+    <string name="update_open_github">Otevřít GitHub</string>
+    <string name="update_later">Později</string>
+
+    <!-- Crash report dialog -->
+    <string name="crash_title">Aplikace minule spadla</string>
+    <string name="crash_message">Tohle je záznam pádu. Zkopíruj ho prosím a pošli vývojáři - je v něm přesná příčina.</string>
+    <string name="crash_copy">Zkopírovat</string>
+
+    <!-- Notification channels and foreground service -->
+<string name="service_preview_file">📎 Soubor</string>
+</resources>
