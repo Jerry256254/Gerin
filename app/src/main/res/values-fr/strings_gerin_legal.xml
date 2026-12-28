@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gerin assistant screen and WebView controller -->
+<string name="gerin_web_load_failed">Le site web n’a pas pu être chargé</string>
+    <string name="gerin_http_error">HTTP %1$d</string>
+    <string name="gerin_download_failed">Le téléchargement n’a pas pu être démarré</string>
+    <string name="gerin_link_open_failed">Le lien n’a pas pu être ouvert</string>
+
+    <!-- Identity status on onboarding + QR identity migration -->
+<!-- Built-in file viewer -->
+    <string name="file_default_name">Fichier</string>
+    <string name="file_missing">Le fichier n’est plus disponible sur l’appareil.</string>
+    <string name="file_unsupported_reason">Le visualiseur intégré ne sait pas ouvrir ce type de fichier - tu peux le télécharger ou l’ouvrir dans une autre app.</string>
+    <string name="file_office_fallback">Ce document n’a pas pu être lu dans l’app. Tu peux le télécharger ou l’ouvrir dans une autre app.</string>
+    <string name="file_download">Télécharger</string>
+    <string name="file_open_external">Ouvrir dans une autre app</string>
+    <string name="file_preview_truncated">Aperçu tronqué (premiers %1$d ko)</string>
+    <string name="file_pdf_open_failed">Le PDF n’a pas pu être ouvert</string>
+    <string name="file_pdf_page_content_desc">Page %1$d</string>
+    <string name="file_pdf_previous_page">Page précédente</string>
+    <string name="file_pdf_next_page">Page suivante</string>
+    <string name="file_not_available">Le fichier n’est plus disponible</string>
+    <string name="file_saved_to">Enregistré dans %1$s</string>
+    <string name="file_save_failed">Échec de l’enregistrement</string>
+
+    <!-- Update available dialog -->
+    <string name="update_title">Une nouvelle version %1$s est disponible</string>
+    <string name="update_message">Tu utilises une ancienne version - mets à jour, les nouvelles versions apportent aussi des correctifs de sécurité.</string>
+    <string name="update_downloading">Téléchargement de la version %1$s…</string>
+    <string name="update_install_blocked">Autorise l’installation depuis cette source et réessaie.</string>
+    <string name="update_now">Mettre à jour</string>
+    <string name="update_open_github">Ouvrir GitHub</string>
+    <string name="update_later">Plus tard</string>
+
+    <!-- Crash report dialog -->
+    <string name="crash_title">L’application a planté la dernière fois</string>
+    <string name="crash_message">Voici le rapport de plantage. Copie-le et envoie-le au développeur - il contient la cause exacte.</string>
+    <string name="crash_copy">Copier</string>
+
+    <!-- Notification channels and foreground service -->
+<string name="service_preview_file">📎 Fichier</string>
+</resources>
