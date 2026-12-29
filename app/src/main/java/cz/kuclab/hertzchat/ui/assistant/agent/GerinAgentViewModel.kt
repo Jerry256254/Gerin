@@ -11,8 +11,10 @@ import cz.kuclab.hertzchat.data.agent.OAuthCallback
 import cz.kuclab.hertzchat.data.agent.parseGerinOAuthCallback
 import cz.kuclab.hertzchat.data.agent.features.ActiveRoomChat
 import cz.kuclab.hertzchat.data.agent.features.GerinAccountSectionState
+import cz.kuclab.hertzchat.data.agent.features.GerinFilesRepository
 import cz.kuclab.hertzchat.data.agent.features.GerinPreviewRepository
 import cz.kuclab.hertzchat.data.agent.features.GerinRoomsRepository
+import cz.kuclab.hertzchat.data.agent.features.filesErrorCode
 import cz.kuclab.hertzchat.network.agent.AgentAttachment
 import cz.kuclab.hertzchat.network.agent.AgentAttachmentKind
 import cz.kuclab.hertzchat.network.agent.AgentJobDraft
@@ -23,7 +25,11 @@ import cz.kuclab.hertzchat.network.agent.GerinAgentContract
 import cz.kuclab.hertzchat.network.agent.account.AccountRoom
 import cz.kuclab.hertzchat.network.agent.account.AccountRoomChat
 import cz.kuclab.hertzchat.network.agent.agentAttachmentKind
+import cz.kuclab.hertzchat.network.agent.features.AgentCloudRef
 import cz.kuclab.hertzchat.network.agent.features.AgentFilePreviewMeta
+import cz.kuclab.hertzchat.network.agent.features.appendGerinCloudContext
+import cz.kuclab.hertzchat.network.agent.features.mergeUniqueCloudRefs
+import cz.kuclab.hertzchat.network.agent.features.normalizeExplorerPath
 import cz.kuclab.hertzchat.network.agent.canSendAgentMessage
 import cz.kuclab.hertzchat.network.agent.isValidOutgoingAgentTool
 import cz.kuclab.hertzchat.media.MediaStorage
@@ -31,7 +37,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -56,6 +64,7 @@ data class GerinAgentDownload(
 class GerinAgentViewModel @Inject constructor(
     private val repository: GerinAgentRepository,
     private val roomsRepository: GerinRoomsRepository,
+    private val filesRepository: GerinFilesRepository,
     private val mediaStorage: MediaStorage,
     private val previewRepository: GerinPreviewRepository,
 ) : ViewModel() {
@@ -137,6 +146,14 @@ class GerinAgentViewModel @Inject constructor(
     /** Structured tools selected for the next send; validated and capped at 8. */
     private val _pendingTools = MutableStateFlow<List<AgentTool>>(emptyList())
     val pendingTools: StateFlow<List<AgentTool>> = _pendingTools.asStateFlow()
+
+    /** Gerin Cloud file/folder references attached to the draft; never uploaded locally. */
+    private val _pendingCloudRefs = MutableStateFlow<List<AgentCloudRef>>(emptyList())
+    val pendingCloudRefs: StateFlow<List<AgentCloudRef>> = _pendingCloudRefs.asStateFlow()
+
+    private val _cloudExplorer = MutableStateFlow(GerinCloudExplorerState())
+    internal val cloudExplorer: StateFlow<GerinCloudExplorerState> = _cloudExplorer.asStateFlow()
+    private var explorerJob: Job? = null
 
     // Live job-stream state, exposed as immutable flows for the Screen.
     val jobTyping: StateFlow<Boolean> = combine(
@@ -272,22 +289,78 @@ class GerinAgentViewModel @Inject constructor(
         _pendingTools.value = emptyList()
     }
 
+    fun openCloudExplorer(path: String = "") {
+        navigateCloudExplorer(path)
+    }
+
+    fun navigateCloudExplorer(path: String) {
+        val target = normalizeExplorerPath(path)
+        explorerJob?.cancel()
+        _cloudExplorer.value = GerinCloudExplorerState(
+            currentPath = target,
+            entries = emptyList(),
+            loading = true,
+            errorKind = null,
+            errorCode = null,
+        )
+        explorerJob = viewModelScope.launch {
+            try {
+                val directory = filesRepository.explore(target)
+                _cloudExplorer.value = GerinCloudExplorerState(
+                    currentPath = directory.path,
+                    entries = directory.entries,
+                    loading = false,
+                    errorKind = null,
+                    errorCode = null,
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                val code = filesErrorCode(error)
+                _cloudExplorer.value = GerinCloudExplorerState(
+                    currentPath = target,
+                    entries = emptyList(),
+                    loading = false,
+                    errorKind = mapExplorerErrorKind(code),
+                    errorCode = code,
+                )
+            }
+        }
+    }
+
+    fun retryCloudExplorer() {
+        navigateCloudExplorer(_cloudExplorer.value.currentPath)
+    }
+
+    fun addPendingCloudRefs(refs: List<AgentCloudRef>) {
+        if (refs.isEmpty()) return
+        _pendingCloudRefs.update { current -> mergeUniqueCloudRefs(current, refs) }
+    }
+
+    fun removePendingCloudRef(path: String) {
+        _pendingCloudRefs.update { current -> current.filterNot { it.path == path } }
+    }
+
     fun send() {
         val text = _draft.value
         val version = draftVersion.get()
         val attachments = _pending.value
         val tools = _pendingTools.value
-        if (!canSendAgentMessage(text, attachments.isNotEmpty(), tools)) return
+        val cloudRefs = _pendingCloudRefs.value
+        if (!canSendAgentMessage(text, attachments.isNotEmpty(), tools, cloudRefs.isNotEmpty())) return
         // This CAS runs synchronously on the UI thread. Repeated taps cannot
         // queue duplicate coroutines while the first send waits for Room/network.
         if (!sendClickGate.tryBegin()) return
+        val wireText = appendGerinCloudContext(text, cloudRefs)
         val sentPaths = attachments.mapTo(hashSetOf()) { it.path }
+        val sentCloudPaths = cloudRefs.mapTo(hashSetOf()) { it.path }
         if (draftVersion.get() == version) _draft.value = ""
         try {
             val accept = {
                 try {
                     _pending.update { current -> current.filterNot { it.path in sentPaths } }
                     _pendingTools.value = emptyList()
+                    _pendingCloudRefs.update { current -> current.filterNot { it.path in sentCloudPaths } }
                 } finally {
                     sendClickGate.finish()
                 }
@@ -298,7 +371,7 @@ class GerinAgentViewModel @Inject constructor(
             }
             if (roomsRepository.activeChat.value != null) {
                 roomsRepository.sendMessage(
-                    text = text,
+                    text = wireText,
                     attachments = attachments,
                     tools = tools,
                     onAccepted = accept,
@@ -306,7 +379,7 @@ class GerinAgentViewModel @Inject constructor(
                 )
             } else {
                 repository.sendMessage(
-                    text = text,
+                    text = wireText,
                     attachments = attachments,
                     tools = tools,
                     onAccepted = accept,

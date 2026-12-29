@@ -30,4 +30,15 @@
     <string name="gerin_tools_todo_for_gerin">Für Gerin</string>
     <string name="gerin_tools_todo_for_gerin_desc">Gerin eine Aufgabe geben</string>
     <string name="gerin_tools_todo_placeholder">Aufgabe eingeben…</string>
+    <string name="gerin_tools_gerin_files">Gerins Dateien</string>
+    <string name="gerin_tools_gerin_files_desc">Aus der Gerin Cloud</string>
+    <string name="gerin_cloud_explorer_root">Stammordner</string>
+    <string name="gerin_cloud_explorer_folder">Ordner</string>
+    <string name="gerin_cloud_explorer_empty">Dieser Ordner ist leer.</string>
+    <string name="gerin_cloud_explorer_add_selected">Auswahl hinzufügen</string>
+    <string name="gerin_cloud_explorer_add_selected_count">Auswahl hinzufügen (%1$d)</string>
+    <string name="gerin_cloud_explorer_error_network">Gerin Cloud konnte nicht erreicht werden. Bitte versuche es erneut.</string>
+    <string name="gerin_cloud_explorer_error_auth">Sitzung abgelaufen oder Gerät getrennt. Bitte verbinde dein Gerät erneut.</string>
+    <string name="gerin_cloud_explorer_error_invalid_path">Dieser Ordner kann nicht geöffnet werden.</string>
+    <string name="gerin_cloud_explorer_back_to_root">Zurück zum Stammordner</string>
 </resources>

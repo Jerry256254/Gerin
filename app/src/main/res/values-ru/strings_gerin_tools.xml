@@ -30,4 +30,15 @@
     <string name="gerin_tools_todo_for_gerin">Для Gerin</string>
     <string name="gerin_tools_todo_for_gerin_desc">Дать задачу Gerin</string>
     <string name="gerin_tools_todo_placeholder">Напиши задачу…</string>
+    <string name="gerin_tools_gerin_files">Файлы Gerin</string>
+    <string name="gerin_tools_gerin_files_desc">Из Gerin Cloud</string>
+    <string name="gerin_cloud_explorer_root">Корень</string>
+    <string name="gerin_cloud_explorer_folder">Папка</string>
+    <string name="gerin_cloud_explorer_empty">Эта папка пуста.</string>
+    <string name="gerin_cloud_explorer_add_selected">Добавить выбранное</string>
+    <string name="gerin_cloud_explorer_add_selected_count">Добавить выбранное (%1$d)</string>
+    <string name="gerin_cloud_explorer_error_network">Не удалось подключиться к Gerin Cloud. Попробуй ещё раз.</string>
+    <string name="gerin_cloud_explorer_error_auth">Сессия истекла или устройство было отключено. Подключи устройство снова.</string>
+    <string name="gerin_cloud_explorer_error_invalid_path">Не удалось открыть эту папку.</string>
+    <string name="gerin_cloud_explorer_back_to_root">Назад в корень</string>
 </resources>

@@ -30,4 +30,15 @@
     <string name="gerin_tools_todo_for_gerin">Для Gerin</string>
     <string name="gerin_tools_todo_for_gerin_desc">Дати завдання Gerin</string>
     <string name="gerin_tools_todo_placeholder">Напиши завдання…</string>
+    <string name="gerin_tools_gerin_files">Файли Gerin</string>
+    <string name="gerin_tools_gerin_files_desc">Із Gerin Cloud</string>
+    <string name="gerin_cloud_explorer_root">Корінь</string>
+    <string name="gerin_cloud_explorer_folder">Тека</string>
+    <string name="gerin_cloud_explorer_empty">Ця тека порожня.</string>
+    <string name="gerin_cloud_explorer_add_selected">Додати вибране</string>
+    <string name="gerin_cloud_explorer_add_selected_count">Додати вибране (%1$d)</string>
+    <string name="gerin_cloud_explorer_error_network">Не вдалося підключитися до Gerin Cloud. Спробуй ще раз.</string>
+    <string name="gerin_cloud_explorer_error_auth">Сесія завершилася або пристрій було відключено. Підключи пристрій знову.</string>
+    <string name="gerin_cloud_explorer_error_invalid_path">Не вдалося відкрити цю теку.</string>
+    <string name="gerin_cloud_explorer_back_to_root">Назад до кореня</string>
 </resources>

@@ -30,4 +30,15 @@
     <string name="gerin_tools_todo_for_gerin">Pour Gerin</string>
     <string name="gerin_tools_todo_for_gerin_desc">Donner une tâche à Gerin</string>
     <string name="gerin_tools_todo_placeholder">Écris la tâche…</string>
+    <string name="gerin_tools_gerin_files">Fichiers de Gerin</string>
+    <string name="gerin_tools_gerin_files_desc">Depuis Gerin Cloud</string>
+    <string name="gerin_cloud_explorer_root">Racine</string>
+    <string name="gerin_cloud_explorer_folder">Dossier</string>
+    <string name="gerin_cloud_explorer_empty">Ce dossier est vide.</string>
+    <string name="gerin_cloud_explorer_add_selected">Ajouter la sélection</string>
+    <string name="gerin_cloud_explorer_add_selected_count">Ajouter la sélection (%1$d)</string>
+    <string name="gerin_cloud_explorer_error_network">Impossible de joindre Gerin Cloud. Réessaie.</string>
+    <string name="gerin_cloud_explorer_error_auth">Session expirée ou appareil dissocié. Reconnecte ton appareil.</string>
+    <string name="gerin_cloud_explorer_error_invalid_path">Impossible d\'ouvrir ce dossier.</string>
+    <string name="gerin_cloud_explorer_back_to_root">Retour à la racine</string>
 </resources>

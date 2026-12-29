@@ -336,16 +336,17 @@ fun hasTodoAgentTool(tools: List<AgentTool>): Boolean =
 /**
  * Shared send readiness check:
  * - Todo messages require non-empty text (the text becomes the task).
- * - Other sends allow non-empty text, attachments, or structured tools.
+ * - Other sends allow non-empty text, attachments, structured tools, or cloud file refs.
  */
 fun canSendAgentMessage(
     text: String,
     hasAttachments: Boolean,
     tools: List<AgentTool>,
+    hasCloudRefs: Boolean = false,
 ): Boolean = if (hasTodoAgentTool(tools)) {
     text.isNotBlank()
 } else {
-    text.isNotBlank() || hasAttachments || tools.isNotEmpty()
+    text.isNotBlank() || hasAttachments || tools.isNotEmpty() || hasCloudRefs
 }
 
 /**

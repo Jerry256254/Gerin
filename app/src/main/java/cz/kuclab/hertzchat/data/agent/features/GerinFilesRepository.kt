@@ -7,6 +7,7 @@ import android.provider.OpenableColumns
 import cz.kuclab.hertzchat.data.agent.GerinAgentRepository
 import cz.kuclab.hertzchat.network.agent.AgentContractException
 import cz.kuclab.hertzchat.network.agent.AgentSession
+import cz.kuclab.hertzchat.network.agent.features.AgentExplorerDirectory
 import cz.kuclab.hertzchat.network.agent.features.AgentFileDownload
 import cz.kuclab.hertzchat.network.agent.features.AgentFileMeta
 import cz.kuclab.hertzchat.network.agent.features.AgentFilePage
@@ -14,6 +15,8 @@ import cz.kuclab.hertzchat.network.agent.features.GerinFilesApi
 import cz.kuclab.hertzchat.network.agent.features.GerinFilesContract
 import cz.kuclab.hertzchat.network.agent.features.GerinFilesLocalException
 import cz.kuclab.hertzchat.network.agent.features.isValidAgentFileId
+import cz.kuclab.hertzchat.network.agent.features.isValidExplorerPath
+import cz.kuclab.hertzchat.network.agent.features.normalizeExplorerPath
 import cz.kuclab.hertzchat.network.agent.features.verifyFileChecksum
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -134,6 +137,21 @@ class GerinFilesRepository @Inject constructor(
                     _busy.value = false
                 }
             }
+        }
+    }
+
+    /**
+     * Read-only listing of a Gerin Cloud directory (GET /files/explorer?path=...).
+     * Never modifies tenant storage or marks chat offline; failures are thrown so
+     * the explorer picker can surface exact network/auth/empty states.
+     */
+    suspend fun explore(path: String = ""): AgentExplorerDirectory = withContext(Dispatchers.IO) {
+        val normalized = normalizeExplorerPath(path)
+        if (!isValidExplorerPath(normalized)) {
+            throw GerinFilesLocalException("E_INVALID_REQUEST", "Invalid explorer path")
+        }
+        withSession(GerinFilesContract.SCOPE_READ) { session ->
+            api.explore(session.accessToken, normalized)
         }
     }
 

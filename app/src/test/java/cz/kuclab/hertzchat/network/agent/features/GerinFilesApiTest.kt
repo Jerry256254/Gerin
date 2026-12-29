@@ -465,4 +465,39 @@ class GerinFilesApiTest {
             // expected
         }
     }
+
+    @Test
+    fun `explore calls files explorer endpoint with bearer auth and encodes path`() = runBlocking {
+        val capturedPaths = mutableListOf<String>()
+        val capturedAuth = mutableListOf<String?>()
+        val explorerBody = """{"path":"workspace/foo bar","entries":[{"name":"bar.txt","size":123,"directory":false}]}"""
+        val explorerApi = api(200, explorerBody) { request ->
+            capturedPaths += "${request.path}?${request.query}"
+            capturedAuth += request.authorization
+        }
+        val dir = explorerApi.explore("tok-123", "workspace/foo bar")
+        assertEquals("workspace/foo bar", dir.path)
+        assertEquals(1, dir.entries.size)
+        assertEquals("bar.txt", dir.entries[0].name)
+        assertEquals(
+            "${GerinFilesContract.FILES_EXPLORER_PATH}?path=workspace%2Ffoo%20bar",
+            capturedPaths.single(),
+        )
+        assertEquals("Bearer tok-123", capturedAuth.single())
+    }
+
+    @Test
+    fun `explore rejects invalid roots and traversal before transport`() = runBlocking {
+        var calls = 0
+        val explorerApi = api(200, """{"path":"","entries":[]}""") { calls += 1 }
+        listOf("etc/passwd", "workspace/../dreams", "workspace//a").forEach { bad ->
+            try {
+                explorerApi.explore("t", bad)
+                throw AssertionError("accepted invalid explorer path: $bad")
+            } catch (expected: IllegalArgumentException) {
+                // expected
+            }
+        }
+        assertEquals(0, calls)
+    }
 }

@@ -165,6 +165,7 @@ class GerinToolsPickerTest {
             HertzIcons.Search,
             HertzIcons.Rooms,
             HertzIcons.ExternalLink,
+            HertzIcons.Cloud,
         ).forEach { assertNotNull(it) }
     }
 
@@ -177,5 +178,27 @@ class GerinToolsPickerTest {
         assertEquals(HertzIcons.OfficeExcel, excel)
         assertEquals(HertzIcons.OfficePowerPoint, ppt)
         assertEquals(3, setOf(word, excel, ppt).size)
+    }
+
+    @Test
+    fun `cloud file refs enable sending without local upload and map explorer error states`() {
+        assertTrue(cz.kuclab.hertzchat.network.agent.canSendAgentMessage("", false, emptyList(), hasCloudRefs = true))
+        assertFalse(
+            cz.kuclab.hertzchat.network.agent.canSendAgentMessage(
+                "",
+                false,
+                listOf(todoForMeAgentTool()),
+                hasCloudRefs = true,
+            ),
+        )
+        assertEquals(ExplorerErrorKind.AUTH_EXPIRED, mapExplorerErrorKind("E_TOKEN_EXPIRED"))
+        assertEquals(ExplorerErrorKind.AUTH_EXPIRED, mapExplorerErrorKind("E_LINK_REVOKED"))
+        assertEquals(ExplorerErrorKind.AUTH_EXPIRED, mapExplorerErrorKind("NOT_PAIRED"))
+        assertEquals(ExplorerErrorKind.NETWORK, mapExplorerErrorKind("FILES_NETWORK_ERROR"))
+        assertEquals(ExplorerErrorKind.INVALID_PATH, mapExplorerErrorKind("HTTP_400"))
+
+        val refA = cz.kuclab.hertzchat.network.agent.features.AgentCloudRef("workspace/a/notes.md", "notes.md", false)
+        assertEquals("notes.md", cloudRefChipLabel(refA, disambiguate = false))
+        assertEquals("a/notes.md", cloudRefChipLabel(refA, disambiguate = true))
     }
 }

@@ -30,4 +30,15 @@
     <string name="gerin_tools_todo_for_gerin">For Gerin</string>
     <string name="gerin_tools_todo_for_gerin_desc">Give Gerin a task</string>
     <string name="gerin_tools_todo_placeholder">Write the task…</string>
+    <string name="gerin_tools_gerin_files">Gerin\'s files</string>
+    <string name="gerin_tools_gerin_files_desc">From Gerin Cloud</string>
+    <string name="gerin_cloud_explorer_root">Root</string>
+    <string name="gerin_cloud_explorer_folder">Folder</string>
+    <string name="gerin_cloud_explorer_empty">This folder is empty.</string>
+    <string name="gerin_cloud_explorer_add_selected">Add selected</string>
+    <string name="gerin_cloud_explorer_add_selected_count">Add selected (%1$d)</string>
+    <string name="gerin_cloud_explorer_error_network">Could not reach Gerin Cloud. Please try again.</string>
+    <string name="gerin_cloud_explorer_error_auth">Session expired or device was unpaired. Please reconnect your device.</string>
+    <string name="gerin_cloud_explorer_error_invalid_path">This folder cannot be opened.</string>
+    <string name="gerin_cloud_explorer_back_to_root">Back to root</string>
 </resources>

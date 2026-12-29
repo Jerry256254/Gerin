@@ -30,4 +30,15 @@
     <string name="gerin_tools_todo_for_gerin">Pro Gerina</string>
     <string name="gerin_tools_todo_for_gerin_desc">Zadat úkol Gerinovi</string>
     <string name="gerin_tools_todo_placeholder">Napiš úkol…</string>
+    <string name="gerin_tools_gerin_files">Gerinovy soubory</string>
+    <string name="gerin_tools_gerin_files_desc">Z Gerin Cloudu</string>
+    <string name="gerin_cloud_explorer_root">Kořen</string>
+    <string name="gerin_cloud_explorer_folder">Složka</string>
+    <string name="gerin_cloud_explorer_empty">Tato složka je prázdná.</string>
+    <string name="gerin_cloud_explorer_add_selected">Přidat vybrané</string>
+    <string name="gerin_cloud_explorer_add_selected_count">Přidat vybrané (%1$d)</string>
+    <string name="gerin_cloud_explorer_error_network">Nepodařilo se spojit s Gerin Cloudem. Zkus to znovu.</string>
+    <string name="gerin_cloud_explorer_error_auth">Relace vypršela nebo zařízení bylo odpojeno. Připoj zařízení znovu.</string>
+    <string name="gerin_cloud_explorer_error_invalid_path">Tuto složku nelze otevřít.</string>
+    <string name="gerin_cloud_explorer_back_to_root">Zpět do kořene</string>
 </resources>

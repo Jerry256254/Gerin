@@ -60,6 +60,30 @@ object GerinFilesJson {
         if (!deleted) throw AgentContractException("Delete was not confirmed")
     }
 
+    /** Explorer200: {"path":"workspace/foo","entries":[{"name":"bar.txt","size":123,"directory":false}]}. */
+    fun parseExplorer(body: String): AgentExplorerDirectory {
+        val root = objectBody(body).let { it.obj("data") ?: it }
+        val rawPath = root.stringAllowEmpty("path") ?: throw AgentContractException("path is missing")
+        val normalizedPath = normalizeExplorerPath(rawPath)
+        if (!isValidExplorerPath(normalizedPath)) {
+            throw AgentContractException("Invalid explorer path")
+        }
+        val array = root["entries"] as? JsonArray ?: throw AgentContractException("entries is missing")
+        val entries = array.map { element ->
+            val obj = element as? JsonObject ?: throw AgentContractException("Invalid explorer entry")
+            val name = obj.string("name") ?: throw AgentContractException("Entry name is missing")
+            if (!isValidExplorerEntryName(name)) throw AgentContractException("Invalid explorer entry name")
+            val directory = obj.bool("directory") ?: throw AgentContractException("Entry directory flag is missing")
+            val size = obj.long("size") ?: 0L
+            if (size < 0L) throw AgentContractException("Invalid explorer entry size")
+            AgentExplorerEntry(name = name, sizeBytes = size, directory = directory)
+        }.sortedWith(
+            compareByDescending<AgentExplorerEntry> { it.directory }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name },
+        )
+        return AgentExplorerDirectory(path = normalizedPath, entries = entries)
+    }
+
     /** One file object: {id,filename,mime,sizeBytes,checksum,createdAt}. */
     fun parseFile(obj: JsonObject): AgentFileMeta {
         val id = obj.string("id") ?: throw AgentContractException("File id is missing")
@@ -107,6 +131,12 @@ object GerinFilesJson {
             if (value.isNotBlank()) return value
         }
         return null
+    }
+
+    private fun JsonObject.stringAllowEmpty(key: String): String? {
+        val element = this[key] as? JsonPrimitive ?: return null
+        if (element is JsonNull || !element.isString) return null
+        return element.content
     }
 
     private fun JsonObject.long(vararg keys: String): Long? {

@@ -169,4 +169,29 @@ class GerinFilesJsonTest {
         val page = GerinFilesJson.parseList(validPage(overrides = mapOf("hasMore" to "true")))
         assertTrue(page.hasMore)
     }
+
+    @Test
+    fun `explorer parses root and nested directories with folders sorted first`() {
+        val root = GerinFilesJson.parseExplorer(
+            """{"path":"","entries":[{"name":"uploads","size":0,"directory":true},{"name":"workspace","size":0,"directory":true}]}""",
+        )
+        assertEquals("", root.path)
+        assertEquals(listOf("uploads", "workspace"), root.entries.map { it.name })
+
+        val dir = GerinFilesJson.parseExplorer(
+            """{"path":"workspace/foo","entries":[{"name":"bar.txt","size":123,"directory":false},{"name":"sub","size":0,"directory":true}]}""",
+        )
+        assertEquals("workspace/foo", dir.path)
+        assertEquals(listOf("sub", "bar.txt"), dir.entries.map { it.name })
+        assertTrue(dir.entries[0].directory)
+        assertEquals(123L, dir.entries[1].sizeBytes)
+    }
+
+    @Test
+    fun `explorer rejects invalid roots traversal and malformed entries`() {
+        expectContract { GerinFilesJson.parseExplorer("""{"path":"etc/passwd","entries":[]}""") }
+        expectContract { GerinFilesJson.parseExplorer("""{"path":"workspace/../secret","entries":[]}""") }
+        expectContract { GerinFilesJson.parseExplorer("""{"path":"workspace","entries":[{"name":"../bad","size":0,"directory":false}]}""") }
+        expectContract { GerinFilesJson.parseExplorer("""{"path":"workspace","entries":[{"name":"a.txt","size":-1,"directory":false}]}""") }
+    }
 }

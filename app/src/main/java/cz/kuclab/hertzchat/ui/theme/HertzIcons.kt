@@ -531,4 +531,12 @@ object HertzIcons {
             "M18 13v6a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2V8a2 2 0 0 1 2 -2h6",
         )
     }
+
+    /** Lucide cloud icon for Gerin Cloud files explorer. */
+    val Cloud: ImageVector by lazy {
+        strokeIcon(
+            "HertzCloud",
+            "M17.5 19H9a7 7 0 1 1 6.71 -9h1.79a4.5 4.5 0 1 1 0 9z",
+        )
+    }
 }

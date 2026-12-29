@@ -74,6 +74,20 @@ class GerinFilesApi internal constructor(
         return GerinFilesJson.parseList(response.body)
     }
 
+    /** GET /files/explorer?path=... — read-only Gerin Cloud directory listing. */
+    suspend fun explore(
+        accessToken: String,
+        path: String = "",
+    ): AgentExplorerDirectory {
+        val normalized = normalizeExplorerPath(path)
+        require(isValidExplorerPath(normalized)) { "Invalid explorer path" }
+        val encoded = URLEncoder.encode(normalized, StandardCharsets.UTF_8.name()).replace("+", "%20")
+        val endpoint = "${GerinFilesContract.FILES_EXPLORER_PATH}?path=$encoded"
+        val response = executeJson(authorized(endpoint, accessToken))
+        if (response.code != 200) throw AgentContractException("Explore files expected HTTP 200")
+        return GerinFilesJson.parseExplorer(response.body)
+    }
+
     /**
      * POST /files with exactly one multipart field named "file"; expects HTTP 201.
      * Empty and >50MB files are rejected locally with the stable codes

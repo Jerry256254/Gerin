@@ -16,13 +16,16 @@ import cz.kuclab.hertzchat.network.agent.AgentAttachmentKind
 import cz.kuclab.hertzchat.network.agent.AgentDeliveryState
 import cz.kuclab.hertzchat.network.agent.AgentMessage
 import cz.kuclab.hertzchat.network.agent.agentAttachmentKind
+import cz.kuclab.hertzchat.network.agent.features.AgentCloudRef
 import cz.kuclab.hertzchat.network.agent.features.AgentSpace
 import cz.kuclab.hertzchat.network.agent.features.AgentSpaceAttachment
 import cz.kuclab.hertzchat.network.agent.features.AgentStructuredContent
 import cz.kuclab.hertzchat.network.agent.features.GerinSpaceCard
 import cz.kuclab.hertzchat.network.agent.features.GerinStructuredContentJson
+import cz.kuclab.hertzchat.network.agent.features.extractGerinCloudRefs
 import cz.kuclab.hertzchat.network.agent.features.gerinContentFromMarkdown
 import cz.kuclab.hertzchat.network.agent.features.gerinSpaceCardsForMessage
+import cz.kuclab.hertzchat.network.agent.features.stripGerinContextBlocks
 import cz.kuclab.hertzchat.ui.chatlist.GERIN_CONTACT_ID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,6 +37,7 @@ data class GerinAgentMessageRow(
     val spaceCards: List<GerinSpaceCard> = emptyList(),
     val structuredContent: AgentStructuredContent? = null,
     val structuredSpaces: List<AgentSpaceAttachment> = emptyList(),
+    val cloudRefs: List<AgentCloudRef> = emptyList(),
 )
 
 @Composable
@@ -231,12 +235,14 @@ private fun mapGerinAgentMessageRow(
             structuredSpaces.any { it.id == card.id }
         }
         val entities = mutableListOf<MessageEntity>()
+        val cloudRefs = if (message.fromMe) extractGerinCloudRefs(message.text) else emptyList()
+        val visibleText = if (message.fromMe) stripGerinContextBlocks(message.text) else message.text
         val handoverOnly = !message.handoverJson.isNullOrBlank() &&
-            message.text.isBlank() &&
+            visibleText.isBlank() &&
             structuredContent == null
-        val hasText = message.text.isNotBlank() ||
+        val hasText = visibleText.isNotBlank() ||
             structuredContent != null ||
-            (message.attachments.isEmpty() && message.tools.isEmpty() && !handoverOnly)
+            (message.attachments.isEmpty() && message.tools.isEmpty() && cloudRefs.isEmpty() && !handoverOnly)
         val batchId = if (message.attachments.size + (if (hasText) 1 else 0) > 1) message.messageId else null
         var index = 0
         val total = message.attachments.size + (if (hasText) 1 else 0)
@@ -244,7 +250,7 @@ private fun mapGerinAgentMessageRow(
             entities += message.toUiEntity(
                 id = message.messageId,
                 type = MessageType.TEXT,
-                text = message.text,
+                text = visibleText,
                 batchId = batchId,
                 index = index++,
                 total = total,
@@ -270,6 +276,7 @@ private fun mapGerinAgentMessageRow(
             spaceCards = spaceCards,
             structuredContent = structuredContent,
             structuredSpaces = structuredSpaces,
+            cloudRefs = cloudRefs,
         )
 }
 

@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.network.agent.AgentTool
 import cz.kuclab.hertzchat.network.agent.GerinAgentContract
+import cz.kuclab.hertzchat.network.agent.features.AgentCloudRef
 import cz.kuclab.hertzchat.network.agent.features.AgentSpace
 import cz.kuclab.hertzchat.network.agent.isValidOutgoingAgentTool
 import cz.kuclab.hertzchat.ui.common.GlassDivider
@@ -118,6 +119,7 @@ fun GerinToolsPicker(
     onToggle: (AgentTool) -> Unit,
     onPickPhotos: () -> Unit,
     onPickFiles: () -> Unit,
+    onPickGerinFiles: () -> Unit = {},
     onLoadSpaces: () -> Unit,
     onDismiss: () -> Unit,
     onFocusComposer: () -> Unit = {},
@@ -156,6 +158,14 @@ fun GerinToolsPicker(
                     icon = HertzIcons.Files,
                     compact = true,
                     onClick = { onPickFiles(); onDismiss() },
+                )
+                GlassMenuItem(
+                    text = stringResource(R.string.gerin_tools_gerin_files),
+                    secondaryText = stringResource(R.string.gerin_tools_gerin_files_desc),
+                    icon = HertzIcons.Cloud,
+                    trailingIcon = HertzIcons.ChevronRight,
+                    compact = true,
+                    onClick = { onDismiss(); onPickGerinFiles() },
                 )
                 GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridMedium, vertical = 2.dp))
                 GlassMenuItem(
@@ -489,22 +499,59 @@ private fun ToolRow(
     )
 }
 
-/** Selected-tool chips rendered above the composer on the user's side; tapping removes a chip. */
+/** Selected-tool and Gerin Cloud file/folder chips rendered above the composer on the user's side. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GerinSelectedToolChips(
     tools: List<AgentTool>,
     onRemove: (AgentTool) -> Unit,
     modifier: Modifier = Modifier,
+    cloudRefs: List<AgentCloudRef> = emptyList(),
+    onRemoveCloudRef: (String) -> Unit = {},
 ) {
-    if (tools.isEmpty()) return
+    if (tools.isEmpty() && cloudRefs.isEmpty()) return
+    val duplicateNames = remember(cloudRefs) {
+        cloudRefs.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
+    }
     FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap, Alignment.End),
         verticalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap),
     ) {
         tools.forEach { tool -> SelectedToolChip(tool = tool, onRemove = onRemove) }
+        cloudRefs.forEach { ref ->
+            SelectedCloudRefChip(
+                ref = ref,
+                label = cloudRefChipLabel(ref, disambiguate = ref.name in duplicateNames),
+                onRemove = { onRemoveCloudRef(ref.path) },
+            )
+        }
     }
+}
+
+internal fun cloudRefChipLabel(ref: AgentCloudRef, disambiguate: Boolean): String {
+    if (!disambiguate) return ref.name
+    val parent = ref.path.substringBeforeLast('/', "")
+    val parentSegment = parent.substringAfterLast('/', "")
+    return if (parentSegment.isNotEmpty()) "$parentSegment/${ref.name}" else ref.path
+}
+
+@Composable
+private fun SelectedCloudRefChip(
+    ref: AgentCloudRef,
+    label: String,
+    onRemove: () -> Unit,
+) {
+    HertzCompactPill(
+        text = label,
+        leadingIcon = if (ref.directory) HertzIcons.Files else HertzIcons.File,
+        trailingIcon = HertzIcons.Close,
+        trailingDescription = stringResource(R.string.gerin_tools_remove),
+        onTrailingClick = onRemove,
+        onClick = onRemove,
+        fill = HertzGlass.bubbleMine(),
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+    )
 }
 
 @Composable

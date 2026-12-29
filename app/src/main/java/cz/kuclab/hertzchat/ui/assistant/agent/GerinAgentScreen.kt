@@ -100,6 +100,7 @@ import cz.kuclab.hertzchat.network.agent.agentStopButtonEnabled
 import cz.kuclab.hertzchat.network.agent.agentStopButtonVisible
 import cz.kuclab.hertzchat.network.agent.canSendAgentMessage
 import cz.kuclab.hertzchat.network.agent.hasTodoAgentTool
+import cz.kuclab.hertzchat.network.agent.features.AgentCloudRef
 import cz.kuclab.hertzchat.network.agent.features.AgentSpace
 import cz.kuclab.hertzchat.network.agent.features.AgentSpaceAttachment
 import cz.kuclab.hertzchat.network.agent.features.AgentStructuredContent
@@ -159,6 +160,8 @@ fun GerinAgentScreen(
     val draft by viewModel.draft.collectAsState()
     val pending by viewModel.pending.collectAsState()
     val pendingTools by viewModel.pendingTools.collectAsState()
+    val pendingCloudRefs by viewModel.pendingCloudRefs.collectAsState()
+    val cloudExplorerState by viewModel.cloudExplorer.collectAsState()
     val jobTyping by viewModel.jobTyping.collectAsState()
     val agentDrafts by viewModel.agentDrafts.collectAsState()
     val currentProgress by viewModel.progress.collectAsState()
@@ -266,6 +269,7 @@ fun GerinAgentScreen(
     var composerHeightPx by remember { mutableIntStateOf(0) }
     var chatMenuOpen by remember { mutableStateOf(false) }
     var roomsSheetOpen by remember { mutableStateOf(false) }
+    var cloudExplorerOpen by remember { mutableStateOf(false) }
     var attachMenuOpen by remember { mutableStateOf(false) }
     var confirmResync by remember { mutableStateOf(false) }
     var previewTarget by remember { mutableStateOf<AgentPreviewTarget?>(null) }
@@ -281,6 +285,7 @@ fun GerinAgentScreen(
             localViewer != null -> localViewer = null
             previewTarget != null -> previewTarget = null
             attachMenuOpen -> attachMenuOpen = false
+            cloudExplorerOpen -> cloudExplorerOpen = false
             roomsSheetOpen -> roomsSheetOpen = false
             chatMenuOpen -> chatMenuOpen = false
             activeFeature != null -> featureViewModel.close()
@@ -684,6 +689,7 @@ fun GerinAgentScreen(
                     draft = draft,
                     pending = pending,
                     pendingTools = pendingTools,
+                    pendingCloudRefs = pendingCloudRefs,
                     state = state,
                     hazeState = hazeState,
                     attachMenuOpen = attachMenuOpen,
@@ -693,10 +699,15 @@ fun GerinAgentScreen(
                         pending.firstOrNull { it.path == attachment.file.absolutePath }?.let(viewModel::removePending)
                     },
                     onPickFiles = { mimeTypes -> filePicker.launch(mimeTypes) },
+                    onPickGerinFiles = {
+                        cloudExplorerOpen = true
+                        viewModel.openCloudExplorer()
+                    },
                     onSend = viewModel::send,
                     onStopWork = viewModel::stopWork,
                     onRemoveTool = viewModel::removePendingTool,
                     onToggleTool = viewModel::togglePendingTool,
+                    onRemoveCloudRef = viewModel::removePendingCloudRef,
                     spaces = spaces,
                     spacesBusy = spacesBusy,
                     spacesError = spacesError,
@@ -805,6 +816,25 @@ fun GerinAgentScreen(
                     chatMenuOpen = false
                     featureViewModel.open(feature)
                 },
+            )
+        }
+    }
+
+    if (cloudExplorerOpen) {
+        HertzModalBottomSheet(
+            onDismissRequest = { cloudExplorerOpen = false },
+            fullScreen = false,
+        ) {
+            val attachedPaths = remember(pendingCloudRefs) {
+                pendingCloudRefs.mapTo(HashSet()) { it.path }
+            }
+            GerinCloudExplorerSheet(
+                state = cloudExplorerState,
+                alreadyAttachedPaths = attachedPaths,
+                onNavigate = viewModel::navigateCloudExplorer,
+                onRetry = viewModel::retryCloudExplorer,
+                onAddSelected = viewModel::addPendingCloudRefs,
+                onDismiss = { cloudExplorerOpen = false },
             )
         }
     }
@@ -1026,6 +1056,7 @@ private fun AgentComposer(
     draft: String,
     pending: List<AgentOutgoingAttachment>,
     pendingTools: List<AgentTool>,
+    pendingCloudRefs: List<AgentCloudRef>,
     state: GerinAgentState,
     hazeState: HazeState,
     attachMenuOpen: Boolean,
@@ -1033,10 +1064,12 @@ private fun AgentComposer(
     onDraftChange: (String) -> Unit,
     onRemoveAttachment: (PendingAttachment) -> Unit,
     onPickFiles: (Array<String>) -> Unit,
+    onPickGerinFiles: () -> Unit,
     onSend: () -> Unit,
     onStopWork: (String) -> Unit,
     onRemoveTool: (AgentTool) -> Unit,
     onToggleTool: (AgentTool) -> Unit,
+    onRemoveCloudRef: (String) -> Unit,
     spaces: List<AgentSpace>,
     spacesBusy: Boolean,
     spacesError: String?,
@@ -1065,14 +1098,14 @@ private fun AgentComposer(
         jobId = stopJob?.jobId,
         jobState = stopJob?.state,
         stopUnconfirmed = stopJob?.stopUnconfirmed == true,
-        composerEmpty = draft.isBlank() && pending.isEmpty() && pendingTools.isEmpty(),
+        composerEmpty = draft.isBlank() && pending.isEmpty() && pendingTools.isEmpty() && pendingCloudRefs.isEmpty(),
     )
     val stopEnabled = agentStopButtonEnabled(
         networkOnline = state.networkOnline,
         connected = state.status == GerinAgentStatus.CONNECTED,
         stopInProgress = state.stopInProgress,
     )
-    val canSend = canSendAgentMessage(draft, pending.isNotEmpty(), pendingTools)
+    val canSend = canSendAgentMessage(draft, pending.isNotEmpty(), pendingTools, pendingCloudRefs.isNotEmpty())
     val pendingUi = pending.map { attachment ->
         PendingAttachment(
             file = File(attachment.path),
@@ -1110,6 +1143,8 @@ private fun AgentComposer(
         GerinSelectedToolChips(
             tools = pendingTools,
             onRemove = onRemoveTool,
+            cloudRefs = pendingCloudRefs,
+            onRemoveCloudRef = onRemoveCloudRef,
             modifier = Modifier.padding(
                 horizontal = HertzDimensions.BarHorizontalPadding,
                 vertical = HertzDimensions.Grid,
@@ -1163,6 +1198,7 @@ private fun AgentComposer(
                                 onPickFiles(arrayOf("image/jpeg", "image/png", "image/webp", "image/gif"))
                             },
                             onPickFiles = { onPickFiles(state.limits.allowedMimeTypes.toTypedArray()) },
+                            onPickGerinFiles = onPickGerinFiles,
                             onLoadSpaces = onLoadSpaces,
                             onDismiss = { onAttachMenuChange(false) },
                             onFocusComposer = { focusComposerTick += 1 },
@@ -1295,7 +1331,7 @@ private fun AgentMessageRow(
         horizontalAlignment = if (message.fromMe) Alignment.End else Alignment.Start,
     ) {
         val group = row.group
-        if (message.deleted || (group == null && message.handoverJson.isNullOrBlank() && message.tools.isEmpty())) {
+        if (message.deleted || (group == null && message.handoverJson.isNullOrBlank() && message.tools.isEmpty() && row.cloudRefs.isEmpty())) {
             Box(
                 modifier = Modifier.fillMaxWidth(),
                 contentAlignment = if (message.fromMe) Alignment.CenterEnd else Alignment.CenterStart,
@@ -1388,7 +1424,7 @@ private fun AgentMessageRow(
                 }
             }
         }
-        if (message.tools.isNotEmpty()) {
+        if (message.tools.isNotEmpty() || row.cloudRefs.isNotEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1397,6 +1433,7 @@ private fun AgentMessageRow(
             ) {
                 AgentReadOnlyToolChips(
                     tools = message.tools,
+                    cloudRefs = row.cloudRefs,
                     fromMe = message.fromMe,
                 )
             }
@@ -1736,11 +1773,12 @@ private fun ChatAgentMenuSheet(
     }
 }
 
-/** Tool chips echoed on a chat message, styled and aligned to the sender's side. */
+/** Tool and Gerin Cloud file/folder chips echoed on a chat message, aligned to the sender's side. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AgentReadOnlyToolChips(
     tools: List<AgentTool>,
+    cloudRefs: List<AgentCloudRef> = emptyList(),
     fromMe: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -1749,6 +1787,9 @@ private fun AgentReadOnlyToolChips(
         MaterialTheme.colorScheme.onPrimary
     } else {
         HertzGlass.contentOnGlass()
+    }
+    val duplicateNames = remember(cloudRefs) {
+        cloudRefs.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
     }
     FlowRow(
         modifier = modifier.widthIn(max = HertzDimensions.MessageBubbleMaxWidth),
@@ -1762,6 +1803,14 @@ private fun AgentReadOnlyToolChips(
             HertzCompactPill(
                 text = agentToolDisplayLabel(tool),
                 leadingIcon = if (tool.type == "space") null else agentToolIcon(tool),
+                fill = pillFill,
+                contentColor = pillContentColor,
+            )
+        }
+        cloudRefs.forEach { ref ->
+            HertzCompactPill(
+                text = cloudRefChipLabel(ref, disambiguate = ref.name in duplicateNames),
+                leadingIcon = if (ref.directory) HertzIcons.Files else HertzIcons.File,
                 fill = pillFill,
                 contentColor = pillContentColor,
             )

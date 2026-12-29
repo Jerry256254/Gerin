@@ -30,4 +30,15 @@
     <string name="gerin_tools_todo_for_gerin">Para Gerin</string>
     <string name="gerin_tools_todo_for_gerin_desc">Asignar una tarea a Gerin</string>
     <string name="gerin_tools_todo_placeholder">Escribe la tarea…</string>
+    <string name="gerin_tools_gerin_files">Archivos de Gerin</string>
+    <string name="gerin_tools_gerin_files_desc">Desde Gerin Cloud</string>
+    <string name="gerin_cloud_explorer_root">Raíz</string>
+    <string name="gerin_cloud_explorer_folder">Carpeta</string>
+    <string name="gerin_cloud_explorer_empty">Esta carpeta está vacía.</string>
+    <string name="gerin_cloud_explorer_add_selected">Añadir seleccionados</string>
+    <string name="gerin_cloud_explorer_add_selected_count">Añadir seleccionados (%1$d)</string>
+    <string name="gerin_cloud_explorer_error_network">No se pudo conectar con Gerin Cloud. Inténtalo de nuevo.</string>
+    <string name="gerin_cloud_explorer_error_auth">La sesión expiró o el dispositivo fue desvinculado. Vuelve a conectar tu dispositivo.</string>
+    <string name="gerin_cloud_explorer_error_invalid_path">No se puede abrir esta carpeta.</string>
+    <string name="gerin_cloud_explorer_back_to_root">Volver a la raíz</string>
 </resources>

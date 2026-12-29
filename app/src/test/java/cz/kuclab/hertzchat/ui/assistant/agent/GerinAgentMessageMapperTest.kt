@@ -139,6 +139,27 @@ class GerinAgentMessageMapperTest {
         assertEquals(2, updatedRow.message.tools.size)
     }
 
+    @Test
+    fun `outgoing cloud-file context block is stripped from bubble text and exposed as chips`() {
+        val refs = listOf(
+            cz.kuclab.hertzchat.network.agent.features.AgentCloudRef("workspace/foo/bar.txt", "bar.txt", false),
+            cz.kuclab.hertzchat.network.agent.features.AgentCloudRef("workspace/foo", "foo", true),
+        )
+        val wireWithProse = cz.kuclab.hertzchat.network.agent.features.appendGerinCloudContext("Inspect this", refs)
+        val withProseRow = gerinAgentMessageRows(
+            listOf(message(wireWithProse, fromMe = true, final = true).copy(messageId = "cloud-1")),
+        ).single()
+        assertEquals("Inspect this", withProseRow.group?.items?.single()?.text)
+        assertEquals(refs, withProseRow.cloudRefs)
+
+        val wireRefsOnly = cz.kuclab.hertzchat.network.agent.features.appendGerinCloudContext("", refs)
+        val refsOnlyRow = gerinAgentMessageRows(
+            listOf(message(wireRefsOnly, fromMe = true, final = true).copy(messageId = "cloud-2")),
+        ).single()
+        assertNull(refsOnlyRow.group)
+        assertEquals(refs, refsOnlyRow.cloudRefs)
+    }
+
     private fun attachment(name: String, mime: String, local: Boolean) = AgentAttachment(
         attachmentId = "file1",
         fileName = name,
