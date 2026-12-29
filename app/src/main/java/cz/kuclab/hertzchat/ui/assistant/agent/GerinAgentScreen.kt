@@ -578,6 +578,24 @@ fun GerinAgentScreen(
                 }
             }
 
+            // Top OLED edge fade extending only to the vertical midpoint of the floating bar
+            // so messages disappear cleanly above the bar without dimming visible content below it.
+            val topFadeHeight = HertzDimensions.BarVerticalPadding + HertzDimensions.BarHeight / 2
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(topFadeHeight)
+                    .background(
+                        Brush.verticalGradient(
+                            0.0f to Color(0xFF000000),
+                            0.25f to Color(0xFF000000),
+                            0.55f to Color(0xCC000000),
+                            1.0f to Color.Transparent,
+                        ),
+                    ),
+            )
+
             GlassBar(
                 title = "Gerin",
                 hazeState = hazeState,
@@ -645,18 +663,19 @@ fun GerinAgentScreen(
             )
 
             if (composerVisible) {
-                // Smooth dark OLED edge scrim underneath the floating composer so
-                // scrolled messages fade cleanly and never peek out below the input bar.
+                // Bottom OLED edge fade capped at the vertical midpoint of the input bar
+                // so messages never peek below the bar and visible chat messages above stay untouched.
+                val bottomFadeHeight = HertzDimensions.BarVerticalPadding + HertzDimensions.ComposerBarHeight / 2
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .height(composerSpace + HertzDimensions.GridLarge)
+                        .height(bottomFadeHeight)
                         .background(
                             Brush.verticalGradient(
                                 0.0f to Color.Transparent,
-                                0.42f to Color(0xCC000000),
-                                0.78f to Color(0xFF000000),
+                                0.55f to Color(0xCC000000),
+                                0.82f to Color(0xFF000000),
                                 1.0f to Color(0xFF000000),
                             ),
                         ),
@@ -1116,7 +1135,9 @@ private fun AgentComposer(
                     )
                     GlassMenu(
                         expanded = attachMenuOpen,
-                        modifier = Modifier.width(264.dp),
+                        minWidth = 176.dp,
+                        maxWidth = 264.dp,
+                        contentPadding = HertzDimensions.GridMedium,
                         onDismissRequest = {
                             if (agentToolMenuShouldCloseOnDismiss(toolPage)) {
                                 onAttachMenuChange(false)

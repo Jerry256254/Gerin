@@ -127,6 +127,9 @@ fun ThreadInputBar(
                     contentDescription = stringResource(R.string.common_scroll_down),
                     onClick = { onScrollDown?.invoke() },
                     size = HertzDimensions.TouchTarget,
+                    visualSize = HertzDimensions.ComposerControlVisualSize,
+                    iconSize = HertzDimensions.ComposerIconSize,
+                    showFocusRing = false,
                     hazeState = hazeState,
                 )
             }

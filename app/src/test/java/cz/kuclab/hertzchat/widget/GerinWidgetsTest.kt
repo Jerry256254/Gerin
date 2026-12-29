@@ -97,4 +97,40 @@ class GerinWidgetsTest {
         assertEquals("brzy", formatWidgetDueDate("  brzy  ", today, "Dnes", Locale("cs")))
         assertEquals(null, formatWidgetDueDate("   ", today, "Dnes", Locale("cs")))
     }
+
+    @Test
+    fun `todos and calendar widget specs adapt row counts and pills to size bounds`() {
+        val compactTodos = todosWidgetLayoutSpec(widthDp = 210, heightDp = 135, totalItems = 5)
+        assertEquals(1, compactTodos.maxRows)
+        assertEquals(false, compactTodos.showDuePills)
+        assertEquals(true, compactTodos.showRefreshButton)
+
+        val tallTodos = todosWidgetLayoutSpec(widthDp = 320, heightDp = 310, totalItems = 6)
+        assertEquals(5, tallTodos.maxRows)
+        assertEquals(true, tallTodos.showDuePills)
+
+        val compactCal = calendarWidgetLayoutSpec(widthDp = 200, heightDp = 165, totalItems = 4)
+        assertEquals(1, compactCal.maxRows)
+        assertEquals(false, compactCal.showWhenPills)
+
+        val tallCal = calendarWidgetLayoutSpec(widthDp = 320, heightDp = 320, totalItems = 4)
+        assertEquals(5, tallCal.maxRows)
+        assertEquals(true, tallCal.showWhenPills)
+    }
+
+    @Test
+    fun `dashboard widget spec drops refresh when narrow and hides todo section when too short`() {
+        val shortDash = dashboardWidgetLayoutSpec(widthDp = 250, heightDp = 175, hasNextEvent = true, totalTodos = 3)
+        assertEquals(false, shortDash.showRefreshButton)
+        assertEquals(false, shortDash.showTodosSection)
+        assertEquals(0, shortDash.maxTodoRows)
+
+        val regularDash = dashboardWidgetLayoutSpec(widthDp = 300, heightDp = 240, hasNextEvent = true, totalTodos = 3)
+        assertEquals(true, regularDash.showRefreshButton)
+        assertEquals(true, regularDash.showTodosSection)
+        assertEquals(2, regularDash.maxTodoRows)
+
+        val tallDash = dashboardWidgetLayoutSpec(widthDp = 320, heightDp = 300, hasNextEvent = true, totalTodos = 3)
+        assertEquals(3, tallDash.maxTodoRows)
+    }
 }

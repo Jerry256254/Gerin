@@ -4,6 +4,7 @@
     <string name="gerin_feature_empty">Aún no hay nada aquí.</string>
     <string name="gerin_feature_error">No se pudieron cargar los datos.</string>
     <string name="gerin_feature_edit">Editar</string>
+    <string name="gerin_feature_rename">Renombrar</string>
     <string name="gerin_feature_saved">Guardado.</string>
     <string name="gerin_feature_deleted">Eliminado.</string>
     <string name="gerin_feature_action_failed">No se pudo completar la acción.</string>

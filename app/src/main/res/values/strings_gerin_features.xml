@@ -4,6 +4,7 @@
     <string name="gerin_feature_empty">Zatím tu nic není.</string>
     <string name="gerin_feature_error">Data se nepodařilo načíst.</string>
     <string name="gerin_feature_edit">Upravit</string>
+    <string name="gerin_feature_rename">Přejmenovat</string>
     <string name="gerin_feature_saved">Uloženo.</string>
     <string name="gerin_feature_deleted">Smazáno.</string>
     <string name="gerin_feature_action_failed">Akci se nepodařilo dokončit.</string>

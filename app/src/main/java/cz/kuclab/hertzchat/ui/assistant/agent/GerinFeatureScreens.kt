@@ -816,20 +816,13 @@ private fun CompactSpaceRow(
             horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-                ) {
-                    Text(
-                        text = space.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (space.isPublic) PublicBadge()
-                }
+                Text(
+                    text = space.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 val summary = space.description?.takeIf { it.isNotBlank() }
                     ?: space.title?.takeIf { it.isNotBlank() && it != space.name }
                 if (summary != null) {
@@ -876,7 +869,7 @@ private fun CompactSpaceRow(
                     horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
                 ) {
                     GlassPillButton(
-                        text = stringResource(R.string.gerin_feature_edit),
+                        text = stringResource(R.string.gerin_feature_rename),
                         onClick = onRename,
                         enabled = !busy,
                         filled = false,
@@ -960,21 +953,14 @@ private fun SpaceCard(
     val actionUrl = heygerinSpaceActionUrlOrNull(space.url)
     AppCard(modifier = Modifier.fillMaxWidth(), onClick = onOpen) {
         Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
-            Row(
+            Text(
+                text = space.name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-            ) {
-                Text(
-                    text = space.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                if (space.isPublic) PublicBadge()
-            }
+            )
             if (!space.title.isNullOrBlank() && space.title != space.name) {
                 Text(
                     text = space.title,
@@ -996,7 +982,7 @@ private fun SpaceCard(
                 horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
             ) {
                 GlassPillButton(
-                    text = stringResource(R.string.gerin_feature_edit),
+                    text = stringResource(R.string.gerin_feature_rename),
                     onClick = onRename,
                     enabled = !busy,
                     filled = false,
@@ -1027,26 +1013,6 @@ private fun SpaceCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun PublicBadge() {
-    GlassSurface(
-        shape = HertzShapes.Pill,
-        fill = MaterialTheme.colorScheme.primaryContainer,
-        showEdge = false,
-        shadowElevation = HertzDimensions.NoElevation,
-    ) {
-        Text(
-            text = stringResource(R.string.gerin_feature_public),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.padding(
-                horizontal = HertzDimensions.GridMedium,
-                vertical = HertzDimensions.Grid,
-            ),
-        )
     }
 }
 
@@ -1101,11 +1067,6 @@ private fun SpaceDetailDialog(
                 if (!description.isNullOrBlank()) {
                     Text(text = description, style = MaterialTheme.typography.bodyMedium)
                 }
-                Text(
-                    text = stringResource(R.string.gerin_feature_public),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = HertzGlass.accentText(),
-                )
                 if (actionUrl != null) {
                     SelectionContainer {
                         Text(text = actionUrl, style = MaterialTheme.typography.bodySmall)
@@ -1261,21 +1222,14 @@ private fun GalleryCard(
     val displayTitle = space.title?.takeIf { it.isNotBlank() } ?: space.name
     AppCard(modifier = Modifier.fillMaxWidth(), onClick = onOpen) {
         Column(modifier = Modifier.padding(HertzDimensions.CardPadding)) {
-            Row(
+            Text(
+                text = displayTitle,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-            ) {
-                Text(
-                    text = displayTitle,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                PublicBadge()
-            }
+            )
             if (displayTitle != space.name) {
                 Text(
                     text = space.name,

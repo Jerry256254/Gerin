@@ -134,6 +134,9 @@ class GerinToolsPickerTest {
             HertzIcons.Files,
             HertzIcons.Spaces,
             HertzIcons.Office,
+            HertzIcons.OfficeWord,
+            HertzIcons.OfficeExcel,
+            HertzIcons.OfficePowerPoint,
             HertzIcons.Video,
             HertzIcons.Plus,
             HertzIcons.Soul,
@@ -161,6 +164,18 @@ class GerinToolsPickerTest {
             HertzIcons.Update,
             HertzIcons.Search,
             HertzIcons.Rooms,
+            HertzIcons.ExternalLink,
         ).forEach { assertNotNull(it) }
+    }
+
+    @Test
+    fun `office tools map to distinct Word, Excel and PowerPoint icons`() {
+        val word = agentToolIcon(AgentTool(type = "office", name = "Word"))
+        val excel = agentToolIcon(AgentTool(type = "office", name = "Excel"))
+        val ppt = agentToolIcon(AgentTool(type = "office", name = "PowerPoint"))
+        assertEquals(HertzIcons.OfficeWord, word)
+        assertEquals(HertzIcons.OfficeExcel, excel)
+        assertEquals(HertzIcons.OfficePowerPoint, ppt)
+        assertEquals(3, setOf(word, excel, ppt).size)
     }
 }

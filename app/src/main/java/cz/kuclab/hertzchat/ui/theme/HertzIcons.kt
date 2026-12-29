@@ -258,13 +258,17 @@ object HertzIcons {
     val Files: ImageVector by lazy {
         strokeIcon("HertzFiles", "M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9H3z")
     }
+    /** Browser window / web site icon for Gerin Spaces. */
     val Spaces: ImageVector by lazy {
         strokeIcon(
             "HertzSpaces",
-            "M5.5 4h5a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 10.5 12h-5A1.5 1.5 0 0 1 4 10.5v-5A1.5 1.5 0 0 1 5.5 4z",
-            "M13.5 4h5A1.5 1.5 0 0 1 20 5.5v5a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 12 10.5v-5A1.5 1.5 0 0 1 13.5 4z",
-            "M5.5 13h5a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 10.5 21h-5A1.5 1.5 0 0 1 4 19.5v-5A1.5 1.5 0 0 1 5.5 13z",
-            "M13.5 13h5a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5h-5a1.5 1.5 0 0 1-1.5-1.5v-5a1.5 1.5 0 0 1 1.5-1.5z",
+            "M3 6a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2V6z",
+            "M3 9h18",
+            "M6.5 6.5h.01",
+            "M9.5 6.5h.01",
+            "M9.5 9v11",
+            "M13 13h4.5",
+            "M13 16.5h3",
         )
     }
     val MiniApps: ImageVector by lazy {
@@ -279,6 +283,38 @@ object HertzIcons {
             "HertzOffice",
             "M6 3h8l4 4v14H6z",
             "M14 3v5h5M9 12h6M9 16h6",
+        )
+    }
+    /** Word document icon (folded sheet with text lines). */
+    val OfficeWord: ImageVector by lazy {
+        strokeIcon(
+            "HertzOfficeWord",
+            "M6 3h8l4 4v14H6z",
+            "M14 3v4h4",
+            "M9 11h6",
+            "M9 14.5h6",
+            "M9 18h4",
+        )
+    }
+    /** Excel spreadsheet icon (grid with header row and column divider). */
+    val OfficeExcel: ImageVector by lazy {
+        strokeIcon(
+            "HertzOfficeExcel",
+            "M4 5a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2H6a2 2 0 0 1 -2 -2V5z",
+            "M4 9h16",
+            "M4 15h16",
+            "M10 3v18",
+        )
+    }
+    /** PowerPoint presentation icon (projection screen on stand with slide chart). */
+    val OfficePowerPoint: ImageVector by lazy {
+        strokeIcon(
+            "HertzOfficePowerPoint",
+            "M3 4h18",
+            "M4 4v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2V4",
+            "M12 16v5",
+            "M8 21l4 -3l4 3",
+            "M8 11.5l2.5 -2.5l2 2l3.5 -3.5",
         )
     }
     val Video: ImageVector by lazy {

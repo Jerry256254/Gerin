@@ -89,7 +89,7 @@ import kotlinx.coroutines.delay
 /**
  * Unified Profile & Settings screen:
  * Account/Usage, Notifications, Email, Connectors (Calendar/Vault), Devices, Time zone,
- * Language, Media storage, Updates, About, and Sign out.
+ * Language, Updates, About, and Sign out.
  * Chat-only tools (Soul, Memory, Spaces, Files, Schedules, Skills, Behavior, Dreams, Brain)
  * live exclusively inside the Chat bottom sheet.
  */
@@ -102,13 +102,11 @@ fun SettingsScreen(
     featureViewModel: GerinFeaturesViewModel = hiltViewModel(),
 ) {
     val settings by viewModel.settings.collectAsState()
-    val mediaBytes by viewModel.mediaBytes.collectAsState()
     val updateCheckState by viewModel.updateCheckState.collectAsState()
     val agentState by agentViewModel.state.collectAsState()
     val usageState by featureViewModel.accountUsage.collectAsState()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var confirmClearMedia by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
     var ignoringBatteryOpt by remember {
         mutableStateOf(isIgnoringBatteryOptimizations(context))
@@ -411,25 +409,6 @@ fun SettingsScreen(
                             }
                         }
 
-                        item(key = "section-media") {
-                            HertzListRow {
-                                SectionTitle(
-                                    HertzIcons.Storage,
-                                    stringResource(R.string.settings_section_media),
-                                )
-                            }
-                        }
-                        item(key = "media-card") {
-                            HertzListRow {
-                                SettingsCard {
-                                    StorageRow(
-                                        bytes = mediaBytes,
-                                        onClear = { confirmClearMedia = true },
-                                    )
-                                }
-                            }
-                        }
-
                         item(key = "section-updates") {
                             HertzListRow {
                                 SectionTitle(
@@ -514,30 +493,6 @@ fun SettingsScreen(
                 modifier = Modifier.align(Alignment.TopCenter),
             )
         }
-    }
-
-    if (confirmClearMedia) {
-        HertzAlertDialog(
-            onDismissRequest = { confirmClearMedia = false },
-            title = { Text(stringResource(R.string.settings_media_clear)) },
-            text = { Text(stringResource(R.string.settings_media_clear_confirm)) },
-            dismissButton = {
-                GlassTextButton(
-                    text = stringResource(R.string.common_cancel),
-                    onClick = { confirmClearMedia = false },
-                )
-            },
-            confirmButton = {
-                GlassPillButton(
-                    text = stringResource(R.string.settings_media_clear),
-                    onClick = {
-                        confirmClearMedia = false
-                        viewModel.clearMediaCache()
-                    },
-                    destructive = true,
-                )
-            },
-        )
     }
 
     if (confirmLogout) {
@@ -653,7 +608,7 @@ private fun SettingsTapRow(
     }
 }
 
-/** Symmetric 16 dp padding on all 4 sides (for action button cards like Media & Updates). */
+/** Symmetric 16 dp padding on all 4 sides (for action button cards like Updates). */
 @Composable
 private fun SettingsCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     AppCard(modifier = Modifier.fillMaxWidth()) {
@@ -910,27 +865,5 @@ private fun UpdateCheckRow(
                     .padding(top = HertzDimensions.CardPadding),
             )
         }
-    }
-}
-
-@Composable
-private fun StorageRow(bytes: Long, onClear: () -> Unit) {
-    val mb = bytes / (1024.0 * 1024.0)
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            stringResource(R.string.settings_media_storage_label, mb),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        GlassPillButton(
-            text = stringResource(R.string.settings_media_clear),
-            onClick = onClear,
-            enabled = bytes > 0L,
-            filled = false,
-            icon = HertzIcons.Delete,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = HertzDimensions.CardPadding),
-        )
     }
 }

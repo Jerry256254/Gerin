@@ -157,7 +157,7 @@ fun GerinToolsPicker(
                     compact = true,
                     onClick = { onPickFiles(); onDismiss() },
                 )
-                GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge, vertical = 2.dp))
+                GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridMedium, vertical = 2.dp))
                 GlassMenuItem(
                     text = stringResource(R.string.gerin_tools_todo),
                     secondaryText = stringResource(R.string.gerin_tools_todo_desc),
@@ -206,7 +206,7 @@ fun GerinToolsPicker(
                     title = stringResource(R.string.gerin_tools_choose_space),
                     onBack = { onPageChange(GerinToolMenuPage.ROOT) },
                 )
-                GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge))
+                GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridMedium))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -244,6 +244,9 @@ fun GerinToolsPicker(
                     if (!spacesBusy && spacesError == null && spaces.isEmpty()) {
                         ToolStatusText(stringResource(R.string.gerin_tools_no_spaces))
                     }
+                    if (spaces.isNotEmpty()) {
+                        GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridMedium, vertical = 2.dp))
+                    }
                     spaces.forEach { space ->
                         val tool = agentSpaceTool(space)
                         GlassMenuItem(
@@ -255,7 +258,7 @@ fun GerinToolsPicker(
                                 addedLabel = addedLabel,
                                 unavailableLabel = unavailableLabel,
                             ),
-                            icon = HertzIcons.Spaces,
+                            icon = null,
                             enabled = agentToolRowEnabled(selected, tool),
                             compact = true,
                             onClick = { onToggle(tool); onDismiss() },
@@ -275,7 +278,7 @@ fun GerinToolsPicker(
                     title = stringResource(R.string.gerin_tools_office),
                     onBack = { onPageChange(GerinToolMenuPage.ROOT) },
                 )
-                GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge))
+                GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridMedium))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -286,6 +289,7 @@ fun GerinToolsPicker(
                     OfficeToolRow(
                         name = "Word",
                         subtitle = stringResource(R.string.gerin_tools_word_desc),
+                        icon = HertzIcons.OfficeWord,
                         selected = selected,
                         onToggle = onToggle,
                         onDismiss = onDismiss,
@@ -293,6 +297,7 @@ fun GerinToolsPicker(
                     OfficeToolRow(
                         name = "Excel",
                         subtitle = stringResource(R.string.gerin_tools_excel_desc),
+                        icon = HertzIcons.OfficeExcel,
                         selected = selected,
                         onToggle = onToggle,
                         onDismiss = onDismiss,
@@ -300,6 +305,7 @@ fun GerinToolsPicker(
                     OfficeToolRow(
                         name = "PowerPoint",
                         subtitle = stringResource(R.string.gerin_tools_powerpoint_desc),
+                        icon = HertzIcons.OfficePowerPoint,
                         selected = selected,
                         onToggle = onToggle,
                         onDismiss = onDismiss,
@@ -318,7 +324,7 @@ fun GerinToolsPicker(
                     title = stringResource(R.string.gerin_tools_todo),
                     onBack = { onPageChange(GerinToolMenuPage.ROOT) },
                 )
-                GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridLarge))
+                GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.GridMedium))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -361,7 +367,7 @@ private fun ToolMenuHeader(title: String, onBack: () -> Unit) {
             .heightIn(min = 40.dp)
             .clip(HertzShapes.CardInner)
             .clickable(onClick = onBack)
-            .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.Grid),
+            .padding(horizontal = HertzDimensions.GridMedium, vertical = HertzDimensions.Grid),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
     ) {
@@ -400,7 +406,7 @@ private fun ToolStatusText(text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                horizontal = HertzDimensions.GridLarge,
+                horizontal = HertzDimensions.GridMedium,
                 vertical = HertzDimensions.Grid,
             ),
     )
@@ -410,6 +416,7 @@ private fun ToolStatusText(text: String) {
 private fun OfficeToolRow(
     name: String,
     subtitle: String,
+    icon: ImageVector,
     selected: List<AgentTool>,
     onToggle: (AgentTool) -> Unit,
     onDismiss: () -> Unit,
@@ -418,7 +425,7 @@ private fun OfficeToolRow(
         tool = AgentTool(type = "office", name = name),
         title = name,
         subtitle = subtitle,
-        icon = HertzIcons.Office,
+        icon = icon,
         selected = selected,
         onToggle = onToggle,
         onDismiss = onDismiss,
@@ -528,7 +535,12 @@ internal fun agentToolDisplayLabel(tool: AgentTool): String = when {
 
 internal fun agentToolIcon(tool: AgentTool): ImageVector = when (tool.type) {
     "space" -> HertzIcons.Spaces
-    "office" -> HertzIcons.Office
+    "office" -> when (tool.name.lowercase()) {
+        "word" -> HertzIcons.OfficeWord
+        "excel" -> HertzIcons.OfficeExcel
+        "powerpoint" -> HertzIcons.OfficePowerPoint
+        else -> HertzIcons.Office
+    }
     "video" -> HertzIcons.Video
     GerinAgentContract.TODO_TOOL_TYPE -> HertzIcons.Checklist
     else -> HertzIcons.MiniApps

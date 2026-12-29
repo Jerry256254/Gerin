@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import cz.kuclab.hertzchat.MainActivity
@@ -47,6 +48,138 @@ object GerinWidgetUpdater {
             runCatching { render(ids) }
         }
     }
+}
+
+/** Responsive sizing rules computed from the launcher's current widget bounds. */
+internal data class TodosWidgetLayoutSpec(
+    val maxRows: Int,
+    val showDuePills: Boolean,
+    val showCountPill: Boolean,
+    val showRefreshButton: Boolean,
+)
+
+internal data class CalendarWidgetLayoutSpec(
+    val maxRows: Int,
+    val showSubtitle: Boolean,
+    val showWhenPills: Boolean,
+    val showRefreshButton: Boolean,
+)
+
+internal data class DashboardWidgetLayoutSpec(
+    val showTodosSection: Boolean,
+    val maxTodoRows: Int,
+    val showRefreshButton: Boolean,
+    val showTodaySubtitle: Boolean,
+    val showOpenChatButton: Boolean,
+    val showEventWhenPill: Boolean,
+    val showTodoDuePills: Boolean,
+)
+
+internal fun fitListRows(
+    availableHeightDp: Int,
+    rowHeightDp: Int,
+    moreLineHeightDp: Int,
+    maxCapacity: Int,
+    totalItems: Int,
+): Int {
+    if (maxCapacity <= 0 || availableHeightDp < rowHeightDp) return 0
+    val rawFit = (availableHeightDp / rowHeightDp).coerceIn(1, maxCapacity)
+    if (totalItems <= rawFit) return rawFit
+    return if (rawFit * rowHeightDp + moreLineHeightDp <= availableHeightDp) {
+        rawFit
+    } else {
+        (rawFit - 1).coerceAtLeast(1)
+    }
+}
+
+internal fun todosWidgetLayoutSpec(
+    widthDp: Int,
+    heightDp: Int,
+    totalItems: Int,
+): TodosWidgetLayoutSpec {
+    // 28dp vertical padding + 42dp header + 9dp divider + 5dp breathing room = 84dp
+    val available = (heightDp - 84).coerceAtLeast(39)
+    val maxRows = fitListRows(
+        availableHeightDp = available,
+        rowHeightDp = 39,
+        moreLineHeightDp = 18,
+        maxCapacity = 5,
+        totalItems = totalItems,
+    )
+    return TodosWidgetLayoutSpec(
+        maxRows = maxRows,
+        showDuePills = widthDp >= 220,
+        showCountPill = widthDp >= 180,
+        showRefreshButton = widthDp >= 200,
+    )
+}
+
+internal fun calendarWidgetLayoutSpec(
+    widthDp: Int,
+    heightDp: Int,
+    totalItems: Int,
+): CalendarWidgetLayoutSpec {
+    // 28dp vertical padding + 44dp header + 9dp divider + 5dp breathing room = 86dp
+    val available = (heightDp - 86).coerceAtLeast(39)
+    val maxRows = fitListRows(
+        availableHeightDp = available,
+        rowHeightDp = 39,
+        moreLineHeightDp = 18,
+        maxCapacity = 5,
+        totalItems = totalItems,
+    )
+    return CalendarWidgetLayoutSpec(
+        maxRows = maxRows,
+        showSubtitle = widthDp >= 195,
+        showWhenPills = widthDp >= 205,
+        showRefreshButton = widthDp >= 200,
+    )
+}
+
+internal fun dashboardWidgetLayoutSpec(
+    widthDp: Int,
+    heightDp: Int,
+    hasNextEvent: Boolean,
+    totalTodos: Int,
+): DashboardWidgetLayoutSpec {
+    // 28dp vertical padding + 42dp header + 9dp divider = 79dp
+    val afterHeader = heightDp - 82
+    val afterEvent = if (hasNextEvent) afterHeader - 46 else afterHeader
+    val todosHeaderHeight = 24
+    val rowHeight = 35
+    val canShowTodos = afterEvent >= todosHeaderHeight + rowHeight
+    val maxTodoRows = if (canShowTodos) {
+        fitListRows(
+            availableHeightDp = afterEvent - todosHeaderHeight,
+            rowHeightDp = rowHeight,
+            moreLineHeightDp = 18,
+            maxCapacity = 3,
+            totalItems = totalTodos,
+        )
+    } else {
+        0
+    }
+    return DashboardWidgetLayoutSpec(
+        showTodosSection = canShowTodos,
+        maxTodoRows = maxTodoRows,
+        showRefreshButton = widthDp >= 265,
+        showTodaySubtitle = widthDp >= 195,
+        showOpenChatButton = widthDp >= 195,
+        showEventWhenPill = widthDp >= 210,
+        showTodoDuePills = widthDp >= 225,
+    )
+}
+
+private fun resolveWidgetSizeDp(
+    manager: AppWidgetManager,
+    appWidgetId: Int,
+    defaultWidthDp: Int,
+    defaultHeightDp: Int,
+): Pair<Int, Int> {
+    val options = runCatching { manager.getAppWidgetOptions(appWidgetId) }.getOrNull()
+    val w = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+    val h = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+    return (if (w > 0) w else defaultWidthDp) to (if (h > 0) h else defaultHeightDp)
 }
 
 /** Pure helpers for widget data projection (also unit-tested). */
@@ -149,6 +282,16 @@ class GerinTodosWidgetProvider : AppWidgetProvider() {
         GerinWidgetRefreshWorker.enqueue(context)
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        renderAll(context, appWidgetManager, intArrayOf(appWidgetId))
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == ACTION_GERIN_WIDGET_REFRESH) {
@@ -187,23 +330,31 @@ class GerinTodosWidgetProvider : AppWidgetProvider() {
             val todayLabel = context.getString(R.string.gerin_calendar_today)
 
             ids.forEach { appWidgetId ->
+                val (widthDp, heightDp) = resolveWidgetSizeDp(manager, appWidgetId, 280, 175)
+                val spec = todosWidgetLayoutSpec(widthDp, heightDp, openTodos.size)
                 val views = RemoteViews(context.packageName, R.layout.widget_gerin_todos)
                 views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, 7101))
                 views.setOnClickPendingIntent(
                     R.id.widget_refresh,
                     refreshIntent(context, GerinTodosWidgetProvider::class.java, 7102),
                 )
+                views.setViewVisibility(R.id.widget_count, if (spec.showCountPill) View.VISIBLE else View.GONE)
                 views.setTextViewText(R.id.widget_count, openTodos.size.toString())
+                views.setViewVisibility(R.id.widget_refresh, if (spec.showRefreshButton) View.VISIBLE else View.GONE)
 
                 for (i in rowIds.indices) {
-                    val item = openTodos.getOrNull(i)
+                    val item = if (i < spec.maxRows) openTodos.getOrNull(i) else null
                     if (item != null) {
                         views.setViewVisibility(rowIds[i], View.VISIBLE)
                         views.setTextViewText(
                             textIds[i],
                             item.text.ifBlank { context.getString(R.string.gerin_todos_untitled) },
                         )
-                        val due = formatWidgetDueDate(item.due, today, todayLabel, locale)
+                        val due = if (spec.showDuePills) {
+                            formatWidgetDueDate(item.due, today, todayLabel, locale)
+                        } else {
+                            null
+                        }
                         if (due != null) {
                             views.setViewVisibility(dueIds[i], View.VISIBLE)
                             views.setTextViewText(dueIds[i], due)
@@ -220,7 +371,7 @@ class GerinTodosWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.widget_more, View.GONE)
                 } else {
                     views.setViewVisibility(R.id.widget_empty, View.GONE)
-                    val remaining = openTodos.size - rowIds.size
+                    val remaining = openTodos.size - spec.maxRows
                     if (remaining > 0) {
                         views.setViewVisibility(R.id.widget_more, View.VISIBLE)
                         views.setTextViewText(R.id.widget_more, "+$remaining")
@@ -238,6 +389,16 @@ class GerinCalendarWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         renderAll(context, appWidgetManager, appWidgetIds)
         GerinWidgetRefreshWorker.enqueue(context)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        renderAll(context, appWidgetManager, intArrayOf(appWidgetId))
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -303,6 +464,8 @@ class GerinCalendarWidgetProvider : AppWidgetProvider() {
             }
 
             ids.forEach { appWidgetId ->
+                val (widthDp, heightDp) = resolveWidgetSizeDp(manager, appWidgetId, 280, 175)
+                val spec = calendarWidgetLayoutSpec(widthDp, heightDp, upcoming.size)
                 val views = RemoteViews(context.packageName, R.layout.widget_gerin_calendar)
                 views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, 7201))
                 views.setOnClickPendingIntent(
@@ -312,10 +475,15 @@ class GerinCalendarWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_day_num, dayNum)
                 views.setTextViewText(R.id.widget_month_short, monthShort)
                 views.setTextViewText(R.id.widget_date_header, headerDate)
+                views.setViewVisibility(
+                    R.id.widget_cal_subtitle,
+                    if (spec.showSubtitle) View.VISIBLE else View.GONE,
+                )
                 views.setTextViewText(R.id.widget_cal_subtitle, subtitle)
+                views.setViewVisibility(R.id.widget_refresh, if (spec.showRefreshButton) View.VISIBLE else View.GONE)
 
                 for (i in rowIds.indices) {
-                    val event = upcoming.getOrNull(i)
+                    val event = if (i < spec.maxRows) upcoming.getOrNull(i) else null
                     if (event != null) {
                         views.setViewVisibility(rowIds[i], View.VISIBLE)
                         views.setImageViewResource(
@@ -326,19 +494,33 @@ class GerinCalendarWidgetProvider : AppWidgetProvider() {
                                 R.drawable.widget_event_accent_bar
                             },
                         )
-                        views.setTextViewText(
-                            whenIds[i],
-                            formatWidgetEventWhen(event, today, todayLabel, allDayLabel, locale),
-                        )
                         views.setTextViewText(titleIds[i], event.title)
+                        if (spec.showWhenPills) {
+                            views.setViewVisibility(whenIds[i], View.VISIBLE)
+                            views.setTextViewText(
+                                whenIds[i],
+                                formatWidgetEventWhen(event, today, todayLabel, allDayLabel, locale),
+                            )
+                        } else {
+                            views.setViewVisibility(whenIds[i], View.GONE)
+                        }
                     } else {
                         views.setViewVisibility(rowIds[i], View.GONE)
                     }
                 }
-                views.setViewVisibility(
-                    R.id.widget_empty,
-                    if (upcoming.isEmpty()) View.VISIBLE else View.GONE,
-                )
+                if (upcoming.isEmpty()) {
+                    views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
+                    views.setViewVisibility(R.id.widget_more, View.GONE)
+                } else {
+                    views.setViewVisibility(R.id.widget_empty, View.GONE)
+                    val remaining = upcoming.size - spec.maxRows
+                    if (remaining > 0) {
+                        views.setViewVisibility(R.id.widget_more, View.VISIBLE)
+                        views.setTextViewText(R.id.widget_more, "+$remaining")
+                    } else {
+                        views.setViewVisibility(R.id.widget_more, View.GONE)
+                    }
+                }
                 manager.updateAppWidget(appWidgetId, views)
             }
         }
@@ -349,6 +531,16 @@ class GerinDashboardWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         renderAll(context, appWidgetManager, appWidgetIds)
         GerinWidgetRefreshWorker.enqueue(context)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        renderAll(context, appWidgetManager, intArrayOf(appWidgetId))
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -378,6 +570,13 @@ class GerinDashboardWidgetProvider : AppWidgetProvider() {
             val allDayLabel = context.getString(R.string.gerin_calendar_all_day)
 
             ids.forEach { appWidgetId ->
+                val (widthDp, heightDp) = resolveWidgetSizeDp(manager, appWidgetId, 280, 240)
+                val spec = dashboardWidgetLayoutSpec(
+                    widthDp = widthDp,
+                    heightDp = heightDp,
+                    hasNextEvent = nextEvent != null,
+                    totalTodos = openTodos.size,
+                )
                 val views = RemoteViews(context.packageName, R.layout.widget_gerin_dashboard)
                 views.setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, 7301))
                 views.setOnClickPendingIntent(R.id.widget_open_chat, openChatIntent(context, 7302))
@@ -385,11 +584,18 @@ class GerinDashboardWidgetProvider : AppWidgetProvider() {
                     R.id.widget_refresh,
                     refreshIntent(context, GerinDashboardWidgetProvider::class.java, 7303),
                 )
+                views.setViewVisibility(R.id.dash_today, if (spec.showTodaySubtitle) View.VISIBLE else View.GONE)
                 views.setTextViewText(R.id.dash_today, todayCompact)
+                views.setViewVisibility(R.id.widget_refresh, if (spec.showRefreshButton) View.VISIBLE else View.GONE)
+                views.setViewVisibility(R.id.widget_open_chat, if (spec.showOpenChatButton) View.VISIBLE else View.GONE)
                 views.setTextViewText(R.id.dash_todo_count, openTodos.size.toString())
 
                 if (nextEvent != null) {
                     views.setViewVisibility(R.id.dash_next_event_box, View.VISIBLE)
+                    views.setViewVisibility(
+                        R.id.dash_event_when,
+                        if (spec.showEventWhenPill) View.VISIBLE else View.GONE,
+                    )
                     views.setTextViewText(
                         R.id.dash_event_when,
                         formatWidgetEventWhen(nextEvent, today, todayLabel, allDayLabel, locale),
@@ -399,15 +605,27 @@ class GerinDashboardWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(R.id.dash_next_event_box, View.GONE)
                 }
 
+                views.setViewVisibility(
+                    R.id.dash_todos_header,
+                    if (spec.showTodosSection) View.VISIBLE else View.GONE,
+                )
                 for (i in todoRowIds.indices) {
-                    val item = openTodos.getOrNull(i)
+                    val item = if (spec.showTodosSection && i < spec.maxTodoRows) {
+                        openTodos.getOrNull(i)
+                    } else {
+                        null
+                    }
                     if (item != null) {
                         views.setViewVisibility(todoRowIds[i], View.VISIBLE)
                         views.setTextViewText(
                             todoTextIds[i],
                             item.text.ifBlank { context.getString(R.string.gerin_todos_untitled) },
                         )
-                        val due = formatWidgetDueDate(item.due, today, todayLabel, locale)
+                        val due = if (spec.showTodoDuePills) {
+                            formatWidgetDueDate(item.due, today, todayLabel, locale)
+                        } else {
+                            null
+                        }
                         if (due != null) {
                             views.setViewVisibility(todoDueIds[i], View.VISIBLE)
                             views.setTextViewText(todoDueIds[i], due)
@@ -418,10 +636,22 @@ class GerinDashboardWidgetProvider : AppWidgetProvider() {
                         views.setViewVisibility(todoRowIds[i], View.GONE)
                     }
                 }
-                views.setViewVisibility(
-                    R.id.widget_empty,
-                    if (openTodos.isEmpty()) View.VISIBLE else View.GONE,
-                )
+                if (!spec.showTodosSection) {
+                    views.setViewVisibility(R.id.widget_empty, View.GONE)
+                    views.setViewVisibility(R.id.dash_more, View.GONE)
+                } else if (openTodos.isEmpty()) {
+                    views.setViewVisibility(R.id.widget_empty, View.VISIBLE)
+                    views.setViewVisibility(R.id.dash_more, View.GONE)
+                } else {
+                    views.setViewVisibility(R.id.widget_empty, View.GONE)
+                    val remaining = openTodos.size - spec.maxTodoRows
+                    if (remaining > 0) {
+                        views.setViewVisibility(R.id.dash_more, View.VISIBLE)
+                        views.setTextViewText(R.id.dash_more, "+$remaining")
+                    } else {
+                        views.setViewVisibility(R.id.dash_more, View.GONE)
+                    }
+                }
                 manager.updateAppWidget(appWidgetId, views)
             }
         }

@@ -8,13 +8,11 @@ import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.data.repository.AppSettings
 import cz.kuclab.hertzchat.data.repository.SettingsRepository
 import cz.kuclab.hertzchat.locale.LocalePrefs
-import cz.kuclab.hertzchat.media.MediaStorage
 import cz.kuclab.hertzchat.update.UpdateChecker
 import cz.kuclab.hertzchat.update.UpdateInstaller
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,21 +34,11 @@ sealed interface UpdateCheckState {
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
-    private val mediaStorage: MediaStorage,
     private val updateChecker: UpdateChecker,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     val settings = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
-
-    private val _mediaBytes = MutableStateFlow(0L)
-    val mediaBytes: StateFlow<Long> = _mediaBytes
-
-    init {
-        viewModelScope.launch(Dispatchers.IO) {
-            _mediaBytes.value = mediaStorage.mediaStorageBytes()
-        }
-    }
 
     val currentVersion: String = BuildConfig.VERSION_NAME
 
@@ -66,13 +54,6 @@ class SettingsViewModel @Inject constructor(
     fun setLanguageCode(value: String) {
         LocalePrefs.setLanguageCode(context, value)
         viewModelScope.launch { settingsRepository.setLanguageCode(value) }
-    }
-
-    fun clearMediaCache() {
-        viewModelScope.launch(Dispatchers.IO) {
-            mediaStorage.clearMedia()
-            _mediaBytes.value = mediaStorage.mediaStorageBytes()
-        }
     }
 
     fun checkForUpdates() {

@@ -132,6 +132,9 @@ fun GlassMenu(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     placement: GlassMenuPlacement = GlassMenuPlacement(),
+    minWidth: Dp = HertzDimensions.MenuMinWidth,
+    maxWidth: Dp = HertzDimensions.MenuMaxWidth,
+    contentPadding: Dp = HertzDimensions.GridLarge,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
@@ -207,8 +210,8 @@ fun GlassMenu(
             ) {
                 GlassSurface(
                     modifier = modifier.widthIn(
-                        min = HertzDimensions.MenuMinWidth,
-                        max = HertzDimensions.MenuMaxWidth,
+                        min = minWidth,
+                        max = maxWidth,
                     ),
                     shape = HertzShapes.Menu,
                     fill = HertzGlass.menuFill(),
@@ -218,8 +221,9 @@ fun GlassMenu(
                     Column(
                         modifier = Modifier
                             .width(IntrinsicSize.Max)
+                            .widthIn(min = minWidth)
                             .heightIn(max = maxHeight)
-                            .padding(HertzDimensions.GridLarge),
+                            .padding(contentPadding),
                     ) {
                         Column(
                             modifier = Modifier
@@ -266,7 +270,7 @@ fun GlassMenuItem(
             .clip(HertzShapes.CardInner)
             .clickable(interactionSource = interactionSource, indication = null, enabled = enabled, onClick = onClick)
             .padding(
-                horizontal = if (compact) HertzDimensions.GridLarge else HertzDimensions.MenuHorizontalPadding,
+                horizontal = if (compact) HertzDimensions.GridMedium else HertzDimensions.MenuHorizontalPadding,
                 vertical = if (compact) HertzDimensions.Grid else HertzDimensions.GridMedium,
             ),
         verticalAlignment = Alignment.CenterVertically,
@@ -293,7 +297,7 @@ fun GlassMenuItem(
                 )
             }
         }
-        if (icon == null && secondaryText == null) {
+        if (icon == null && secondaryText == null && !compact) {
             Text(
                 text,
                 style = MaterialTheme.typography.bodyLarge,

@@ -4,6 +4,7 @@
     <string name="gerin_feature_empty">Тут поки що нічого немає.</string>
     <string name="gerin_feature_error">Не вдалося завантажити дані.</string>
     <string name="gerin_feature_edit">Редагувати</string>
+    <string name="gerin_feature_rename">Перейменувати</string>
     <string name="gerin_feature_saved">Збережено.</string>
     <string name="gerin_feature_deleted">Видалено.</string>
     <string name="gerin_feature_action_failed">Не вдалося завершити дію.</string>
