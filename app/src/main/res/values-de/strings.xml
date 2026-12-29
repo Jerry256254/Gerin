@@ -92,4 +92,13 @@
     <string name="widget_calendar_empty">Keine anstehenden Termine.</string>
     <string name="widget_dashboard_name">Gerin – Übersicht</string>
     <string name="widget_dashboard_description">Nächster Termin, Aufgaben und Schnellzugriff auf den Chat.</string>
+    <string name="widget_preview_todo_1">Zahnarzt anrufen</string>
+    <string name="widget_preview_todo_2">Server-Rechnung bezahlen</string>
+    <string name="widget_preview_todo_3">Unterlagen vorbereiten</string>
+    <string name="widget_preview_event_1">Team-Besprechung</string>
+    <string name="widget_preview_event_2">Mittagessen mit Kunde</string>
+    <string name="widget_preview_event_3">Projekt-Review</string>
+    <string name="widget_preview_date_header">Dienstag · Dezember</string>
+    <string name="widget_preview_month_short">DEZ</string>
+    <string name="widget_preview_today_compact">Di 29. 12.</string>
 </resources>

@@ -12,55 +12,103 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingBottom="8dp">
+        android:paddingBottom="10dp">
 
-        <ImageView
-            android:layout_width="8dp"
-            android:layout_height="8dp"
-            android:layout_marginEnd="8dp"
-            android:contentDescription="@null"
-            android:src="@drawable/widget_dot_red" />
+        <LinearLayout
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/widget_icon_tile"
+            android:gravity="center"
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/widget_date_header"
+            <TextView
+                android:id="@+id/widget_day_num"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="29"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_month_short"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:text="PRO"
+                android:textColor="#FF6B6B"
+                android:textSize="8sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/gerin_profile_open_calendar"
-            android:textColor="#F4F4F8"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_date_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/gerin_profile_open_calendar"
+                android:textColor="#F4F4F8"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_cal_subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/gerin_profile_open_calendar"
+                android:textColor="#9A9DA8"
+                android:textSize="11sp" />
+        </LinearLayout>
 
         <ImageView
             android:id="@+id/widget_refresh"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="@drawable/widget_icon_btn_bg"
             android:contentDescription="@string/gerin_todos_refresh"
-            android:padding="5dp"
+            android:padding="6dp"
             android:src="@drawable/ic_widget_refresh" />
     </LinearLayout>
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginBottom="8dp"
+        android:contentDescription="@null"
+        android:src="@drawable/widget_divider" />
 
     <LinearLayout
         android:id="@+id/cal_row_0"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="7dp"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/cal_when_0"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:maxLines="1"
-            android:textColor="#FF5252"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:id="@+id/cal_bar_0"
+            android:layout_width="3dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="9dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_event_accent_bar" />
 
         <TextView
             android:id="@+id/cal_title_0"
@@ -71,27 +119,44 @@
             android:maxLines="1"
             android:textColor="#F4F4F8"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/cal_when_0"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_due_pill"
+            android:maxLines="1"
+            android:paddingStart="7dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FF6B6B"
+            android:textSize="10.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/cal_row_1"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="7dp"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/cal_when_1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:maxLines="1"
-            android:textColor="#FF5252"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:id="@+id/cal_bar_1"
+            android:layout_width="3dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="9dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_event_accent_bar" />
 
         <TextView
             android:id="@+id/cal_title_1"
@@ -102,27 +167,44 @@
             android:maxLines="1"
             android:textColor="#F4F4F8"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/cal_when_1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_due_pill"
+            android:maxLines="1"
+            android:paddingStart="7dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FF6B6B"
+            android:textSize="10.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/cal_row_2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="7dp"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/cal_when_2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:maxLines="1"
-            android:textColor="#FF5252"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:id="@+id/cal_bar_2"
+            android:layout_width="3dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="9dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_event_accent_bar" />
 
         <TextView
             android:id="@+id/cal_title_2"
@@ -133,27 +215,44 @@
             android:maxLines="1"
             android:textColor="#F4F4F8"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/cal_when_2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_due_pill"
+            android:maxLines="1"
+            android:paddingStart="7dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FF6B6B"
+            android:textSize="10.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/cal_row_3"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="7dp"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/cal_when_3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:maxLines="1"
-            android:textColor="#FF5252"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:id="@+id/cal_bar_3"
+            android:layout_width="3dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="9dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_event_accent_bar" />
 
         <TextView
             android:id="@+id/cal_title_3"
@@ -164,27 +263,44 @@
             android:maxLines="1"
             android:textColor="#F4F4F8"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/cal_when_3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_due_pill"
+            android:maxLines="1"
+            android:paddingStart="7dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FF6B6B"
+            android:textSize="10.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/cal_row_4"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="7dp"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/cal_when_4"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:maxLines="1"
-            android:textColor="#FF5252"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:id="@+id/cal_bar_4"
+            android:layout_width="3dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="9dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_event_accent_bar" />
 
         <TextView
             android:id="@+id/cal_title_4"
@@ -195,13 +311,28 @@
             android:maxLines="1"
             android:textColor="#F4F4F8"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/cal_when_4"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_due_pill"
+            android:maxLines="1"
+            android:paddingStart="7dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FF6B6B"
+            android:textSize="10.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/widget_empty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingTop="8dp"
+        android:paddingTop="6dp"
         android:text="@string/widget_calendar_empty"
         android:textColor="#9A9DA8"
         android:textSize="13sp"

@@ -92,4 +92,13 @@
     <string name="widget_calendar_empty">Ближайших событий нет.</string>
     <string name="widget_dashboard_name">Gerin — Обзор</string>
     <string name="widget_dashboard_description">Ближайшее событие, задачи и быстрый вход в чат.</string>
+    <string name="widget_preview_todo_1">Позвонить стоматологу</string>
+    <string name="widget_preview_todo_2">Оплатить счёт за сервер</string>
+    <string name="widget_preview_todo_3">Подготовить заметки</string>
+    <string name="widget_preview_event_1">Встреча команды</string>
+    <string name="widget_preview_event_2">Обед с клиентом</string>
+    <string name="widget_preview_event_3">Обзор проекта</string>
+    <string name="widget_preview_date_header">Вторник · декабрь</string>
+    <string name="widget_preview_month_short">ДЕК</string>
+    <string name="widget_preview_today_compact">Вт 29. 12.</string>
 </resources>

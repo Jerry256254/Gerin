@@ -92,4 +92,13 @@
     <string name="widget_calendar_empty">Немає найближчих подій.</string>
     <string name="widget_dashboard_name">Gerin — Огляд</string>
     <string name="widget_dashboard_description">Найближча подія, завдання та швидкий вхід у чат.</string>
+    <string name="widget_preview_todo_1">Зателефонувати стоматологу</string>
+    <string name="widget_preview_todo_2">Оплатити рахунок за сервер</string>
+    <string name="widget_preview_todo_3">Підготувати матеріали</string>
+    <string name="widget_preview_event_1">Зустріч команди</string>
+    <string name="widget_preview_event_2">Обід із клієнтом</string>
+    <string name="widget_preview_event_3">Огляд проєкту</string>
+    <string name="widget_preview_date_header">Вівторок · грудень</string>
+    <string name="widget_preview_month_short">ГРУ</string>
+    <string name="widget_preview_today_compact">Вт 29. 12.</string>
 </resources>

@@ -88,4 +88,13 @@ class GerinWidgetsTest {
         assertEquals("Dnes", formatWidgetEventWhen(allDayToday, today, "Dnes", "Celý den", Locale("cs")))
         assertEquals("3. 1. 08:00", formatWidgetEventWhen(futureTimed, today, "Dnes", "Celý den", Locale("cs")))
     }
+
+    @Test
+    fun `formatWidgetDueDate formats ISO dates into concise pills`() {
+        val today = LocalDate.of(2026, 12, 29)
+        assertEquals("Dnes", formatWidgetDueDate("2026-12-29", today, "Dnes", Locale("cs")))
+        assertEquals("30. 12.", formatWidgetDueDate("2026-12-30T09:00:00Z", today, "Dnes", Locale("cs")))
+        assertEquals("brzy", formatWidgetDueDate("  brzy  ", today, "Dnes", Locale("cs")))
+        assertEquals(null, formatWidgetDueDate("   ", today, "Dnes", Locale("cs")))
+    }
 }

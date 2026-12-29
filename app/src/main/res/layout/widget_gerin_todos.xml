@@ -12,14 +12,21 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingBottom="8dp">
+        android:paddingBottom="10dp">
 
-        <ImageView
-            android:layout_width="8dp"
-            android:layout_height="8dp"
-            android:layout_marginEnd="8dp"
-            android:contentDescription="@null"
-            android:src="@drawable/widget_dot_red" />
+        <FrameLayout
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/widget_icon_tile">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_widget_check" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/widget_title"
@@ -39,10 +46,10 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:background="@drawable/widget_pill_tint"
-            android:paddingStart="8dp"
-            android:paddingTop="2dp"
-            android:paddingEnd="8dp"
-            android:paddingBottom="2dp"
+            android:paddingStart="9dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="9dp"
+            android:paddingBottom="3dp"
             android:text="0"
             android:textColor="#FF5252"
             android:textSize="11sp"
@@ -50,29 +57,41 @@
 
         <ImageView
             android:id="@+id/widget_refresh"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="@drawable/widget_icon_btn_bg"
             android:contentDescription="@string/gerin_todos_refresh"
-            android:padding="5dp"
+            android:padding="6dp"
             android:src="@drawable/ic_widget_refresh" />
     </LinearLayout>
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginBottom="8dp"
+        android:contentDescription="@null"
+        android:src="@drawable/widget_divider" />
 
     <LinearLayout
         android:id="@+id/todo_row_0"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="7dp"
         android:visibility="gone">
 
         <ImageView
-            android:layout_width="6dp"
-            android:layout_height="6dp"
-            android:layout_marginEnd="8dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_marginEnd="9dp"
             android:contentDescription="@null"
-            android:src="@drawable/widget_dot_red" />
+            android:src="@drawable/widget_checkbox_ring" />
 
         <TextView
             android:id="@+id/todo_text_0"
@@ -89,9 +108,15 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
+            android:background="@drawable/widget_due_pill"
             android:maxLines="1"
-            android:textColor="#FF5252"
-            android:textSize="11sp"
+            android:paddingStart="7dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FF6B6B"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -99,18 +124,22 @@
         android:id="@+id/todo_row_1"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="7dp"
         android:visibility="gone">
 
         <ImageView
-            android:layout_width="6dp"
-            android:layout_height="6dp"
-            android:layout_marginEnd="8dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_marginEnd="9dp"
             android:contentDescription="@null"
-            android:src="@drawable/widget_dot_red" />
+            android:src="@drawable/widget_checkbox_ring" />
 
         <TextView
             android:id="@+id/todo_text_1"
@@ -127,9 +156,15 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
+            android:background="@drawable/widget_due_pill"
             android:maxLines="1"
-            android:textColor="#FF5252"
-            android:textSize="11sp"
+            android:paddingStart="7dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FF6B6B"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -137,18 +172,22 @@
         android:id="@+id/todo_row_2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="7dp"
         android:visibility="gone">
 
         <ImageView
-            android:layout_width="6dp"
-            android:layout_height="6dp"
-            android:layout_marginEnd="8dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_marginEnd="9dp"
             android:contentDescription="@null"
-            android:src="@drawable/widget_dot_red" />
+            android:src="@drawable/widget_checkbox_ring" />
 
         <TextView
             android:id="@+id/todo_text_2"
@@ -165,9 +204,15 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
+            android:background="@drawable/widget_due_pill"
             android:maxLines="1"
-            android:textColor="#FF5252"
-            android:textSize="11sp"
+            android:paddingStart="7dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FF6B6B"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -175,18 +220,22 @@
         android:id="@+id/todo_row_3"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="7dp"
         android:visibility="gone">
 
         <ImageView
-            android:layout_width="6dp"
-            android:layout_height="6dp"
-            android:layout_marginEnd="8dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_marginEnd="9dp"
             android:contentDescription="@null"
-            android:src="@drawable/widget_dot_red" />
+            android:src="@drawable/widget_checkbox_ring" />
 
         <TextView
             android:id="@+id/todo_text_3"
@@ -203,9 +252,15 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
+            android:background="@drawable/widget_due_pill"
             android:maxLines="1"
-            android:textColor="#FF5252"
-            android:textSize="11sp"
+            android:paddingStart="7dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FF6B6B"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -213,18 +268,22 @@
         android:id="@+id/todo_row_4"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/widget_row_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingTop="4dp"
-        android:paddingBottom="4dp"
+        android:paddingStart="10dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="7dp"
         android:visibility="gone">
 
         <ImageView
-            android:layout_width="6dp"
-            android:layout_height="6dp"
-            android:layout_marginEnd="8dp"
+            android:layout_width="12dp"
+            android:layout_height="12dp"
+            android:layout_marginEnd="9dp"
             android:contentDescription="@null"
-            android:src="@drawable/widget_dot_red" />
+            android:src="@drawable/widget_checkbox_ring" />
 
         <TextView
             android:id="@+id/todo_text_4"
@@ -241,9 +300,15 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
+            android:background="@drawable/widget_due_pill"
             android:maxLines="1"
-            android:textColor="#FF5252"
-            android:textSize="11sp"
+            android:paddingStart="7dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="7dp"
+            android:paddingBottom="2dp"
+            android:textColor="#FF6B6B"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -251,17 +316,17 @@
         android:id="@+id/widget_more"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingTop="4dp"
-        android:textColor="#FF5252"
+        android:paddingStart="4dp"
+        android:paddingTop="2dp"
+        android:textColor="#9A9DA8"
         android:textSize="11sp"
-        android:textStyle="bold"
         android:visibility="gone" />
 
     <TextView
         android:id="@+id/widget_empty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingTop="8dp"
+        android:paddingTop="6dp"
         android:text="@string/gerin_todos_empty_open"
         android:textColor="#9A9DA8"
         android:textSize="13sp"

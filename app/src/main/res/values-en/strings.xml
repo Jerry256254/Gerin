@@ -92,4 +92,13 @@
     <string name="widget_calendar_empty">No upcoming events.</string>
     <string name="widget_dashboard_name">Gerin – Overview</string>
     <string name="widget_dashboard_description">Next event, top TODOs, and quick access to chat.</string>
+    <string name="widget_preview_todo_1">Call the dentist</string>
+    <string name="widget_preview_todo_2">Pay server invoice</string>
+    <string name="widget_preview_todo_3">Prepare meeting notes</string>
+    <string name="widget_preview_event_1">Team standup</string>
+    <string name="widget_preview_event_2">Client lunch</string>
+    <string name="widget_preview_event_3">Project review</string>
+    <string name="widget_preview_date_header">Tuesday · December</string>
+    <string name="widget_preview_month_short">DEC</string>
+    <string name="widget_preview_today_compact">Tue 29. 12.</string>
     </resources>

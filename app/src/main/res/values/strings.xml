@@ -94,4 +94,13 @@
     <string name="widget_calendar_empty">Žádné nadcházející události.</string>
     <string name="widget_dashboard_name">Gerin – Přehled</string>
     <string name="widget_dashboard_description">Nejbližší událost, úkoly a rychlý vstup do chatu.</string>
+    <string name="widget_preview_todo_1">Zavolat zubaři</string>
+    <string name="widget_preview_todo_2">Zaplatit fakturu za server</string>
+    <string name="widget_preview_todo_3">Připravit podklady ke schůzce</string>
+    <string name="widget_preview_event_1">Porada s týmem</string>
+    <string name="widget_preview_event_2">Oběd s klientem</string>
+    <string name="widget_preview_event_3">Kontrola projektu</string>
+    <string name="widget_preview_date_header">Úterý · prosinec</string>
+    <string name="widget_preview_month_short">PRO</string>
+    <string name="widget_preview_today_compact">Út 29. 12.</string>
     </resources>

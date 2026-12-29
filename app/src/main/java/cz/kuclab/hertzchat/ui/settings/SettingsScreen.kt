@@ -225,8 +225,16 @@ fun SettingsScreen(
                             }
                         }
                         item(key = "notifications-card") {
+                            val showBackgroundAction = agentState.notifyEnabled && !ignoringBatteryOpt
                             HertzListRow {
-                                SettingsCompactCard(verticalPadding = HertzDimensions.GridMedium) {
+                                SettingsCompactCard(
+                                    topPadding = HertzDimensions.GridMedium,
+                                    bottomPadding = if (showBackgroundAction) {
+                                        HertzDimensions.CardPadding
+                                    } else {
+                                        HertzDimensions.GridMedium
+                                    },
+                                ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -292,7 +300,7 @@ fun SettingsScreen(
                                         } else {
                                             Column(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                                                verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
                                             ) {
                                                 Text(
                                                     text = stringResource(R.string.settings_background_restricted_hint),
@@ -663,13 +671,20 @@ private fun SettingsCard(content: @Composable androidx.compose.foundation.layout
 @Composable
 private fun SettingsCompactCard(
     verticalPadding: Dp = HertzDimensions.GridLarge,
+    topPadding: Dp = verticalPadding,
+    bottomPadding: Dp = verticalPadding,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     AppCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = HertzDimensions.CardPadding, vertical = verticalPadding)
+                .padding(
+                    start = HertzDimensions.CardPadding,
+                    end = HertzDimensions.CardPadding,
+                    top = topPadding,
+                    bottom = bottomPadding,
+                )
                 .animateContentSize(HertzMotion.containerSpec()),
             content = content,
         )
