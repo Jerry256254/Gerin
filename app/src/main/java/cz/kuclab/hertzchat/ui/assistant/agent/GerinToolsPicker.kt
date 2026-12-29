@@ -44,6 +44,9 @@ import cz.kuclab.hertzchat.ui.common.HertzGlass
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzIcons
 import cz.kuclab.hertzchat.ui.theme.HertzShapes
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 
 /** Web-like attachment/tool menu pages. Photos and Files remain attachments. */
 enum class GerinToolMenuPage { ROOT, SPACES, OFFICE, TODO }
@@ -75,13 +78,28 @@ internal fun agentToolRowEnabled(selected: List<AgentTool>, candidate: AgentTool
 internal fun toolTileSubtitle(
     selected: List<AgentTool>,
     tool: AgentTool,
-    fallback: String,
+    fallback: String?,
     addedLabel: String,
     unavailableLabel: String,
-): String = when {
+): String? = when {
     selected.contains(tool) -> addedLabel
     !isValidOutgoingAgentTool(tool) -> unavailableLabel
     else -> fallback
+}
+
+/**
+ * Informative secondary line for an existing Space inside the composer picker:
+ * prefers its real description or alternate title, then falls back to its last
+ * update date instead of repeating a generic "Space" word.
+ */
+internal fun spacePickerSubtitle(space: AgentSpace, locale: Locale = Locale.getDefault()): String? {
+    space.description?.trim()?.takeIf { it.isNotBlank() }?.let { return it }
+    space.title?.trim()?.takeIf { it.isNotBlank() && !it.equals(space.name, ignoreCase = true) }?.let { return it }
+    val ts = space.updatedAtEpochMs.takeIf { it > 0L } ?: space.createdAtEpochMs.takeIf { it > 0L }
+    if (ts != null) {
+        return DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(ts))
+    }
+    return null
 }
 
 /**
@@ -209,7 +227,6 @@ fun GerinToolsPicker(
                     val createTool = newSpaceAgentTool()
                     val addedLabel = stringResource(R.string.gerin_tools_added)
                     val unavailableLabel = stringResource(R.string.gerin_tools_unavailable)
-                    val spaceSubtitle = stringResource(R.string.gerin_tools_space)
                     GlassMenuItem(
                         text = stringResource(R.string.gerin_tools_create_space),
                         secondaryText = toolTileSubtitle(
@@ -234,7 +251,7 @@ fun GerinToolsPicker(
                             secondaryText = toolTileSubtitle(
                                 selected = selected,
                                 tool = tool,
-                                fallback = spaceSubtitle,
+                                fallback = spacePickerSubtitle(space),
                                 addedLabel = addedLabel,
                                 unavailableLabel = unavailableLabel,
                             ),
@@ -465,7 +482,7 @@ private fun ToolRow(
     )
 }
 
-/** Selected-tool chips rendered above the composer; tapping a chip removes it. */
+/** Selected-tool chips rendered above the composer on the user's side; tapping removes a chip. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GerinSelectedToolChips(
@@ -476,7 +493,7 @@ fun GerinSelectedToolChips(
     if (tools.isEmpty()) return
     FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap),
+        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap, Alignment.End),
         verticalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap),
     ) {
         tools.forEach { tool -> SelectedToolChip(tool = tool, onRemove = onRemove) }
@@ -486,6 +503,7 @@ fun GerinSelectedToolChips(
 @Composable
 private fun SelectedToolChip(tool: AgentTool, onRemove: (AgentTool) -> Unit) {
     // Pinned Spaces in the composer stay text-only (no Space SVG icon).
+    // Match the user's outgoing red bubble tone so attached tools/Spaces clearly belong to the user.
     HertzCompactPill(
         text = agentToolDisplayLabel(tool),
         leadingIcon = if (tool.type == "space") null else agentToolIcon(tool),
@@ -493,7 +511,8 @@ private fun SelectedToolChip(tool: AgentTool, onRemove: (AgentTool) -> Unit) {
         trailingDescription = stringResource(R.string.gerin_tools_remove),
         onTrailingClick = { onRemove(tool) },
         onClick = { onRemove(tool) },
-        fill = HertzGlass.fillPinned(),
+        fill = HertzGlass.bubbleMine(),
+        contentColor = MaterialTheme.colorScheme.onPrimary,
     )
 }
 

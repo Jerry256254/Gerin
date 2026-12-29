@@ -126,6 +126,19 @@ class GerinAgentMessageMapperTest {
         assertTrue(row.structuredContent!!.blocks.any { it is cz.kuclab.hertzchat.network.agent.features.AgentContentBlock.Widget })
     }
 
+    @Test
+    fun `tool-only outgoing messages skip empty text bubble and refresh cache when tools change`() {
+        val tool = cz.kuclab.hertzchat.network.agent.AgentTool(type = "space", name = "Aircraft Register", id = "space1")
+        val toolOnly = message("", fromMe = true, final = true).copy(messageId = "tool-only-1", tools = listOf(tool))
+        val row = gerinAgentMessageRows(listOf(toolOnly)).single()
+        assertNull(row.group)
+        assertEquals(listOf(tool), row.message.tools)
+
+        val updated = toolOnly.copy(tools = listOf(tool, cz.kuclab.hertzchat.network.agent.AgentTool(type = "office", name = "Word")))
+        val updatedRow = gerinAgentMessageRows(listOf(updated)).single()
+        assertEquals(2, updatedRow.message.tools.size)
+    }
+
     private fun attachment(name: String, mime: String, local: Boolean) = AgentAttachment(
         attachmentId = "file1",
         fileName = name,

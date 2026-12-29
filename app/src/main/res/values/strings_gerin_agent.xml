@@ -38,8 +38,8 @@
     <string name="gerin_agent_notification_channel">Gerin</string>
     <string name="gerin_agent_error_notification">Úloha Gerina selhala. Otevři chat pro podrobnosti.</string>
     <string name="gerin_agent_profile_open">Otevřít profil Gerina</string>
-    <string name="gerin_agent_soul">SOUL</string>
-    <string name="gerin_agent_memory">PAMĚŤ</string>
+    <string name="gerin_agent_soul">Soul</string>
+    <string name="gerin_agent_memory">Paměť</string>
     <string name="gerin_agent_handle_with_care">PŘISTUPOVAT OPATRNĚ</string>
     <string name="gerin_agent_spaces">Spaces</string>
     <string name="gerin_agent_password_manager">Vault</string>

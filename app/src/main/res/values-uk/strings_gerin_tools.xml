@@ -8,11 +8,11 @@
     <string name="gerin_tools_photos">Фото</string>
     <string name="gerin_tools_photos_desc">Прикріпити зображення</string>
     <string name="gerin_tools_files">Файли</string>
-    <string name="gerin_tools_files_desc">Прикріпити будь-який файл</string>
+    <string name="gerin_tools_files_desc">Прикріпити файл</string>
     <string name="gerin_tools_spaces">Простори</string>
-    <string name="gerin_tools_spaces_desc">Використати ваш простір</string>
-    <string name="gerin_tools_office_desc">Word, Excel або PowerPoint</string>
-    <string name="gerin_tools_video_desc">Створити motion-графіку</string>
+    <string name="gerin_tools_spaces_desc">З ваших Spaces</string>
+    <string name="gerin_tools_office_desc">Документи Office</string>
+    <string name="gerin_tools_video_desc">Motion-графіка</string>
     <string name="gerin_tools_choose_space">Виберіть простір</string>
     <string name="gerin_tools_create_space">Створити новий простір</string>
     <string name="gerin_tools_create_space_desc">Нехай Gerin створить його</string>
@@ -24,9 +24,9 @@
     <string name="gerin_tools_powerpoint_desc">Презентація PowerPoint</string>
     <string name="gerin_tools_unavailable">Не можна використовувати в чаті</string>
     <string name="gerin_tools_todo">To-do</string>
-    <string name="gerin_tools_todo_desc">Завдання для мене або для Gerin</string>
+    <string name="gerin_tools_todo_desc">Завдання тобі / Gerin</string>
     <string name="gerin_tools_todo_for_me">Для мене</string>
-    <string name="gerin_tools_todo_for_me_desc">Додати до мого списку завдань</string>
+    <string name="gerin_tools_todo_for_me_desc">У мій список</string>
     <string name="gerin_tools_todo_for_gerin">Для Gerin</string>
     <string name="gerin_tools_todo_for_gerin_desc">Дати завдання Gerin</string>
     <string name="gerin_tools_todo_placeholder">Напиши завдання…</string>

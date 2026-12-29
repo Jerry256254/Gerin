@@ -38,8 +38,8 @@
     <string name="gerin_agent_notification_channel">Gerin</string>
     <string name="gerin_agent_error_notification">The Gerin task failed. Open the chat for details.</string>
     <string name="gerin_agent_profile_open">Open Gerin profile</string>
-    <string name="gerin_agent_soul">SOUL</string>
-    <string name="gerin_agent_memory">MEMORY</string>
+    <string name="gerin_agent_soul">Soul</string>
+    <string name="gerin_agent_memory">Memory</string>
     <string name="gerin_agent_handle_with_care">HANDLE WITH CARE</string>
     <string name="gerin_agent_spaces">Spaces</string>
     <string name="gerin_agent_password_manager">Vault</string>

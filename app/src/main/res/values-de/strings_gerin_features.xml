@@ -51,8 +51,8 @@
     <string name="gerin_files_pick_failed">Die Datei konnte nicht gelesen werden.</string>
     <string name="gerin_gallery_title">Galerie</string>
     <string name="gerin_gallery_subtitle">Öffentlicher Katalog veröffentlichter Spaces.</string>
-    <string name="gerin_gallery_search_label">Galerie durchsuchen</string>
-    <string name="gerin_gallery_search_placeholder">Name, Beschreibung oder Thema…</string>
+    <string name="gerin_gallery_search_label">Suchen</string>
+    <string name="gerin_gallery_search_placeholder">Suchen…</string>
     <string name="gerin_gallery_empty">Die Galerie hat keine Spaces zurückgegeben.</string>
     <string name="gerin_gallery_public_note">Die Galerie ist öffentlich und erfordert keine Anmeldung.</string>
     <string name="gerin_vault_subtitle">Gespeicherte Zugangsdaten. Die App liest niemals bestehende Passwörter.</string>
@@ -200,7 +200,7 @@
     <string name="gerin_account_timezone_title">Zeitzone</string>
     <string name="gerin_account_timezone_value_label">Zeitzone</string>
     <string name="gerin_account_usage_subtitle">Abonnement, Kontingent und Verbrauch deines Gerin-Kontos.</string>
-    <string name="gerin_account_usage_title">Usage</string>
+    <string name="gerin_account_usage_title">Nutzung</string>
     <string name="gerin_account_usage_totals">Nachrichten: %1$d</string>
     <string name="gerin_profile_drawer_workspace">Workspace</string>
     <string name="gerin_profile_drawer_connectors">Konnektoren</string>
@@ -289,4 +289,20 @@
     <string name="gerin_brain_reset_view">Karte zentrieren</string>
     <string name="gerin_brain_connections">%1$d Links</string>
     <string name="gerin_brain_open_note">Öffnen</string>
+    <string name="gerin_chat_menu_schedules">Zeitpläne</string>
+    <string name="gerin_schedule_type_once">Einmalig</string>
+    <string name="gerin_schedule_type_daily">Täglich</string>
+    <string name="gerin_schedule_type_weekly">Wöchentlich</string>
+    <string name="gerin_schedule_every_day">Jeden Tag</string>
+    <string name="gerin_schedule_every_few_days">Alle %1$d Tage</string>
+    <string name="gerin_schedule_every_days">Alle %1$d Tage</string>
+    <string name="gerin_schedule_every_hour">Jede Stunde</string>
+    <string name="gerin_schedule_every_hours">Alle %1$d Std.</string>
+    <string name="gerin_schedule_every_minutes">Alle %1$d Min.</string>
+    <string name="gerin_schedule_status_active">Aktiv</string>
+    <string name="gerin_schedule_status_paused">Pausiert</string>
+    <string name="gerin_schedule_status_finished">Beendet</string>
+    <string name="gerin_schedule_status_failed">Fehler</string>
+    <string name="gerin_schedule_status_pending">Ausstehend</string>
+    <string name="gerin_schedule_outcome_ok">Erfolgreich</string>
 </resources>

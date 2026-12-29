@@ -100,6 +100,34 @@ class GerinToolsPickerTest {
     }
 
     @Test
+    fun `space picker subtitle prefers description then title then date instead of generic Space`() {
+        val withDesc = space().copy(description = "Fleet tracker", title = "Other")
+        assertEquals("Fleet tracker", spacePickerSubtitle(withDesc))
+
+        val withTitle = space().copy(title = "Czech Aircraft Registry")
+        assertEquals("Czech Aircraft Registry", spacePickerSubtitle(withTitle))
+
+        val withSameTitle = space().copy(title = "Aircraft Register")
+        assertEquals(null, spacePickerSubtitle(withSameTitle))
+
+        val withTimestamp = space().copy(updatedAtEpochMs = 1798500000000L)
+        assertNotNull(spacePickerSubtitle(withTimestamp))
+
+        assertEquals(null, spacePickerSubtitle(space()))
+    }
+
+    @Test
+    fun `schedule intervals decompose into human days hours and minutes`() {
+        assertEquals(ScheduleIntervalHuman(ScheduleIntervalUnit.DAYS, 14), decomposeScheduleIntervalMinutes(20160))
+        assertEquals(ScheduleIntervalHuman(ScheduleIntervalUnit.DAYS, 1), decomposeScheduleIntervalMinutes(1440))
+        assertEquals(ScheduleIntervalHuman(ScheduleIntervalUnit.HOURS, 2), decomposeScheduleIntervalMinutes(120))
+        assertEquals(ScheduleIntervalHuman(ScheduleIntervalUnit.HOURS, 1), decomposeScheduleIntervalMinutes(60))
+        assertEquals(ScheduleIntervalHuman(ScheduleIntervalUnit.MINUTES, 45), decomposeScheduleIntervalMinutes(45))
+        assertNotNull(parseIsoInstantEpochMsOrNull("2026-12-30T09:34:00.000Z"))
+        assertEquals(null, parseIsoInstantEpochMsOrNull("not-a-timestamp"))
+    }
+
+    @Test
     fun `all new tool icon paths parse`() {
         listOf(
             HertzIcons.Photos,

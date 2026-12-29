@@ -51,8 +51,8 @@
     <string name="gerin_files_pick_failed">Could not read the file.</string>
     <string name="gerin_gallery_title">Gallery</string>
     <string name="gerin_gallery_subtitle">Public catalog of published Spaces.</string>
-    <string name="gerin_gallery_search_label">Search Gallery</string>
-    <string name="gerin_gallery_search_placeholder">Name, description or topic…</string>
+    <string name="gerin_gallery_search_label">Search</string>
+    <string name="gerin_gallery_search_placeholder">Search…</string>
     <string name="gerin_gallery_empty">Gallery returned no Spaces.</string>
     <string name="gerin_gallery_public_note">Gallery is public and does not require sign-in.</string>
     <string name="gerin_vault_subtitle">Saved credentials. The app never reads existing passwords.</string>
@@ -289,4 +289,20 @@
     <string name="gerin_brain_reset_view">Center map</string>
     <string name="gerin_brain_connections">%1$d links</string>
     <string name="gerin_brain_open_note">Open</string>
+    <string name="gerin_chat_menu_schedules">Schedules</string>
+    <string name="gerin_schedule_type_once">Once</string>
+    <string name="gerin_schedule_type_daily">Daily</string>
+    <string name="gerin_schedule_type_weekly">Weekly</string>
+    <string name="gerin_schedule_every_day">Every day</string>
+    <string name="gerin_schedule_every_few_days">Every %1$d days</string>
+    <string name="gerin_schedule_every_days">Every %1$d days</string>
+    <string name="gerin_schedule_every_hour">Every hour</string>
+    <string name="gerin_schedule_every_hours">Every %1$d h</string>
+    <string name="gerin_schedule_every_minutes">Every %1$d min</string>
+    <string name="gerin_schedule_status_active">Active</string>
+    <string name="gerin_schedule_status_paused">Paused</string>
+    <string name="gerin_schedule_status_finished">Finished</string>
+    <string name="gerin_schedule_status_failed">Failed</string>
+    <string name="gerin_schedule_status_pending">Pending</string>
+    <string name="gerin_schedule_outcome_ok">Success</string>
 </resources>

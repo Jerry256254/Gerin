@@ -38,8 +38,8 @@
     <string name="gerin_agent_notification_channel">Gerin</string>
     <string name="gerin_agent_error_notification">Die Gerin-Aufgabe ist fehlgeschlagen. Öffne den Chat für Details.</string>
     <string name="gerin_agent_profile_open">Gerin-Profil öffnen</string>
-    <string name="gerin_agent_soul">SEELE</string>
-    <string name="gerin_agent_memory">GEDÄCHTNIS</string>
+    <string name="gerin_agent_soul">Seele</string>
+    <string name="gerin_agent_memory">Gedächtnis</string>
     <string name="gerin_agent_handle_with_care">VORSICHTIG VERWENDEN</string>
     <string name="gerin_agent_spaces">Spaces</string>
     <string name="gerin_agent_password_manager">Vault</string>

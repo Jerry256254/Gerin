@@ -38,8 +38,8 @@
     <string name="gerin_agent_notification_channel">Gerin</string>
     <string name="gerin_agent_error_notification">La tâche Gerin a échoué. Ouvrez le chat pour plus de détails.</string>
     <string name="gerin_agent_profile_open">Ouvrir le profil de Gerin</string>
-    <string name="gerin_agent_soul">ÂME</string>
-    <string name="gerin_agent_memory">MÉMOIRE</string>
+    <string name="gerin_agent_soul">Âme</string>
+    <string name="gerin_agent_memory">Mémoire</string>
     <string name="gerin_agent_handle_with_care">À UTILISER AVEC PRUDENCE</string>
     <string name="gerin_agent_spaces">Spaces</string>
     <string name="gerin_agent_password_manager">Vault</string>

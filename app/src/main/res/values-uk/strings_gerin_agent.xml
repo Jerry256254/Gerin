@@ -38,8 +38,8 @@
     <string name="gerin_agent_notification_channel">Gerin</string>
     <string name="gerin_agent_error_notification">Завдання Gerin завершилося помилкою. Відкрийте чат для деталей.</string>
     <string name="gerin_agent_profile_open">Відкрити профіль Gerin</string>
-    <string name="gerin_agent_soul">ДУША</string>
-    <string name="gerin_agent_memory">ПАМ’ЯТЬ</string>
+    <string name="gerin_agent_soul">Душа</string>
+    <string name="gerin_agent_memory">Пам’ять</string>
     <string name="gerin_agent_handle_with_care">ВИКОРИСТОВУВАТИ ОБЕРЕЖНО</string>
     <string name="gerin_agent_spaces">Spaces</string>
     <string name="gerin_agent_password_manager">Vault</string>

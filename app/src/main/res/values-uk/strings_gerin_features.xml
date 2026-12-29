@@ -51,8 +51,8 @@
     <string name="gerin_files_pick_failed">Не вдалося прочитати файл.</string>
     <string name="gerin_gallery_title">Галерея</string>
     <string name="gerin_gallery_subtitle">Публічний каталог опублікованих Spaces.</string>
-    <string name="gerin_gallery_search_label">Пошук у Галереї</string>
-    <string name="gerin_gallery_search_placeholder">Назва, опис або тема…</string>
+    <string name="gerin_gallery_search_label">Знайти</string>
+    <string name="gerin_gallery_search_placeholder">Пошук…</string>
     <string name="gerin_gallery_empty">Галерея не повернула жодного Space.</string>
     <string name="gerin_gallery_public_note">Галерея публічна і не потребує входу.</string>
     <string name="gerin_vault_subtitle">Збережені облікові дані. Застосунок ніколи не читає наявні паролі.</string>
@@ -200,7 +200,7 @@
     <string name="gerin_account_timezone_title">Часовий пояс</string>
     <string name="gerin_account_timezone_value_label">Часовий пояс</string>
     <string name="gerin_account_usage_subtitle">Підписка, ліміт і використання твого облікового запису Gerin.</string>
-    <string name="gerin_account_usage_title">Usage</string>
+    <string name="gerin_account_usage_title">Використання</string>
     <string name="gerin_account_usage_totals">Повідомлень: %1$d</string>
     <string name="gerin_profile_drawer_workspace">Робочий простір</string>
     <string name="gerin_profile_drawer_connectors">Конектори</string>
@@ -289,4 +289,20 @@
     <string name="gerin_brain_reset_view">Центрувати карту</string>
     <string name="gerin_brain_connections">%1$d зв’язків</string>
     <string name="gerin_brain_open_note">Відкрити</string>
+    <string name="gerin_chat_menu_schedules">Плани</string>
+    <string name="gerin_schedule_type_once">Одноразово</string>
+    <string name="gerin_schedule_type_daily">Щодня</string>
+    <string name="gerin_schedule_type_weekly">Щотижня</string>
+    <string name="gerin_schedule_every_day">Щодня</string>
+    <string name="gerin_schedule_every_few_days">Кожні %1$d дні</string>
+    <string name="gerin_schedule_every_days">Кожні %1$d днів</string>
+    <string name="gerin_schedule_every_hour">Щогодини</string>
+    <string name="gerin_schedule_every_hours">Кожні %1$d год</string>
+    <string name="gerin_schedule_every_minutes">Кожні %1$d хв</string>
+    <string name="gerin_schedule_status_active">Активна</string>
+    <string name="gerin_schedule_status_paused">На паузі</string>
+    <string name="gerin_schedule_status_finished">Завершено</string>
+    <string name="gerin_schedule_status_failed">Помилка</string>
+    <string name="gerin_schedule_status_pending">Очікує</string>
+    <string name="gerin_schedule_outcome_ok">Успішно</string>
 </resources>

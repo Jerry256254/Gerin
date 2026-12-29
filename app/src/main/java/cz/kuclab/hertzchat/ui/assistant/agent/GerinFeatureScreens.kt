@@ -30,7 +30,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -511,9 +514,19 @@ private fun SpacesFeature(
                     HertzTextField(
                         value = galleryQuery,
                         onValueChange = { galleryQuery = it },
-                        placeholder = { Text(stringResource(R.string.gerin_gallery_search_placeholder)) },
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.gerin_gallery_search_placeholder),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         leadingIcon = { Icon(HertzIcons.Search, contentDescription = null) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(
+                            onSearch = { if (!galleryBusy) viewModel.searchGallery(galleryQuery) },
+                        ),
                         enabled = !galleryBusy,
                         modifier = Modifier.weight(1f),
                     )
@@ -1787,12 +1800,28 @@ private fun VaultFeature(
                 }
             }
             item(key = "security-note") {
-                Text(
-                    text = stringResource(R.string.gerin_vault_password_never_returned),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = HertzDimensions.Grid),
-                )
+                AppCard(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = HertzDimensions.CardPadding, vertical = HertzDimensions.GridLarge),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+                    ) {
+                        Icon(
+                            imageVector = HertzIcons.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+                        )
+                        Text(
+                            text = stringResource(R.string.gerin_vault_password_never_returned),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
         }
     }

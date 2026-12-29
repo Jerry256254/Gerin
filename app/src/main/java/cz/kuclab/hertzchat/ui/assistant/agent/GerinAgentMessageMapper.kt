@@ -172,6 +172,7 @@ private fun agentMessageStamp(message: AgentMessage): Int = listOf(
     message.contentJson,
     message.spacesJson,
     message.handoverJson,
+    message.tools,
     message.attachments.map { it.attachmentId to it.localPath },
     message.retryAvailable,
 ).hashCode()
@@ -235,7 +236,7 @@ private fun mapGerinAgentMessageRow(
             structuredContent == null
         val hasText = message.text.isNotBlank() ||
             structuredContent != null ||
-            (message.attachments.isEmpty() && !handoverOnly)
+            (message.attachments.isEmpty() && message.tools.isEmpty() && !handoverOnly)
         val batchId = if (message.attachments.size + (if (hasText) 1 else 0) > 1) message.messageId else null
         var index = 0
         val total = message.attachments.size + (if (hasText) 1 else 0)

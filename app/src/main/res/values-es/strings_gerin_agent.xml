@@ -38,8 +38,8 @@
     <string name="gerin_agent_notification_channel">Gerin</string>
     <string name="gerin_agent_error_notification">La tarea de Gerin ha fallado. Abre el chat para ver los detalles.</string>
     <string name="gerin_agent_profile_open">Abrir el perfil de Gerin</string>
-    <string name="gerin_agent_soul">ALMA</string>
-    <string name="gerin_agent_memory">MEMORIA</string>
+    <string name="gerin_agent_soul">Alma</string>
+    <string name="gerin_agent_memory">Memoria</string>
     <string name="gerin_agent_handle_with_care">MANIPULAR CON CUIDADO</string>
     <string name="gerin_agent_spaces">Spaces</string>
     <string name="gerin_agent_password_manager">Vault</string>

@@ -67,6 +67,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
@@ -635,6 +637,22 @@ fun GerinAgentScreen(
             )
 
             if (composerVisible) {
+                // Smooth dark OLED edge scrim underneath the floating composer so
+                // scrolled messages fade cleanly and never peek out below the input bar.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(composerSpace + HertzDimensions.GridLarge)
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Transparent,
+                                0.42f to Color(0xCC000000),
+                                0.78f to Color(0xFF000000),
+                                1.0f to Color(0xFF000000),
+                            ),
+                        ),
+                )
                 AgentComposer(
                     draft = draft,
                     pending = pending,
@@ -1211,9 +1229,12 @@ private fun AgentMessageRow(
 ) {
     val message = row.message
     val structuredContent = row.structuredContent
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = if (message.fromMe) Alignment.End else Alignment.Start,
+    ) {
         val group = row.group
-        if (message.deleted || (group == null && message.handoverJson.isNullOrBlank())) {
+        if (message.deleted || (group == null && message.handoverJson.isNullOrBlank() && message.tools.isEmpty())) {
             Box(
                 modifier = Modifier.fillMaxWidth(),
                 contentAlignment = if (message.fromMe) Alignment.CenterEnd else Alignment.CenterStart,
@@ -1272,39 +1293,52 @@ private fun AgentMessageRow(
             )
         }
         if (row.spaceCards.isNotEmpty() || row.structuredSpaces.isNotEmpty()) {
-            FlowRow(
+            Box(
                 modifier = Modifier
-                    .align(Alignment.Start)
+                    .fillMaxWidth()
                     .padding(top = HertzDimensions.GridMedium),
-                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap),
-                verticalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap),
+                contentAlignment = if (message.fromMe) Alignment.CenterEnd else Alignment.CenterStart,
             ) {
-                row.spaceCards.forEach { space ->
-                    GerinMessageSpaceCard(
-                        space = space,
-                        onClick = { onOpenSpace(space) },
-                    )
-                }
-                row.structuredSpaces.forEach { space ->
-                    GerinStructuredSpaceCard(
-                        space = space,
-                        labels = widgetLabels,
-                        onOpen = if (space.canOpen) {
-                            { onOpenStructuredSpace(space) }
-                        } else {
-                            null
-                        },
-                    )
+                FlowRow(
+                    modifier = Modifier.widthIn(max = HertzDimensions.MessageBubbleMaxWidth),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        HertzDimensions.ControlGap,
+                        if (message.fromMe) Alignment.End else Alignment.Start,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap),
+                ) {
+                    row.spaceCards.forEach { space ->
+                        GerinMessageSpaceCard(
+                            space = space,
+                            onClick = { onOpenSpace(space) },
+                        )
+                    }
+                    row.structuredSpaces.forEach { space ->
+                        GerinStructuredSpaceCard(
+                            space = space,
+                            labels = widgetLabels,
+                            onOpen = if (space.canOpen) {
+                                { onOpenStructuredSpace(space) }
+                            } else {
+                                null
+                            },
+                        )
+                    }
                 }
             }
         }
         if (message.tools.isNotEmpty()) {
-            AgentReadOnlyToolChips(
-                tools = message.tools,
+            Box(
                 modifier = Modifier
-                    .align(if (message.fromMe) Alignment.End else Alignment.Start)
-                    .padding(top = HertzDimensions.GridMedium),
-            )
+                    .fillMaxWidth()
+                    .padding(top = if (group != null) HertzDimensions.Grid else HertzDimensions.NoSpace),
+                contentAlignment = if (message.fromMe) Alignment.CenterEnd else Alignment.CenterStart,
+            ) {
+                AgentReadOnlyToolChips(
+                    tools = message.tools,
+                    fromMe = message.fromMe,
+                )
+            }
         }
         val handover = remember(message.handoverJson) {
             cz.kuclab.hertzchat.network.agent.GerinHandoverJson.decode(message.handoverJson)
@@ -1574,7 +1608,7 @@ private fun ChatAgentMenuSheet(
             ChatMenuTile(GerinFeature.MEMORY, R.string.gerin_agent_memory, HertzIcons.Memory),
             ChatMenuTile(GerinFeature.SPACES, R.string.gerin_agent_spaces, HertzIcons.Spaces),
             ChatMenuTile(GerinFeature.FILES, R.string.gerin_files_title, HertzIcons.Files),
-            ChatMenuTile(GerinFeature.SCHEDULES, R.string.gerin_account_schedules_title, HertzIcons.Clock),
+            ChatMenuTile(GerinFeature.SCHEDULES, R.string.gerin_chat_menu_schedules, HertzIcons.Clock),
             ChatMenuTile(GerinFeature.SKILLS, R.string.gerin_account_skills_title, HertzIcons.Sparkles),
             ChatMenuTile(GerinFeature.BEHAVIOR, R.string.gerin_account_agent_behavior_label, HertzIcons.Sliders),
             ChatMenuTile(GerinFeature.DREAMS, R.string.gerin_account_dreams_title, HertzIcons.Moon),
@@ -1714,23 +1748,34 @@ private fun ChatRoomsPlaceholderSheet() {
     }
 }
 
-/** Tool chips echoed on a received agent message. */
+/** Tool chips echoed on a chat message, styled and aligned to the sender's side. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AgentReadOnlyToolChips(
     tools: List<AgentTool>,
+    fromMe: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val pillFill = if (fromMe) HertzGlass.bubbleMine() else HertzGlass.fill()
+    val pillContentColor = if (fromMe) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        HertzGlass.contentOnGlass()
+    }
     FlowRow(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap),
+        modifier = modifier.widthIn(max = HertzDimensions.MessageBubbleMaxWidth),
+        horizontalArrangement = Arrangement.spacedBy(
+            HertzDimensions.ControlGap,
+            if (fromMe) Alignment.End else Alignment.Start,
+        ),
         verticalArrangement = Arrangement.spacedBy(HertzDimensions.ControlGap),
     ) {
         tools.forEach { tool ->
             HertzCompactPill(
                 text = agentToolDisplayLabel(tool),
                 leadingIcon = if (tool.type == "space") null else agentToolIcon(tool),
-                fill = HertzGlass.fill(),
+                fill = pillFill,
+                contentColor = pillContentColor,
             )
         }
     }

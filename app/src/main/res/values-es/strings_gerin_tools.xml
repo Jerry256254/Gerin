@@ -8,11 +8,11 @@
     <string name="gerin_tools_photos">Fotos</string>
     <string name="gerin_tools_photos_desc">Adjuntar imágenes</string>
     <string name="gerin_tools_files">Archivos</string>
-    <string name="gerin_tools_files_desc">Adjuntar cualquier archivo</string>
+    <string name="gerin_tools_files_desc">Adjuntar un archivo</string>
     <string name="gerin_tools_spaces">Espacios</string>
-    <string name="gerin_tools_spaces_desc">Usa uno de tus Spaces</string>
-    <string name="gerin_tools_office_desc">Word, Excel o PowerPoint</string>
-    <string name="gerin_tools_video_desc">Crear un video de motion graphics</string>
+    <string name="gerin_tools_spaces_desc">De tus Spaces</string>
+    <string name="gerin_tools_office_desc">Documentos Office</string>
+    <string name="gerin_tools_video_desc">Motion graphics</string>
     <string name="gerin_tools_choose_space">Elegir un espacio</string>
     <string name="gerin_tools_create_space">Crear nuevo espacio</string>
     <string name="gerin_tools_create_space_desc">Deja que Gerin lo cree</string>
@@ -24,9 +24,9 @@
     <string name="gerin_tools_powerpoint_desc">Presentación de PowerPoint</string>
     <string name="gerin_tools_unavailable">No se puede usar en el chat</string>
     <string name="gerin_tools_todo">To-do</string>
-    <string name="gerin_tools_todo_desc">Tarea para mí o para Gerin</string>
+    <string name="gerin_tools_todo_desc">Tarea para ti / Gerin</string>
     <string name="gerin_tools_todo_for_me">Para mí</string>
-    <string name="gerin_tools_todo_for_me_desc">Añadir a mi lista de tareas</string>
+    <string name="gerin_tools_todo_for_me_desc">A mi lista de tareas</string>
     <string name="gerin_tools_todo_for_gerin">Para Gerin</string>
     <string name="gerin_tools_todo_for_gerin_desc">Asignar una tarea a Gerin</string>
     <string name="gerin_tools_todo_placeholder">Escribe la tarea…</string>

@@ -64,8 +64,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import java.text.Normalizer
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
+import java.time.format.TextStyle
 import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.network.agent.account.AccountBrainList
 import cz.kuclab.hertzchat.network.agent.account.AccountBrainNode
@@ -1064,14 +1066,139 @@ internal fun AccountSchedulesFeature(
     }
 }
 
-private fun formatSchedule(schedule: AccountSchedule): String = buildList {
-    schedule.type?.let(::add)
-    schedule.minutes?.let { add("$it min") }
-    schedule.time?.let(::add)
-    schedule.timezone?.let(::add)
-    if (schedule.days.isNotEmpty()) add(schedule.days.joinToString(","))
-    schedule.at?.let(::add)
-}.joinToString(" · ").ifBlank { "—" }
+internal data class ScheduleIntervalHuman(
+    val unit: ScheduleIntervalUnit,
+    val count: Int,
+)
+
+internal enum class ScheduleIntervalUnit { DAYS, HOURS, MINUTES }
+
+internal fun decomposeScheduleIntervalMinutes(minutes: Int): ScheduleIntervalHuman = when {
+    minutes >= 1440 && minutes % 1440 == 0 -> ScheduleIntervalHuman(ScheduleIntervalUnit.DAYS, minutes / 1440)
+    minutes >= 60 && minutes % 60 == 0 -> ScheduleIntervalHuman(ScheduleIntervalUnit.HOURS, minutes / 60)
+    else -> ScheduleIntervalHuman(ScheduleIntervalUnit.MINUTES, minutes)
+}
+
+internal fun parseIsoInstantEpochMsOrNull(value: String?): Long? {
+    val trimmed = value?.trim()?.takeIf { it.isNotBlank() } ?: return null
+    return runCatching { Instant.parse(trimmed).toEpochMilli() }.getOrNull()
+}
+
+private fun formatScheduleDays(days: List<Int>, locale: Locale = Locale.getDefault()): String? {
+    if (days.isEmpty()) return null
+    val labels = days.mapNotNull { day ->
+        val dow = when (day) {
+            0, 7 -> DayOfWeek.SUNDAY
+            in 1..6 -> DayOfWeek.of(day)
+            else -> null
+        }
+        dow?.getDisplayName(TextStyle.SHORT, locale)
+    }.distinct()
+    return labels.takeIf { it.isNotEmpty() }?.joinToString(", ")
+}
+
+@Composable
+private fun formatScheduleHuman(schedule: AccountSchedule, nextRunAtEpochMs: Long?): String {
+    val type = schedule.type?.lowercase(Locale.ROOT)
+    val parts = buildList {
+        when (type) {
+            "once" -> {
+                add(stringResource(R.string.gerin_schedule_type_once))
+                val atEpoch = parseIsoInstantEpochMsOrNull(schedule.at) ?: nextRunAtEpochMs
+                if (atEpoch != null) {
+                    add(formatTimestamp(atEpoch))
+                } else {
+                    schedule.at?.takeIf { it.isNotBlank() }?.let(::add)
+                }
+            }
+            "interval" -> {
+                val mins = schedule.minutes
+                if (mins != null && mins > 0) {
+                    val human = decomposeScheduleIntervalMinutes(mins)
+                    add(
+                        when (human.unit) {
+                            ScheduleIntervalUnit.DAYS -> when {
+                                human.count == 1 -> stringResource(R.string.gerin_schedule_every_day)
+                                human.count in 2..4 -> stringResource(R.string.gerin_schedule_every_few_days, human.count)
+                                else -> stringResource(R.string.gerin_schedule_every_days, human.count)
+                            }
+                            ScheduleIntervalUnit.HOURS -> if (human.count == 1) {
+                                stringResource(R.string.gerin_schedule_every_hour)
+                            } else {
+                                stringResource(R.string.gerin_schedule_every_hours, human.count)
+                            }
+                            ScheduleIntervalUnit.MINUTES ->
+                                stringResource(R.string.gerin_schedule_every_minutes, human.count)
+                        },
+                    )
+                } else {
+                    schedule.type?.let(::add)
+                }
+            }
+            "daily" -> {
+                add(stringResource(R.string.gerin_schedule_type_daily))
+                schedule.time?.takeIf { it.isNotBlank() }?.let(::add)
+            }
+            "weekly" -> {
+                add(stringResource(R.string.gerin_schedule_type_weekly))
+                formatScheduleDays(schedule.days)?.let(::add)
+                schedule.time?.takeIf { it.isNotBlank() }?.let(::add)
+            }
+            else -> {
+                schedule.type?.let(::add)
+                schedule.minutes?.takeIf { it > 0 }?.let { mins ->
+                    val human = decomposeScheduleIntervalMinutes(mins)
+                    add(
+                        when (human.unit) {
+                            ScheduleIntervalUnit.DAYS -> when {
+                                human.count == 1 -> stringResource(R.string.gerin_schedule_every_day)
+                                human.count in 2..4 -> stringResource(R.string.gerin_schedule_every_few_days, human.count)
+                                else -> stringResource(R.string.gerin_schedule_every_days, human.count)
+                            }
+                            ScheduleIntervalUnit.HOURS -> if (human.count == 1) {
+                                stringResource(R.string.gerin_schedule_every_hour)
+                            } else {
+                                stringResource(R.string.gerin_schedule_every_hours, human.count)
+                            }
+                            ScheduleIntervalUnit.MINUTES ->
+                                stringResource(R.string.gerin_schedule_every_minutes, human.count)
+                        },
+                    )
+                }
+                schedule.time?.takeIf { it.isNotBlank() }?.let(::add)
+                formatScheduleDays(schedule.days)?.let(::add)
+                val atEpoch = parseIsoInstantEpochMsOrNull(schedule.at)
+                if (atEpoch != null) {
+                    add(formatTimestamp(atEpoch))
+                } else {
+                    schedule.at?.takeIf { it.isNotBlank() }?.let(::add)
+                }
+            }
+        }
+    }
+    if (parts.isNotEmpty()) return parts.joinToString(" · ")
+    return nextRunAtEpochMs?.let(::formatTimestamp) ?: "—"
+}
+
+@Composable
+private fun localizedScheduleStatus(status: String): String = when (status.lowercase(Locale.ROOT)) {
+    "active" -> stringResource(R.string.gerin_schedule_status_active)
+    "paused" -> stringResource(R.string.gerin_schedule_status_paused)
+    "finished", "completed", "done" -> stringResource(R.string.gerin_schedule_status_finished)
+    "failed", "error" -> stringResource(R.string.gerin_schedule_status_failed)
+    "pending", "running", "claimed" -> stringResource(R.string.gerin_schedule_status_pending)
+    else -> status.replaceFirstChar { it.titlecase(Locale.getDefault()) }
+}
+
+@Composable
+private fun localizedScheduleOutcome(outcome: String?): String? {
+    val clean = outcome?.trim()?.takeIf { it.isNotBlank() } ?: return null
+    return when (clean.lowercase(Locale.ROOT)) {
+        "ok", "success", "succeeded" -> stringResource(R.string.gerin_schedule_outcome_ok)
+        "error", "failed" -> stringResource(R.string.gerin_schedule_status_failed)
+        else -> clean
+    }
+}
 
 @Composable
 private fun ScheduleTaskCard(
@@ -1088,7 +1215,8 @@ private fun ScheduleTaskCard(
         label = "scheduleExpand",
     )
     val isPaused = task.status?.equals("paused", ignoreCase = true) == true
-    val scheduleSummary = task.schedule?.let(::formatSchedule)
+    val scheduleSummary = task.schedule?.let { formatScheduleHuman(it, task.nextRunAtEpochMs) }
+        ?: task.nextRunAtEpochMs?.let(::formatTimestamp)
     AppCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = { expanded = !expanded },
@@ -1133,7 +1261,7 @@ private fun ScheduleTaskCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = task.status,
+                            text = localizedScheduleStatus(task.status),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isPaused) HertzGlass.accentText() else HertzGlass.contentOnGlass(),
                             maxLines = 1,
@@ -1174,7 +1302,7 @@ private fun ScheduleTaskCard(
                     )
                     AccountStatusLine(
                         stringResource(R.string.gerin_account_schedule_last_outcome_label),
-                        task.lastOutcome,
+                        localizedScheduleOutcome(task.lastOutcome),
                     )
                     if (task.pending != null) {
                         Text(
