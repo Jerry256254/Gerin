@@ -281,4 +281,12 @@
     <string name="gerin_calendar_time_to">To</string>
     <string name="gerin_calendar_select_dates_hint">Tap a day or start–end range</string>
     <string name="gerin_calendar_pick_time_title">Select time</string>
+    <string name="gerin_calendar_from_todo">From TODOs</string>
+    <string name="gerin_calendar_read_only">TODO events can’t be edited in the calendar. Edit them in your TODO list.</string>
+    <string name="gerin_brain_view_map">Map</string>
+    <string name="gerin_brain_view_list">List</string>
+    <string name="gerin_brain_tap_hint">Tap a node · pinch to zoom</string>
+    <string name="gerin_brain_reset_view">Center map</string>
+    <string name="gerin_brain_connections">%1$d links</string>
+    <string name="gerin_brain_open_note">Open</string>
 </resources>

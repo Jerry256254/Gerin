@@ -344,28 +344,54 @@ class GerinFeaturesViewModel @Inject constructor(
         input: AccountCalendarEventInput,
         onResult: (Boolean) -> Unit = {},
     ) {
+        if (event.readOnly) {
+            publishNotice("CALENDAR_READ_ONLY")
+            onResult(false)
+            return
+        }
         publishNotice(null)
         viewModelScope.launch {
             val saved = accountRepository.updateCalendarEvent(event.id, event.revision, input)
             if (saved) {
                 publishNotice("SAVED")
-            } else if (accountRepository.calendarEvents.value.errorCode == "E_VERSION_CONFLICT") {
-                publishNotice("CALENDAR_CONFLICT")
-                loadAgendaMonth(_agendaMonth.value)
+            } else {
+                when (accountRepository.calendarEvents.value.errorCode) {
+                    "E_VERSION_CONFLICT" -> {
+                        publishNotice("CALENDAR_CONFLICT")
+                        loadAgendaMonth(_agendaMonth.value)
+                    }
+                    "E_READ_ONLY" -> {
+                        publishNotice("CALENDAR_READ_ONLY")
+                        loadAgendaMonth(_agendaMonth.value)
+                    }
+                }
             }
             onResult(saved)
         }
     }
 
     fun deleteCalendarEvent(event: AccountCalendarEvent, onResult: (Boolean) -> Unit = {}) {
+        if (event.readOnly) {
+            publishNotice("CALENDAR_READ_ONLY")
+            onResult(false)
+            return
+        }
         publishNotice(null)
         viewModelScope.launch {
             val deleted = accountRepository.deleteCalendarEvent(event.id, event.revision)
             if (deleted) {
                 publishNotice("DELETED")
-            } else if (accountRepository.calendarEvents.value.errorCode == "E_VERSION_CONFLICT") {
-                publishNotice("CALENDAR_CONFLICT")
-                loadAgendaMonth(_agendaMonth.value)
+            } else {
+                when (accountRepository.calendarEvents.value.errorCode) {
+                    "E_VERSION_CONFLICT" -> {
+                        publishNotice("CALENDAR_CONFLICT")
+                        loadAgendaMonth(_agendaMonth.value)
+                    }
+                    "E_READ_ONLY" -> {
+                        publishNotice("CALENDAR_READ_ONLY")
+                        loadAgendaMonth(_agendaMonth.value)
+                    }
+                }
             }
             onResult(deleted)
         }

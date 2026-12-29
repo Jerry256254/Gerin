@@ -281,4 +281,12 @@
     <string name="gerin_calendar_time_to">À</string>
     <string name="gerin_calendar_select_dates_hint">Touchez un jour ou une plage</string>
     <string name="gerin_calendar_pick_time_title">Choisir l’heure</string>
+    <string name="gerin_calendar_from_todo">Des tâches</string>
+    <string name="gerin_calendar_read_only">Les événements issus des tâches ne peuvent pas être modifiés dans le calendrier.</string>
+    <string name="gerin_brain_view_map">Carte</string>
+    <string name="gerin_brain_view_list">Liste</string>
+    <string name="gerin_brain_tap_hint">Touchez un nœud · pincez pour zoomer</string>
+    <string name="gerin_brain_reset_view">Centrer la carte</string>
+    <string name="gerin_brain_connections">%1$d liens</string>
+    <string name="gerin_brain_open_note">Ouvrir</string>
 </resources>

@@ -130,8 +130,9 @@ internal fun FeaturePage(
     noticeCode: String?,
     content: LazyListScope.() -> Unit,
 ) {
-    val domainConflictHandled = errorCode == "E_VERSION_CONFLICT" &&
-        (noticeCode == "BEHAVIOR_CONFLICT" || noticeCode == "CALENDAR_CONFLICT")
+    val domainConflictHandled =
+        (errorCode == "E_VERSION_CONFLICT" && (noticeCode == "BEHAVIOR_CONFLICT" || noticeCode == "CALENDAR_CONFLICT")) ||
+            (errorCode == "E_READ_ONLY" && noticeCode == "CALENDAR_READ_ONLY")
     val hazeState = remember { HazeState() }
     Box(
         modifier = Modifier
@@ -2073,6 +2074,7 @@ internal fun featureErrorText(code: String): String = stringResource(
         "E_GMAIL_REJECTED" -> R.string.gerin_account_error_gmail_rejected
         "E_CALENDAR_SYNC_FAILED" -> R.string.gerin_account_error_calendar_sync
         "E_PAST_ONCE" -> R.string.gerin_account_error_past_once
+        "E_READ_ONLY" -> R.string.gerin_calendar_read_only
         "E_UNAVAILABLE" -> R.string.gerin_account_error_unavailable
         "CONTRACT_OR_NETWORK_ERROR", "VAULT_NETWORK_ERROR", "VAULT_CONTRACT_ERROR",
         "VAULT_SESSION_ERROR", "VAULT_REQUEST_FAILED" -> R.string.gerin_feature_error
@@ -2099,6 +2101,7 @@ internal fun featureNoticeText(code: String): String = stringResource(
         "BEHAVIOR_PROFILE_INCOMPLETE" -> R.string.gerin_account_behavior_incomplete
         "BEHAVIOR_CONFLICT" -> R.string.gerin_account_behavior_conflict
         "CALENDAR_CONFLICT" -> R.string.gerin_calendar_conflict
+        "CALENDAR_READ_ONLY" -> R.string.gerin_calendar_read_only
         "LINK_COPIED" -> R.string.gerin_feature_link_copied
         "COPY_FAILED" -> R.string.gerin_feature_copy_failed
         "OPEN_FAILED" -> R.string.gerin_feature_open_failed

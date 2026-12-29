@@ -281,4 +281,12 @@
     <string name="gerin_calendar_time_to">До</string>
     <string name="gerin_calendar_select_dates_hint">Нажмите день или диапазон дат</string>
     <string name="gerin_calendar_pick_time_title">Выбрать время</string>
+    <string name="gerin_calendar_from_todo">Из задач</string>
+    <string name="gerin_calendar_read_only">События из списка задач нельзя редактировать в календаре.</string>
+    <string name="gerin_brain_view_map">Карта</string>
+    <string name="gerin_brain_view_list">Список</string>
+    <string name="gerin_brain_tap_hint">Нажми на узел · масштабируй пальцами</string>
+    <string name="gerin_brain_reset_view">Центрировать карту</string>
+    <string name="gerin_brain_connections">%1$d связей</string>
+    <string name="gerin_brain_open_note">Открыть</string>
 </resources>

@@ -281,4 +281,12 @@
     <string name="gerin_calendar_time_to">Bis</string>
     <string name="gerin_calendar_select_dates_hint">Tippe auf einen Tag oder Zeitraum</string>
     <string name="gerin_calendar_pick_time_title">Zeit wählen</string>
+    <string name="gerin_calendar_from_todo">Aus Aufgaben</string>
+    <string name="gerin_calendar_read_only">Aufgaben-Termine können im Kalender nicht bearbeitet werden.</string>
+    <string name="gerin_brain_view_map">Karte</string>
+    <string name="gerin_brain_view_list">Liste</string>
+    <string name="gerin_brain_tap_hint">Knoten antippen · mit Fingern zoomen</string>
+    <string name="gerin_brain_reset_view">Karte zentrieren</string>
+    <string name="gerin_brain_connections">%1$d Links</string>
+    <string name="gerin_brain_open_note">Öffnen</string>
 </resources>

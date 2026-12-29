@@ -1,23 +1,34 @@
 package cz.kuclab.hertzchat.ui.assistant.agent
 
+import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -26,23 +37,37 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import java.text.Normalizer
 import java.time.Instant
 import java.time.ZoneId
 import cz.kuclab.hertzchat.R
+import cz.kuclab.hertzchat.network.agent.account.AccountBrainList
 import cz.kuclab.hertzchat.network.agent.account.AccountBrainNode
 import cz.kuclab.hertzchat.network.agent.account.AccountConnectorProvider
 import cz.kuclab.hertzchat.network.agent.account.AccountDreamFile
@@ -56,8 +81,10 @@ import cz.kuclab.hertzchat.network.agent.account.isValidGmailAppPassword
 import cz.kuclab.hertzchat.network.agent.account.isValidIanaTimeZone
 import cz.kuclab.hertzchat.ui.common.AppCard
 import cz.kuclab.hertzchat.ui.common.AtomSpinner
+import cz.kuclab.hertzchat.ui.common.GlassBar
 import cz.kuclab.hertzchat.ui.common.GlassDivider
 import cz.kuclab.hertzchat.ui.common.GlassPillButton
+import cz.kuclab.hertzchat.ui.common.GlassSurface
 import cz.kuclab.hertzchat.ui.common.GlassTextButton
 import cz.kuclab.hertzchat.ui.common.HertzAlertDialog
 import cz.kuclab.hertzchat.ui.common.HertzGlass
@@ -69,8 +96,14 @@ import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzIcons
 import cz.kuclab.hertzchat.ui.theme.HertzMotion
 import cz.kuclab.hertzchat.ui.theme.HertzShapes
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * Native account-management screens for the live Durry account contract.
@@ -1297,6 +1330,8 @@ private fun ReadOnlyDetailPage(
 
 // ---------- brain ----------
 
+private enum class BrainViewMode { MAP, LIST }
+
 @Composable
 internal fun AccountBrainFeature(
     viewModel: GerinFeaturesViewModel,
@@ -1306,6 +1341,7 @@ internal fun AccountBrainFeature(
     val state by viewModel.accountBrain.collectAsState()
     val nodeState by viewModel.accountBrainNode.collectAsState()
     var selectedNode by remember { mutableStateOf<AccountBrainNode?>(null) }
+    var viewMode by rememberSaveable { mutableStateOf(BrainViewMode.MAP) }
     val brain = state.data
 
     val current = selectedNode
@@ -1326,6 +1362,87 @@ internal fun AccountBrainFeature(
         return
     }
 
+    val openNode: (AccountBrainNode) -> Unit = { node ->
+        selectedNode = node
+        viewModel.loadBrainNode(node.id)
+    }
+
+    if (viewMode == BrainViewMode.MAP) {
+        val hazeState = remember { HazeState() }
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .haze(hazeState, HertzGlass.hazeStyle())
+                    .padding(
+                        start = HertzDimensions.ScreenPadding,
+                        end = HertzDimensions.ScreenPadding,
+                        top = HertzDimensions.BarContentTop,
+                        bottom = HertzDimensions.ScreenPadding,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+            ) {
+                BrainViewModeSwitch(
+                    mode = viewMode,
+                    onSelect = { viewMode = it },
+                )
+                if (noticeCode != null) {
+                    FeatureMessage(text = featureNoticeText(noticeCode), error = false)
+                }
+                if (state.errorCode != null) {
+                    FeatureMessage(text = featureErrorText(state.errorCode!!), error = true)
+                }
+                when {
+                    brain == null && state.busy -> {
+                        AppCard(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(HertzDimensions.CardPadding),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
+                            ) {
+                                AtomSpinner(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    size = HertzDimensions.IconSize,
+                                )
+                                Text(
+                                    text = stringResource(R.string.gerin_feature_loading),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    brain == null -> {
+                        FeatureEmpty(stringResource(R.string.gerin_feature_empty))
+                    }
+                    brain.nodes.isEmpty() -> {
+                        BrainCountsHeader(brain)
+                        FeatureEmpty(stringResource(R.string.gerin_account_brain_empty))
+                    }
+                    else -> {
+                        BrainCountsHeader(brain)
+                        BrainGraphCanvasCard(
+                            brain = brain,
+                            onOpenNode = openNode,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                        )
+                    }
+                }
+            }
+            GlassBar(
+                title = stringResource(R.string.gerin_account_brain_title),
+                hazeState = hazeState,
+                onBack = onBack,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+        }
+        return
+    }
+
     FeaturePage(
         title = stringResource(R.string.gerin_account_brain_title),
         subtitle = "",
@@ -1334,38 +1451,18 @@ internal fun AccountBrainFeature(
         errorCode = state.errorCode,
         noticeCode = noticeCode,
     ) {
+        item(key = "brain-mode-switch") {
+            BrainViewModeSwitch(
+                mode = viewMode,
+                onSelect = { viewMode = it },
+            )
+        }
         if (brain == null && !state.busy) {
             item(key = "empty") { FeatureEmpty(stringResource(R.string.gerin_feature_empty)) }
         }
         if (brain != null) {
             item(key = "counts") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = HertzDimensions.Grid),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(
-                            R.string.gerin_account_brain_counts,
-                            brain.nodes.size,
-                            brain.edges.size,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (brain.brokenLinks.isNotEmpty()) {
-                        Text(
-                            text = stringResource(
-                                R.string.gerin_account_brain_broken,
-                                brain.brokenLinks.size,
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                }
+                BrainCountsHeader(brain)
             }
             if (brain.nodes.isEmpty()) {
                 item(key = "no-nodes") {
@@ -1383,10 +1480,7 @@ internal fun AccountBrainFeature(
                                 if (index > 0) GlassDivider()
                                 BrainNodeRow(
                                     node = node,
-                                    onOpen = {
-                                        selectedNode = node
-                                        viewModel.loadBrainNode(node.id)
-                                    },
+                                    onOpen = { openNode(node) },
                                 )
                             }
                         }
@@ -1395,6 +1489,490 @@ internal fun AccountBrainFeature(
             }
         }
     }
+}
+
+@Composable
+private fun BrainViewModeSwitch(
+    mode: BrainViewMode,
+    onSelect: (BrainViewMode) -> Unit,
+) {
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = HertzShapes.Control,
+        fill = HertzGlass.fill(),
+        shadowElevation = HertzDimensions.NoElevation,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(HertzDimensions.Grid),
+            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+        ) {
+            listOf(
+                BrainViewMode.MAP to stringResource(R.string.gerin_brain_view_map),
+                BrainViewMode.LIST to stringResource(R.string.gerin_brain_view_list),
+            ).forEach { (itemMode, label) ->
+                val selected = mode == itemMode
+                val fill by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    animationSpec = HertzMotion.microSpec(),
+                    label = "brainModeFill",
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(HertzShapes.Pill)
+                        .background(fill)
+                        .clickable(role = Role.Tab) { onSelect(itemMode) }
+                        .padding(vertical = HertzDimensions.GridMedium, horizontal = HertzDimensions.GridLarge),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrainCountsHeader(brain: AccountBrainList) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = HertzDimensions.Grid),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(
+                R.string.gerin_account_brain_counts,
+                brain.nodes.size,
+                brain.edges.size,
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (brain.brokenLinks.isNotEmpty()) {
+            Text(
+                text = stringResource(
+                    R.string.gerin_account_brain_broken,
+                    brain.brokenLinks.size,
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BrainGraphCanvasCard(
+    brain: AccountBrainList,
+    onOpenNode: (AccountBrainNode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val layout by produceState<BrainGraphLayout?>(initialValue = null, key1 = brain) {
+        value = withContext(Dispatchers.Default) {
+            computeBrainGraphLayout(brain)
+        }
+    }
+    var zoom by remember(brain) { mutableFloatStateOf(1f) }
+    var pan by remember(brain) { mutableStateOf(Offset.Zero) }
+    var highlightedNodeId by remember(brain) { mutableStateOf<String?>(null) }
+
+    val presentTypes = remember(brain) {
+        brain.nodes
+            .mapNotNull { it.type?.lowercase()?.takeIf { t -> t.isNotBlank() } }
+            .distinct()
+            .sortedBy { brainTypeOrder(it) }
+    }
+    val highlightedNode = remember(layout, highlightedNodeId) {
+        val id = highlightedNodeId ?: return@remember null
+        layout?.nodes?.firstOrNull { it.id == id }
+    }
+    val isTransformed = zoom != 1f || pan != Offset.Zero
+
+    val labelPaint = remember(density) {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            textSize = with(density) { 11.sp.toPx() }
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        }
+    }
+    val labelBoldPaint = remember(density) {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            textSize = with(density) { 11.5.sp.toPx() }
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+    }
+
+    GlassSurface(
+        modifier = modifier,
+        shape = HertzShapes.Card,
+        fill = HertzGlass.fillRaised(),
+        shadowElevation = HertzDimensions.NoElevation,
+    ) {
+        val currentLayout = layout
+        if (currentLayout == null) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                AtomSpinner(
+                    color = MaterialTheme.colorScheme.primary,
+                    size = HertzDimensions.IconSize,
+                )
+            }
+            return@GlassSurface
+        }
+
+        val hitRadiusPx = with(density) { 28.dp.toPx() }
+        val accentRed = MaterialTheme.colorScheme.primary
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(currentLayout) {
+                        detectTransformGestures { centroid, gesturePan, gestureZoom, _ ->
+                            val oldZoom = zoom
+                            val newZoom = (oldZoom * gestureZoom).coerceIn(0.45f, 4.5f)
+                            val factor = newZoom / oldZoom
+                            val center = Offset(size.width * 0.5f, size.height * 0.5f)
+                            val anchor = centroid - center
+                            val nextX = (pan.x - anchor.x) * factor + anchor.x + gesturePan.x
+                            val nextY = (pan.y - anchor.y) * factor + anchor.y + gesturePan.y
+                            val maxPanX = size.width * newZoom * 1.4f
+                            val maxPanY = size.height * newZoom * 1.4f
+                            pan = Offset(
+                                x = nextX.coerceIn(-maxPanX, maxPanX),
+                                y = nextY.coerceIn(-maxPanY, maxPanY),
+                            )
+                            zoom = newZoom
+                        }
+                    }
+                    .pointerInput(currentLayout) {
+                        detectTapGestures { tap ->
+                            val hit = hitTestBrainGraphNode(
+                                tap = tap,
+                                canvasSize = size.toSize(),
+                                layout = currentLayout,
+                                zoom = zoom,
+                                pan = pan,
+                                hitRadiusPx = hitRadiusPx,
+                            )
+                            if (hit == null) {
+                                highlightedNodeId = null
+                            } else if (highlightedNodeId == hit.id) {
+                                onOpenNode(hit)
+                            } else {
+                                highlightedNodeId = hit.id
+                            }
+                        }
+                    },
+            ) {
+                if (size.width <= 0f || size.height <= 0f) return@Canvas
+
+                // Subtle vault dot grid for spatial orientation during pan & zoom
+                val gridSpacing = (32.dp.toPx() * zoom).coerceIn(20.dp.toPx(), 72.dp.toPx())
+                val startX = ((size.width * 0.5f + pan.x) % gridSpacing + gridSpacing) % gridSpacing
+                val startY = ((size.height * 0.5f + pan.y) % gridSpacing + gridSpacing) % gridSpacing
+                val dotRadius = 1.dp.toPx()
+                val dotColor = Color.White.copy(alpha = 0.045f)
+                var gx = startX
+                while (gx < size.width) {
+                    var gy = startY
+                    while (gy < size.height) {
+                        drawCircle(dotColor, dotRadius, Offset(gx, gy))
+                        gy += gridSpacing
+                    }
+                    gx += gridSpacing
+                }
+
+                val selectedId = highlightedNodeId
+                val selectedNeighbors = if (selectedId != null) {
+                    currentLayout.neighbors[selectedId].orEmpty()
+                } else {
+                    emptySet()
+                }
+
+                val screenPositions = HashMap<String, Offset>(currentLayout.nodes.size)
+                currentLayout.nodes.forEach { node ->
+                    val pos = currentLayout.positions[node.id] ?: return@forEach
+                    screenPositions[node.id] = brainWorldToScreen(
+                        pos = pos,
+                        canvasSize = size,
+                        maxExtent = currentLayout.maxExtent,
+                        zoom = zoom,
+                        pan = pan,
+                    )
+                }
+
+                // 1. Edges
+                val normalEdgeColor = Color.White.copy(alpha = 0.16f)
+                val dimEdgeColor = Color.White.copy(alpha = 0.05f)
+                val activeEdgeColor = accentRed.copy(alpha = 0.88f)
+                val normalStroke = 1.dp.toPx()
+                val dimStroke = 0.8.dp.toPx()
+                val activeStroke = 1.75.dp.toPx()
+
+                currentLayout.edges.forEach { edge ->
+                    val a = screenPositions[edge.from] ?: return@forEach
+                    val b = screenPositions[edge.to] ?: return@forEach
+                    val incident = selectedId != null && (edge.from == selectedId || edge.to == selectedId)
+                    val color = when {
+                        selectedId == null -> normalEdgeColor
+                        incident -> activeEdgeColor
+                        else -> dimEdgeColor
+                    }
+                    drawLine(
+                        color = color,
+                        start = a,
+                        end = b,
+                        strokeWidth = when {
+                            selectedId == null -> normalStroke
+                            incident -> activeStroke
+                            else -> dimStroke
+                        },
+                    )
+                }
+
+                // 2. Nodes and labels
+                val nodeScale = sqrt(zoom).coerceIn(0.75f, 1.8f)
+                val labelGap = 13.dp.toPx()
+                val ringOffset = 4.dp.toPx()
+                val ringStroke = 2.dp.toPx()
+                val neighborRingStroke = 1.25.dp.toPx()
+                val showAllLabels = zoom >= 1.25f || (currentLayout.nodes.size <= 26 && zoom >= 0.85f)
+
+                currentLayout.nodes.forEach { node ->
+                    val center = screenPositions[node.id] ?: return@forEach
+                    val degree = currentLayout.degrees[node.id] ?: 0
+                    val isSelected = node.id == selectedId
+                    val isNeighbor = node.id in selectedNeighbors
+                    val isHub = brainTypeOrder(node.type) <= 1 || degree >= 3
+
+                    val baseDp = 5.5f + min(degree, 8) * 0.9f + if (brainTypeOrder(node.type) <= 1) 1.5f else 0f
+                    val radius = baseDp.dp.toPx() * nodeScale
+
+                    val alpha = when {
+                        selectedId == null -> 0.95f
+                        isSelected -> 1f
+                        isNeighbor -> 0.95f
+                        else -> 0.22f
+                    }
+                    val nodeColor = brainNodeColor(node.type).copy(alpha = alpha)
+
+                    if (isSelected) {
+                        drawCircle(
+                            color = accentRed,
+                            radius = radius + ringOffset,
+                            center = center,
+                            style = Stroke(width = ringStroke),
+                        )
+                    } else if (isNeighbor) {
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.35f),
+                            radius = radius + ringOffset * 0.65f,
+                            center = center,
+                            style = Stroke(width = neighborRingStroke),
+                        )
+                    }
+
+                    drawCircle(
+                        color = nodeColor,
+                        radius = radius,
+                        center = center,
+                    )
+
+                    val showLabel = when {
+                        selectedId != null -> isSelected || isNeighbor
+                        else -> isHub || showAllLabels
+                    }
+                    if (showLabel) {
+                        val paint = if (isSelected || isHub) labelBoldPaint else labelPaint
+                        val labelAlpha = when {
+                            isSelected -> 1f
+                            isNeighbor -> 0.92f
+                            isHub -> 0.90f
+                            else -> 0.68f
+                        }
+                        paint.color = Color.White.copy(alpha = labelAlpha).toArgb()
+                        drawContext.canvas.nativeCanvas.drawText(
+                            brainNodeLabel(node),
+                            center.x,
+                            center.y + radius + labelGap,
+                            paint,
+                        )
+                    }
+                }
+            }
+
+            // Top-left compact type legend
+            if (presentTypes.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(
+                            start = HertzDimensions.GridLarge,
+                            top = HertzDimensions.GridLarge,
+                            end = if (isTransformed) 112.dp else HertzDimensions.GridLarge,
+                        )
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    presentTypes.forEach { type ->
+                        Row(
+                            modifier = Modifier
+                                .clip(HertzShapes.Pill)
+                                .background(Color(0xB3000000))
+                                .padding(horizontal = HertzDimensions.GridMedium, vertical = 3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(brainNodeColor(type)),
+                            )
+                            Text(
+                                text = type,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.78f),
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Top-right recenter pill when zoomed or panned
+            AnimatedVisibility(
+                visible = isTransformed,
+                enter = fadeIn(HertzMotion.microSpec()),
+                exit = fadeOut(HertzMotion.microSpec()),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(HertzDimensions.GridLarge),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(HertzShapes.Pill)
+                        .background(Color(0xD9101014))
+                        .clickable {
+                            zoom = 1f
+                            pan = Offset.Zero
+                        }
+                        .padding(horizontal = HertzDimensions.GridLarge, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.gerin_brain_reset_view),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White,
+                    )
+                }
+            }
+
+            // Bottom inspector card when a node is selected, otherwise subtle hint
+            if (highlightedNode != null) {
+                val degree = currentLayout.degrees[highlightedNode.id] ?: 0
+                val meta = buildList {
+                    highlightedNode.type?.takeIf { it.isNotBlank() }?.let { add(it) }
+                    val words = highlightedNode.words
+                    if (words != null) {
+                        add(
+                            stringResource(
+                                R.string.gerin_account_brain_node_stats,
+                                words,
+                                maxOf(degree.toLong(), highlightedNode.links?.size?.toLong() ?: highlightedNode.linkCount ?: 0L),
+                            ),
+                        )
+                    } else {
+                        add(stringResource(R.string.gerin_brain_connections, degree))
+                    }
+                }.joinToString(" · ")
+                GlassSurface(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(HertzDimensions.GridLarge),
+                    shape = HertzShapes.CardInner,
+                    fill = Color(0xEB0C0C10),
+                    shadowElevation = HertzDimensions.NoElevation,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.GridMedium),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(brainNodeColor(highlightedNode.type)),
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = highlightedNode.title?.takeIf { it.isNotBlank() } ?: highlightedNode.id,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = HertzGlass.contentOnGlass(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = meta,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        GlassPillButton(
+                            text = stringResource(R.string.gerin_brain_open_note),
+                            onClick = { onOpenNode(highlightedNode) },
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.gerin_brain_tap_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = HertzDimensions.GridLarge, start = HertzDimensions.CardPadding, end = HertzDimensions.CardPadding),
+                )
+            }
+        }
+    }
+}
+
+private fun brainNodeColor(type: String?): Color = when (type?.lowercase()) {
+    "soul" -> Color(0xFFEE0000)
+    "memory" -> Color(0xFFFF6B6B)
+    "dream" -> Color(0xFFE8E8F0)
+    "skill" -> Color(0xFFD4A359)
+    else -> Color(0xFF8A909E)
+}
+
+private fun brainNodeLabel(node: AccountBrainNode): String {
+    val raw = node.title?.takeIf { it.isNotBlank() }
+        ?: node.id.substringAfterLast('/').removeSuffix(".md")
+    return if (raw.length <= 22) raw else raw.take(21) + "…"
 }
 
 @Composable
@@ -1415,6 +1993,12 @@ private fun BrainNodeRow(node: AccountBrainNode, onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
     ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(brainNodeColor(node.type)),
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = node.title?.takeIf { it.isNotBlank() } ?: node.id,

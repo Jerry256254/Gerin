@@ -231,8 +231,8 @@ internal fun CalendarAgendaFeature(
             },
             onUpdate = { event, input ->
                 viewModel.updateCalendarEvent(event, input) { saved ->
-                    if (saved || viewModel.noticeCode.value == "CALENDAR_CONFLICT") {
-                        // Never retry an editor holding a stale revision.
+                    if (saved || viewModel.noticeCode.value in setOf("CALENDAR_CONFLICT", "CALENDAR_READ_ONLY")) {
+                        // Never retry an editor holding a stale or read-only event.
                         editorTarget = null
                     }
                 }
@@ -253,7 +253,7 @@ internal fun CalendarAgendaFeature(
                     text = stringResource(R.string.common_delete),
                     onClick = {
                         viewModel.deleteCalendarEvent(delete) { deleted ->
-                            if (deleted || viewModel.noticeCode.value == "CALENDAR_CONFLICT") {
+                            if (deleted || viewModel.noticeCode.value in setOf("CALENDAR_CONFLICT", "CALENDAR_READ_ONLY")) {
                                 pendingDelete = null
                             }
                         }
@@ -516,6 +516,9 @@ internal fun CalendarEventRow(
                             if (event.endTime != null) append("–${event.endTime}")
                         } else {
                             append(" · ").append(stringResource(R.string.gerin_calendar_all_day))
+                        }
+                        if (event.isFromTodo) {
+                            append(" · ").append(stringResource(R.string.gerin_calendar_from_todo))
                         }
                     },
                     style = MaterialTheme.typography.bodySmall,

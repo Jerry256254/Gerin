@@ -275,19 +275,25 @@ object GerinAccountJson {
             timeZone = timeZone,
             kind = root.blankAsNull("kind", 64),
             calendar = root.blankAsNull("calendar", 64),
-            notes = root.blankAsNull("notes", GerinAccountContract.MAX_CALENDAR_NOTES_CHARS),
-            description = root.blankAsNull("description", GerinAccountContract.MAX_CALENDAR_NOTES_CHARS),
+            notes = root.blankAsNullMultiline("notes", GerinAccountContract.MAX_CALENDAR_NOTES_CHARS),
+            description = root.blankAsNullMultiline("description", GerinAccountContract.MAX_CALENDAR_NOTES_CHARS),
             done = done || status == "done",
             status = status,
             createdAtEpochMs = root.optionalTimestamp("createdAt"),
             updatedAtEpochMs = root.optionalTimestamp("updatedAt"),
             deletedAtEpochMs = root.optionalTimestamp("deletedAt"),
-            system = root.optionalBool("system") == true,
+            system = root.optionalBool("system") == true ||
+                root.optionalBool("readOnly") == true ||
+                root.optionalBool("editable") == false,
+            source = root.blankAsNull("source", 64),
         )
     }
 
     private fun JsonObject.blankAsNull(key: String, maxChars: Int): String? =
         optionalString(key, maxChars)?.takeIf { it.isNotBlank() }
+
+    private fun JsonObject.blankAsNullMultiline(key: String, maxChars: Int): String? =
+        optionalMultilineString(key, maxChars)?.takeIf { it.isNotBlank() }
 
     private fun normalizeCalendarDate(value: String): String? {
         val day = if (value.length >= 10) value.take(10) else value
@@ -559,7 +565,7 @@ object GerinAccountJson {
     fun parseBrainNode(body: String, expectedId: String): AccountBrainNodeDetail {
         val trimmed = body.trimStart()
         if (!trimmed.startsWith("{")) {
-            if (body.length > MAX_TEXT_CHARS) throw AgentContractException("Brain node is too large")
+            validateMultilineText(body, MAX_TEXT_CHARS, "brain node")
             return AccountBrainNodeDetail(id = expectedId, content = body)
         }
         val root = objectBody(body)
@@ -599,7 +605,7 @@ object GerinAccountJson {
             AccountSkill(
                 path = path,
                 name = obj.optionalString("name", MAX_LABEL_CHARS),
-                description = obj.optionalString("description", MAX_TEXT_CHARS),
+                description = obj.optionalMultilineString("description", MAX_TEXT_CHARS),
             )
         }
         if (skills.map { it.path }.distinct().size != skills.size) {
@@ -616,7 +622,7 @@ object GerinAccountJson {
     fun parseSkillDetail(body: String, expectedPath: String): AccountSkillDetail {
         val trimmed = body.trimStart()
         if (!trimmed.startsWith("{")) {
-            if (body.length > MAX_TEXT_CHARS) throw AgentContractException("Skill detail is too large")
+            validateMultilineText(body, MAX_TEXT_CHARS, "skill detail")
             return AccountSkillDetail(path = expectedPath, name = null, description = null, content = body)
         }
         val root = objectBody(body)
@@ -627,9 +633,9 @@ object GerinAccountJson {
             throw AgentContractException("Skill path mismatch")
         }
         val content = skill.firstContentString(MAX_TEXT_CHARS)
-            ?: skill.optionalString("skillMd", MAX_TEXT_CHARS)
+            ?: skill.optionalMultilineString("skillMd", MAX_TEXT_CHARS)
             ?: root.firstContentString(MAX_TEXT_CHARS)
-            ?: root.optionalString("skillMd", MAX_TEXT_CHARS)
+            ?: root.optionalMultilineString("skillMd", MAX_TEXT_CHARS)
             ?: if (skill["content"] == JsonNull || skill["obsah"] == JsonNull) {
                 ""
             } else {
@@ -641,8 +647,8 @@ object GerinAccountJson {
             path = expectedPath,
             name = skill.optionalString("name", MAX_LABEL_CHARS)
                 ?: root.optionalString("name", MAX_LABEL_CHARS),
-            description = skill.optionalString("description", MAX_TEXT_CHARS)
-                ?: root.optionalString("description", MAX_TEXT_CHARS),
+            description = skill.optionalMultilineString("description", MAX_TEXT_CHARS)
+                ?: root.optionalMultilineString("description", MAX_TEXT_CHARS),
             content = content,
         )
     }
@@ -661,7 +667,7 @@ object GerinAccountJson {
                         throw AgentContractException("Invalid heartbeat interval")
                     }
                 }?.toInt(),
-                prompt = obj.optionalString("prompt", GerinAccountContract.MAX_HEARTBEAT_PROMPT_CHARS),
+                prompt = obj.optionalMultilineString("prompt", GerinAccountContract.MAX_HEARTBEAT_PROMPT_CHARS),
                 conversationId = obj.optionalString("conversationId", 128),
                 lastRunEpochMs = obj.optionalTimestamp("lastRun"),
             )
@@ -681,8 +687,8 @@ object GerinAccountJson {
             soulVersion = root.optionalString("soulVersion", 128),
             memoryVersion = root.optionalString("memoryVersion", 128),
             name = root.optionalString("name", 200),
-            instructions = root.optionalString("instructions", MAX_TEXT_CHARS),
-            behavior = root.optionalString("behavior", MAX_TEXT_CHARS),
+            instructions = root.optionalMultilineString("instructions", MAX_TEXT_CHARS),
+            behavior = root.optionalMultilineString("behavior", MAX_TEXT_CHARS),
             heartbeat = heartbeat,
             timeZone = root.optionalString("timeZone", GerinAccountContract.MAX_TIMEZONE_CHARS),
         )
@@ -761,7 +767,7 @@ object GerinAccountJson {
     fun parseDreamFile(body: String, expectedName: String): AccountDreamFileContent {
         val trimmed = body.trimStart()
         if (!trimmed.startsWith("{")) {
-            if (body.length > MAX_TEXT_CHARS) throw AgentContractException("Dream file is too large")
+            validateMultilineText(body, MAX_TEXT_CHARS, "dream file")
             return AccountDreamFileContent(name = expectedName, content = body)
         }
         val root = objectBody(body)
@@ -791,12 +797,12 @@ object GerinAccountJson {
     }
 
     private fun JsonObject.firstContentString(maxChars: Int): String? =
-        optionalString("content", maxChars)
-            ?: optionalString("obsah", maxChars)
-            ?: optionalString("markdown", maxChars)
-            ?: optionalString("body", maxChars)
-            ?: optionalString("text", maxChars)
-            ?: optionalString("raw", maxChars)
+        optionalMultilineString("content", maxChars)
+            ?: optionalMultilineString("obsah", maxChars)
+            ?: optionalMultilineString("markdown", maxChars)
+            ?: optionalMultilineString("body", maxChars)
+            ?: optionalMultilineString("text", maxChars)
+            ?: optionalMultilineString("raw", maxChars)
 
     // ---------- GET /account/timezone ----------
 
@@ -973,6 +979,26 @@ object GerinAccountJson {
             throw AgentContractException("Invalid $key")
         }
         return value
+    }
+
+    /** Multiline-safe parser for markdown files, notes, descriptions, and prompts. Allows \n, \r, \t; rejects NUL and other control chars. */
+    private fun JsonObject.optionalMultilineString(key: String, maxChars: Int): String? {
+        val element = this[key] ?: return null
+        if (element == JsonNull) return null
+        val primitive = element as? JsonPrimitive
+            ?: throw AgentContractException("$key must be a string or null")
+        if (!primitive.isString) throw AgentContractException("$key must be a string or null")
+        val value = primitive.content
+        validateMultilineText(value, maxChars, key)
+        return value
+    }
+
+    private fun validateMultilineText(value: String, maxChars: Int, fieldName: String) {
+        if (value.length > maxChars ||
+            value.any { it.isISOControl() && it != '\n' && it != '\r' && it != '\t' }
+        ) {
+            throw AgentContractException("Invalid $fieldName")
+        }
     }
 
     private fun JsonObject.requiredBool(key: String): Boolean {

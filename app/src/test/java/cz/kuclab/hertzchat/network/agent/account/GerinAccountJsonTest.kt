@@ -246,11 +246,14 @@ class GerinAccountJsonTest {
     @Test
     fun `brain node detail verifies the requested path echo`() {
         val detail = GerinAccountJson.parseBrainNode(
-            """{"node":{"id":"hermes/SOUL.md","content":"# SOUL"}}""",
+            """{"node":{"id":"hermes/SOUL.md","content":"# SOUL\n\nLine 2\r\n\tIndented"}}""",
             "hermes/SOUL.md",
         )
-        assertEquals("# SOUL", detail.content)
+        assertEquals("# SOUL\n\nLine 2\r\n\tIndented", detail.content)
         expectContractFailure("""{"id":"other.md","content":"x"}""") {
+            GerinAccountJson.parseBrainNode(it, "hermes/SOUL.md")
+        }
+        expectContractFailure("""{"node":{"id":"hermes/SOUL.md","content":"bad\u0000nul"}}""") {
             GerinAccountJson.parseBrainNode(it, "hermes/SOUL.md")
         }
     }
@@ -260,16 +263,20 @@ class GerinAccountJsonTest {
     @Test
     fun `skills list and detail parse`() {
         val list = GerinAccountJson.parseSkillsList(
-            """{"skills":[{"path":"skills/demo/SKILL.md","name":"Demo","description":"D"}],"ready":true,"truncated":false}""",
+            """{"skills":[{"path":"skills/demo/SKILL.md","name":"Demo","description":"Line 1\nLine 2"}],"ready":true,"truncated":false}""",
         )
         assertTrue(list.ready)
         assertEquals("skills/demo/SKILL.md", list.skills.single().path)
+        assertEquals("Line 1\nLine 2", list.skills.single().description)
         val detail = GerinAccountJson.parseSkillDetail(
-            """{"path":"skills/demo/SKILL.md","content":"# Demo"}""",
+            """{"skill":{"path":"skills/demo/SKILL.md","content":"# Demo\n\t- Step 1\r\n\t- Step 2"}}""",
             "skills/demo/SKILL.md",
         )
-        assertEquals("# Demo", detail.content)
+        assertEquals("# Demo\n\t- Step 1\r\n\t- Step 2", detail.content)
         expectContractFailure("""{"path":"other/SKILL.md","content":"x"}""") {
+            GerinAccountJson.parseSkillDetail(it, "skills/demo/SKILL.md")
+        }
+        expectContractFailure("""{"skill":{"path":"skills/demo/SKILL.md","content":"bad\u0000nul"}}""") {
             GerinAccountJson.parseSkillDetail(it, "skills/demo/SKILL.md")
         }
         expectContractFailure(
@@ -319,10 +326,13 @@ class GerinAccountJsonTest {
     @Test
     fun `dream file accepts json content and raw text`() {
         val json = GerinAccountJson.parseDreamFile(
-            """{"files":[{"name":"2026-12-22.md","size":1253},{"name":"INDEX.md","size":227}],"name":"2026-12-22.md","content":"# Dream"}""",
+            """{"files":[{"name":"2026-12-22.md","size":1253},{"name":"INDEX.md","size":227}],"name":"2026-12-22.md","content":"# Dream\n\nParagraph 2\r\n\tQuote"}""",
             "2026-12-22.md",
         )
-        assertEquals("# Dream", json.content)
+        assertEquals("# Dream\n\nParagraph 2\r\n\tQuote", json.content)
+        expectContractFailure("""{"name":"2026-12-22.md","content":"bad\u0000nul"}""") {
+            GerinAccountJson.parseDreamFile(it, "2026-12-22.md")
+        }
         assertEquals(2, json.files.size)
         assertEquals(1253L, json.files[0].sizeBytes)
         val raw = GerinAccountJson.parseDreamFile("# Raw dream\ntext", "2026-12-22.md")
@@ -345,6 +355,80 @@ class GerinAccountJsonTest {
         expectContractFailure("""{"name":"2026-12-22.md"}""") {
             GerinAccountJson.parseDreamFile(it, "2026-12-22.md")
         }
+    }
+
+    // ---------- calendar events ----------
+
+    @Test
+    fun `calendar events parse read-only todo rows and multiline notes`() {
+        val page = GerinAccountJson.parseCalendarEvents(
+            """{
+                "events":[
+                    {
+                        "id":"todo-user:caltest-today",
+                        "revision":0,
+                        "title":"Pay the invoice",
+                        "date":"2026-12-31",
+                        "endDate":"2026-12-31",
+                        "time":null,
+                        "endTime":null,
+                        "allDay":true,
+                        "timeZone":"Europe/Prague",
+                        "kind":"event",
+                        "notes":"From your TODOs\nLine 2\tinfo",
+                        "description":"From your TODOs\r\nLine 2",
+                        "done":false,
+                        "status":"scheduled",
+                        "system":true,
+                        "editable":false,
+                        "readOnly":true,
+                        "source":"todo",
+                        "todoId":"caltest-today"
+                    },
+                    {
+                        "id":"b42fb664-4404-42eb-a7fe-9fc2737b763e",
+                        "revision":2,
+                        "title":"Standup",
+                        "date":"2026-12-31",
+                        "endDate":"2026-12-31",
+                        "time":"09:30",
+                        "endTime":"10:00",
+                        "allDay":false,
+                        "timeZone":"Europe/Prague",
+                        "kind":"event",
+                        "notes":"Agenda:\n- Updates",
+                        "done":false,
+                        "status":"scheduled",
+                        "system":false,
+                        "editable":true,
+                        "readOnly":false,
+                        "source":"calendar"
+                    }
+                ],
+                "total":2,
+                "limit":500,
+                "offset":0,
+                "hasMore":false
+            }""",
+        )
+        assertEquals(2, page.events.size)
+        val todoEvent = page.events[0]
+        assertEquals("todo-user:caltest-today", todoEvent.id)
+        assertTrue(todoEvent.system)
+        assertTrue(todoEvent.readOnly)
+        assertTrue(todoEvent.isFromTodo)
+        assertEquals("todo", todoEvent.source)
+        assertEquals("From your TODOs\nLine 2\tinfo", todoEvent.notes)
+
+        val userEvent = page.events[1]
+        assertFalse(userEvent.system)
+        assertFalse(userEvent.readOnly)
+        assertFalse(userEvent.isFromTodo)
+        assertEquals("Agenda:\n- Updates", userEvent.notes)
+
+        expectContractFailure(
+            """{"events":[{"id":"b42fb664-4404-42eb-a7fe-9fc2737b763e","revision":1,"title":"Bad","date":"2026-12-31","notes":"bad\u0000nul"}],"total":1,"limit":500,"offset":0,"hasMore":false}""",
+        ) { GerinAccountJson.parseCalendarEvents(it) }
     }
 
     // ---------- timezone ----------

@@ -583,7 +583,7 @@ private fun HomeCalendarWidget(
             },
             onUpdate = { event, input ->
                 viewModel.updateCalendarEvent(event, input) { saved ->
-                    if (saved || viewModel.noticeCode.value == "CALENDAR_CONFLICT") {
+                    if (saved || viewModel.noticeCode.value in setOf("CALENDAR_CONFLICT", "CALENDAR_READ_ONLY")) {
                         editorTarget = null
                     }
                 }
@@ -605,7 +605,7 @@ private fun HomeCalendarWidget(
                     text = stringResource(R.string.common_delete),
                     onClick = {
                         viewModel.deleteCalendarEvent(delete) { deleted ->
-                            if (deleted || viewModel.noticeCode.value == "CALENDAR_CONFLICT") {
+                            if (deleted || viewModel.noticeCode.value in setOf("CALENDAR_CONFLICT", "CALENDAR_READ_ONLY")) {
                                 pendingDelete = null
                                 if (expandedEventId == delete.id) expandedEventId = null
                             }
@@ -701,6 +701,9 @@ private fun HomeExpandableCalendarEvent(
                             if (event.endTime != null) append("–${event.endTime}")
                         } else {
                             append(" · ").append(stringResource(R.string.gerin_calendar_all_day))
+                        }
+                        if (event.isFromTodo) {
+                            append(" · ").append(stringResource(R.string.gerin_calendar_from_todo))
                         }
                     },
                     style = MaterialTheme.typography.labelMedium,

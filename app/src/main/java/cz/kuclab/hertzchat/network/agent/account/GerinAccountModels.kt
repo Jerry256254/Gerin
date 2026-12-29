@@ -362,8 +362,10 @@ data class AccountCalendarEvent(
     val updatedAtEpochMs: Long?,
     val deletedAtEpochMs: Long?,
     val system: Boolean = false,
+    val source: String? = null,
 ) {
     val readOnly: Boolean get() = system || revision <= 0L
+    val isFromTodo: Boolean get() = source == "todo" || id.startsWith("todo-")
 }
 
 @Serializable
@@ -411,6 +413,7 @@ data class AccountTimeZone(
 )
 
 private val ACCOUNT_ID_REGEX = Regex("[A-Za-z0-9._-]{1,128}")
+private val CALENDAR_DISPLAY_ID_REGEX = Regex("[A-Za-z0-9._:-]{1,128}")
 private val CONNECTOR_ID_REGEX = Regex("[A-Za-z0-9._-]{1,64}")
 private val DREAM_FILE_REGEX = Regex("[A-Za-z0-9._-]{1,64}")
 private val SCHEDULE_TASK_ID_REGEX = Regex("[a-f0-9-]{36}")
@@ -435,9 +438,10 @@ fun isValidBehaviorVersion(value: String): Boolean = BEHAVIOR_VERSION_REGEX.matc
 
 fun isValidCalendarEventId(value: String): Boolean = SCHEDULE_TASK_ID_REGEX.matches(value)
 
-/** Display ids may be UUIDs or the bounded ids used by TODO system events. */
+/** Display ids may be UUIDs or opaque server system ids such as todo-user:<id>. */
 fun isValidCalendarEventDisplayId(value: String): Boolean =
-    isValidCalendarEventId(value.lowercase()) || isValidAccountId(value)
+    isValidCalendarEventId(value.lowercase()) ||
+        (CALENDAR_DISPLAY_ID_REGEX.matches(value) && value != "." && value != "..")
 
 fun isValidCalendarDate(value: String): Boolean =
     value.length == 10 && runCatching { LocalDate.parse(value).toString() == value }.getOrDefault(false)
