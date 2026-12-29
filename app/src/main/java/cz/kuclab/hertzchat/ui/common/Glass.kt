@@ -56,13 +56,13 @@ import kotlinx.coroutines.delay
  * uniform hairline edges, and zero gradients or 3D shadows.
  */
 object HertzGlass {
-    /** Smoked frosted glass pane over OLED black: lets ambient ASCII waves breathe softly while keeping text crisp. */
+    /** Smoked matte glass pane for non-blurred cards and bubbles: keeps ambient ASCII waves subtle and non-distracting behind text. */
     @Composable
-    fun fill(): Color = Color(0xFF141418).copy(alpha = 0.62f)
+    fun fill(): Color = Color(0xFF0E0E11).copy(alpha = 0.86f)
 
-    /** Slightly denser frosted glass for raised surfaces, inputs, and pills. */
+    /** Slightly denser smoked glass for non-blurred raised surfaces, inputs, and pills. */
     @Composable
-    fun fillRaised(): Color = Color(0xFF202026).copy(alpha = 0.72f)
+    fun fillRaised(): Color = Color(0xFF1A1A1F).copy(alpha = 0.90f)
 
     /** Subtle frosted crimson tint for active inline highlights. */
     @Composable
