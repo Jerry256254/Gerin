@@ -43,7 +43,7 @@
     <string name="settings_install_blocked">Allow installing apps from Gerin, then try again</string>
     <string name="settings_open_install_settings">Open settings</string>
     <string name="settings_section_about">About</string>
-    <string name="settings_about_description">Gerin is a separate app for your Gerin account. Chat with Gerin works while the app is open.</string>
+    <string name="settings_about_description">Gerin is a standalone app for your Gerin account, running lightly in the background for live notifications.</string>
     <string name="settings_update_check_failed">The update check could not be completed</string>
     <string name="settings_download_failed">Download failed: %1$s</string>
     <string name="settings_unknown_error">unknown error</string>
@@ -82,4 +82,14 @@
     <string name="voice_recording_elapsed">%1$s (release)</string>
     <string name="gerin_spaces_mine">My Spaces</string>
     <string name="gerin_account_timezone_search">Search city or time zone…</string>
+    <string name="settings_background_active">Background sync active</string>
+    <string name="settings_background_restricted_hint">Allow unrestricted background battery so notifications arrive even when the app is closed.</string>
+    <string name="settings_background_allow">Allow</string>
+    <string name="widget_todos_name">Gerin – TODOs</string>
+    <string name="widget_todos_description">Open tasks from your Gerin TODO list.</string>
+    <string name="widget_calendar_name">Gerin – Calendar</string>
+    <string name="widget_calendar_description">Today and upcoming events from your Gerin calendar.</string>
+    <string name="widget_calendar_empty">No upcoming events.</string>
+    <string name="widget_dashboard_name">Gerin – Overview</string>
+    <string name="widget_dashboard_description">Next event, top TODOs, and quick access to chat.</string>
     </resources>

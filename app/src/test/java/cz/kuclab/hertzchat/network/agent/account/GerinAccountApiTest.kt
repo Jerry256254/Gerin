@@ -366,4 +366,47 @@ class GerinAccountApiTest {
         assertTrue(captured.last().body.contains("\"action\":\"close_tab\""))
         assertTrue(captured.last().body.contains("\"index\":1"))
     }
+
+    @Test
+    fun `rooms CRUD and conversation delete use documented paths and verbs`() = runBlocking {
+        val roomId = "4f8a59e8-7f54-4cf3-b496-d9ae9ccf91d0"
+        val chatId = "e772d508-a559-4c8a-8746-75f070c7cbd5"
+        val roomJson = """{"id":"$roomId","name":"Alpha","folder":"rooms/alpha","folderPath":"/data/workspace/rooms/alpha","order":0,"createdAt":"2026-12-29T00:58:32.123Z","updatedAt":"2026-12-29T00:58:32.123Z","chats":[{"id":"$chatId","name":"New chat","createdAt":"2026-12-29T00:59:01.000Z"}]}"""
+        val captured = mutableListOf<Captured>()
+
+        val list = api(body = """{"rooms":[$roomJson]}""") { captured += it }.getRooms("access-token")
+        assertEquals("GET", captured.last().method)
+        assertEquals("/app/api/agent/channel/v1/account/rooms", captured.last().path)
+        assertEquals(roomId, list.single().id)
+
+        api(status = 201, body = """{"room":$roomJson}""") { captured += it }.createRoom("access-token", "Alpha")
+        assertEquals("POST", captured.last().method)
+        assertEquals("/app/api/agent/channel/v1/account/rooms", captured.last().path)
+        assertTrue(captured.last().body.contains("\"name\":\"Alpha\""))
+
+        api(body = """{"room":$roomJson}""") { captured += it }.renameRoom("access-token", roomId, "Beta")
+        assertEquals("PATCH", captured.last().method)
+        assertEquals("/app/api/agent/channel/v1/account/rooms/$roomId", captured.last().path)
+        assertTrue(captured.last().body.contains("\"name\":\"Beta\""))
+
+        api(status = 201, body = """{"chat":{"id":"$chatId","name":"New chat","createdAt":"2026-12-29T00:59:01.000Z"},"roomId":"$roomId"}""") { captured += it }
+            .createRoomChat("access-token", roomId)
+        assertEquals("POST", captured.last().method)
+        assertEquals("/app/api/agent/channel/v1/account/rooms/$roomId/chats", captured.last().path)
+
+        api(body = """{"deleted":true,"conversationId":"$chatId"}""") { captured += it }
+            .deleteRoomChat("access-token", chatId)
+        assertEquals("DELETE", captured.last().method)
+        assertEquals("/app/api/agent/channel/v1/account/conversations/$chatId", captured.last().path)
+
+        api(body = """{"ids":["$roomId"]}""") { captured += it }
+            .reorderRooms("access-token", listOf(roomId))
+        assertEquals("PUT", captured.last().method)
+        assertEquals("/app/api/agent/channel/v1/account/rooms/order", captured.last().path)
+
+        api(body = """{"deleted":true,"chatsDeleted":1,"filesKept":true}""") { captured += it }
+            .deleteRoom("access-token", roomId)
+        assertEquals("DELETE", captured.last().method)
+        assertEquals("/app/api/agent/channel/v1/account/rooms/$roomId", captured.last().path)
+    }
 }

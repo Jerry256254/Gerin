@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import cz.kuclab.hertzchat.crypto.IdentityKeyManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,7 +20,6 @@ class GerinPushRegistrar @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repository: GerinAgentRepository,
     private val ntfyFallback: GerinNtfyFallbackStarter,
-    private val identityKeyManager: IdentityKeyManager,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -45,15 +43,14 @@ class GerinPushRegistrar @Inject constructor(
 
     fun registerIfNeeded(activity: ComponentActivity) {
         scope.launch {
-            if (!identityKeyManager.hasIdentity) {
-                ntfyFallback.sync(null)
-                return@launch
-            }
             val state = try {
                 repository.pushUiState()
             } catch (error: IllegalStateException) {
                 null
-            } ?: return@launch
+            } ?: run {
+                ntfyFallback.sync(null)
+                return@launch
+            }
             ntfyFallback.sync(state)
             if (!state.enabled) return@launch
             if (state.unifiedPushAttempted && !state.unifiedPushRegistered) {

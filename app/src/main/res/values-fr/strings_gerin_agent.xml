@@ -56,5 +56,15 @@
     <string name="gerin_rooms_badge_soon">Bientôt</string>
     <string name="gerin_rooms_subtitle">Projets avec leur propre dossier dans Gerin Cloud et discussions nommées automatiquement par Gerin.</string>
     <string name="gerin_rooms_waiting_note">Cette fonctionnalité sera activée dans la prochaine version dès que les endpoints serveur seront connectés.</string>
+    <string name="gerin_rooms_create">Nouveau Room</string>
+    <string name="gerin_rooms_rename">Renommer le Room</string>
+    <string name="gerin_rooms_main_chat">Chat principal</string>
+    <string name="gerin_rooms_empty">Aucun Room pour l’instant. Crée un projet avec son dossier et ses discussions.</string>
+    <string name="gerin_rooms_new_chat">Nouveau chat</string>
+    <string name="gerin_rooms_no_chats">Aucune discussion dans ce Room.</string>
+    <string name="gerin_rooms_delete_title">Supprimer le Room</string>
+    <string name="gerin_rooms_delete_body">Supprimer le Room « %1$s » et toutes ses discussions ? Les fichiers du dossier seront conservés.</string>
+    <string name="gerin_rooms_delete_chat_title">Supprimer le chat</string>
+    <string name="gerin_rooms_delete_chat_body">Supprimer la discussion « %1$s » ?</string>
     <string name="gerin_connection_error_banner">Erreur de connexion. Réessaie dans un instant.</string>
 </resources>

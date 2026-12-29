@@ -35,7 +35,7 @@
     <string name="settings_install_blocked">Autorise l’installation d’apps depuis Gerin puis réessaie</string>
     <string name="settings_open_install_settings">Ouvrir les réglages</string>
     <string name="settings_section_about">À propos</string>
-    <string name="settings_about_description">Gerin est une app séparée pour ton compte Gerin. Le chat avec Gerin fonctionne tant que l’app est ouverte.</string>
+    <string name="settings_about_description">Gerin est une app dédiée à ton compte Gerin, active en arrière-plan de façon légère pour les notifications.</string>
     <string name="settings_update_check_failed">La vérification des mises à jour n’a pas pu aboutir</string>
     <string name="settings_download_failed">Échec du téléchargement : %1$s</string>
     <string name="settings_unknown_error">erreur inconnue</string>
@@ -82,4 +82,14 @@
     <string name="settings_about_repo_pending">Gerin n’a pas encore son propre canal de mise à jour.</string>
     <string name="gerin_spaces_mine">Mes Spaces</string>
     <string name="gerin_account_timezone_search">Rechercher une ville ou un fuseau…</string>
+    <string name="settings_background_active">Arrière-plan actif</string>
+    <string name="settings_background_restricted_hint">Autorise l’arrière-plan sans restriction de batterie pour recevoir les notifications même quand l’app est fermée.</string>
+    <string name="settings_background_allow">Autoriser</string>
+    <string name="widget_todos_name">Gerin – Tâches</string>
+    <string name="widget_todos_description">Tâches en cours de ta liste Gerin.</string>
+    <string name="widget_calendar_name">Gerin – Calendrier</string>
+    <string name="widget_calendar_description">Événements du jour et à venir de ton calendrier Gerin.</string>
+    <string name="widget_calendar_empty">Aucun événement à venir.</string>
+    <string name="widget_dashboard_name">Gerin – Aperçu</string>
+    <string name="widget_dashboard_description">Prochain événement, tâches et accès rapide au chat.</string>
 </resources>

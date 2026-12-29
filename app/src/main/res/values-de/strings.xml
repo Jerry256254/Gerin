@@ -35,7 +35,7 @@
     <string name="settings_install_blocked">Erlaube die Installation von Apps aus Gerin und versuche es erneut</string>
     <string name="settings_open_install_settings">Einstellungen öffnen</string>
     <string name="settings_section_about">Über die App</string>
-    <string name="settings_about_description">Gerin ist eine eigene App für dein Gerin-Konto. Der Chat mit Gerin funktioniert, solange die App geöffnet ist.</string>
+    <string name="settings_about_description">Gerin ist eine eigene App für dein Gerin-Konto und läuft sparsam im Hintergrund für Benachrichtigungen.</string>
     <string name="settings_update_check_failed">Die Update-Prüfung konnte nicht abgeschlossen werden</string>
     <string name="settings_download_failed">Download fehlgeschlagen: %1$s</string>
     <string name="settings_unknown_error">unbekannter Fehler</string>
@@ -82,4 +82,14 @@
     <string name="settings_about_repo_pending">Gerin hat noch keinen eigenen Update-Kanal.</string>
     <string name="gerin_spaces_mine">Meine Spaces</string>
     <string name="gerin_account_timezone_search">Stadt oder Zeitzone suchen…</string>
+    <string name="settings_background_active">Hintergrundbetrieb aktiv</string>
+    <string name="settings_background_restricted_hint">Erlaube uneingeschränkten Hintergrundbetrieb, damit Benachrichtigungen auch bei geschlossener App ankommen.</string>
+    <string name="settings_background_allow">Erlauben</string>
+    <string name="widget_todos_name">Gerin – Aufgaben</string>
+    <string name="widget_todos_description">Offene Aufgaben aus deiner Gerin-Liste.</string>
+    <string name="widget_calendar_name">Gerin – Kalender</string>
+    <string name="widget_calendar_description">Heutige und kommende Termine aus deinem Gerin-Kalender.</string>
+    <string name="widget_calendar_empty">Keine anstehenden Termine.</string>
+    <string name="widget_dashboard_name">Gerin – Übersicht</string>
+    <string name="widget_dashboard_description">Nächster Termin, Aufgaben und Schnellzugriff auf den Chat.</string>
 </resources>

@@ -12,7 +12,6 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import cz.kuclab.hertzchat.crypto.IdentityKeyManager
 import cz.kuclab.hertzchat.network.agent.AgentApiException
 import cz.kuclab.hertzchat.network.agent.AgentContractException
 import cz.kuclab.hertzchat.network.agent.AgentPushContract
@@ -116,12 +115,10 @@ class GerinPushWorkEnqueuer @Inject constructor(@ApplicationContext context: Con
 class GerinPushWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val identityKeyManager: IdentityKeyManager,
     private val repositoryProvider: Provider<GerinAgentRepository>,
     private val notifierProvider: Provider<GerinAgentNotifier>,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        if (!identityKeyManager.hasIdentity) return Result.success()
         val linkId = inputData.getString(PUSH_LINK)?.takeIf(::isValidAgentLinkId)
             ?: return Result.success()
         val repository = repositoryProvider.get()

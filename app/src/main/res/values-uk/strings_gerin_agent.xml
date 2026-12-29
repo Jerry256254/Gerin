@@ -56,5 +56,15 @@
     <string name="gerin_rooms_badge_soon">Незабаром</string>
     <string name="gerin_rooms_subtitle">Проєкти з власною папкою в Gerin Cloud і чатами, які Gerin називає автоматично.</string>
     <string name="gerin_rooms_waiting_note">Функція запрацює в наступній версії після підключення серверних ендпоінтів.</string>
+    <string name="gerin_rooms_create">Новий Room</string>
+    <string name="gerin_rooms_rename">Перейменувати Room</string>
+    <string name="gerin_rooms_main_chat">Головний чат</string>
+    <string name="gerin_rooms_empty">Поки немає жодного Room. Створи проєкт із власною папкою та чатами.</string>
+    <string name="gerin_rooms_new_chat">Новий чат</string>
+    <string name="gerin_rooms_no_chats">У цьому Room ще немає чатів.</string>
+    <string name="gerin_rooms_delete_title">Видалити Room</string>
+    <string name="gerin_rooms_delete_body">Видалити Room «%1$s» і всі його чати? Файли в папці збережуться.</string>
+    <string name="gerin_rooms_delete_chat_title">Видалити чат</string>
+    <string name="gerin_rooms_delete_chat_body">Видалити чат «%1$s»?</string>
     <string name="gerin_connection_error_banner">Помилка підключення. Спробуй за мить.</string>
 </resources>

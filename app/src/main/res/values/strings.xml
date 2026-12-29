@@ -45,7 +45,7 @@
     <string name="settings_install_blocked">Povol instalaci aplikací z Gerin a zkus to znovu</string>
     <string name="settings_open_install_settings">Otevřít nastavení</string>
     <string name="settings_section_about">O aplikaci</string>
-    <string name="settings_about_description">Samostatná aplikace Gerin. Chat s Gerinem funguje, když je aplikace otevřená. Probouzení zpráv přes server Googlu ještě není zapojené.</string>
+    <string name="settings_about_description">Samostatná aplikace Gerin. Běží šetrně na pozadí pro okamžité notifikace a rychlý chat s Gerinem.</string>
     <string name="settings_update_check_failed">Kontrolu aktualizace se nepodařilo provést</string>
     <string name="settings_download_failed">Stažení se nepodařilo: %1$s</string>
     <string name="settings_unknown_error">neznámá chyba</string>
@@ -84,4 +84,14 @@
     <string name="voice_recording_elapsed">%1$s (pusť)</string>
     <string name="gerin_spaces_mine">Moje Spaces</string>
     <string name="gerin_account_timezone_search">Hledat město nebo časovou zónu…</string>
+    <string name="settings_background_active">Běh na pozadí aktivní</string>
+    <string name="settings_background_restricted_hint">Povol běh na pozadí bez omezení baterie, aby notifikace chodily i po zavření aplikace.</string>
+    <string name="settings_background_allow">Povolit</string>
+    <string name="widget_todos_name">Gerin – Úkoly</string>
+    <string name="widget_todos_description">Otevřené úkoly z tvého seznamu Gerin.</string>
+    <string name="widget_calendar_name">Gerin – Kalendář</string>
+    <string name="widget_calendar_description">Dnešní a nadcházející události z Gerin kalendáře.</string>
+    <string name="widget_calendar_empty">Žádné nadcházející události.</string>
+    <string name="widget_dashboard_name">Gerin – Přehled</string>
+    <string name="widget_dashboard_description">Nejbližší událost, úkoly a rychlý vstup do chatu.</string>
     </resources>

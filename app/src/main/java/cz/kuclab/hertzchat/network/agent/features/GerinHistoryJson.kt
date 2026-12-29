@@ -74,6 +74,8 @@ object GerinHistoryJson {
             nextBefore = nextBefore,
             hasMore = hasMore,
             limit = limit,
+            conversationId = optionalNullableStringIfPresent(root, "conversationId"),
+            conversationName = optionalNullableStringIfPresent(root, "conversationName"),
         )
     }
 

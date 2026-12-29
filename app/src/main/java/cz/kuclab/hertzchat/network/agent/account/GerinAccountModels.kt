@@ -38,6 +38,9 @@ object GerinAccountContract {
     const val DREAMS_PATH = "$ACCOUNT_PATH/dreams"
     const val TIMEZONE_PATH = "$ACCOUNT_PATH/timezone"
     const val TODOS_PATH = "$ACCOUNT_PATH/todos"
+    const val ROOMS_PATH = "$ACCOUNT_PATH/rooms"
+    const val ROOMS_ORDER_PATH = "$ROOMS_PATH/order"
+    const val CONVERSATIONS_PATH = "$ACCOUNT_PATH/conversations"
     const val BROWSER_PATH = "$ACCOUNT_PATH/browser"
     const val BROWSER_HANDOVER_PATH = "$BROWSER_PATH/handover"
     const val BROWSER_INPUT_PATH = "$BROWSER_PATH/input"
@@ -64,6 +67,13 @@ object GerinAccountContract {
     const val E_CALENDAR_SYNC_FAILED = "E_CALENDAR_SYNC_FAILED"
     const val E_UNAVAILABLE = "E_UNAVAILABLE"
     const val E_VERSION_CONFLICT = "E_VERSION_CONFLICT"
+    const val E_ROOM_NOT_FOUND = "E_ROOM_NOT_FOUND"
+    const val E_CONVERSATION_NOT_FOUND = "E_CONVERSATION_NOT_FOUND"
+    const val E_MAIN_CHAT = "E_MAIN_CHAT"
+    const val E_ACTIVE_CONVERSATION = "E_ACTIVE_CONVERSATION"
+
+    const val MAX_ROOM_NAME_CHARS = 120
+    const val MAX_ROOMS = 2_000
 
     val BEHAVIOR_OPTIONS = listOf("balanced", "concise", "thorough")
 
@@ -439,6 +449,52 @@ data class AccountDreamFileContent(
 data class AccountTimeZone(
     val timeZone: String?,
 )
+
+/** One chat conversation inside a Room (project). Newest-first in [AccountRoom.chats]. */
+data class AccountRoomChat(
+    val id: String,
+    val name: String,
+    val createdAtEpochMs: Long?,
+)
+
+/** One Room (project) with its workspace folder and contained chats. */
+data class AccountRoom(
+    val id: String,
+    val name: String,
+    val folder: String?,
+    val folderPath: String?,
+    val order: Int,
+    val createdAtEpochMs: Long?,
+    val updatedAtEpochMs: Long?,
+    val chats: List<AccountRoomChat>,
+)
+
+/** POST /account/rooms/{roomId}/chats -> 201 response. */
+data class AccountRoomChatCreateResult(
+    val chat: AccountRoomChat,
+    val roomId: String,
+)
+
+/** DELETE /account/rooms/{roomId} -> 200 response. */
+data class AccountRoomDeleteResult(
+    val deleted: Boolean,
+    val chatsDeleted: Int,
+    val filesKept: Boolean,
+)
+
+fun normalizeRoomName(value: String): String =
+    value.trim().replace(Regex("\\s+"), " ")
+
+fun isValidRoomName(value: String): Boolean {
+    val normalized = normalizeRoomName(value)
+    return normalized.isNotEmpty() &&
+        normalized.length <= GerinAccountContract.MAX_ROOM_NAME_CHARS &&
+        normalized.none { it.isISOControl() }
+}
+
+fun isValidRoomId(value: String): Boolean = isValidAccountId(value)
+
+fun isValidConversationId(value: String): Boolean = isValidAccountId(value)
 
 private val ACCOUNT_ID_REGEX = Regex("[A-Za-z0-9._-]{1,128}")
 private val CONNECTOR_ID_REGEX = Regex("[A-Za-z0-9._-]{1,64}")

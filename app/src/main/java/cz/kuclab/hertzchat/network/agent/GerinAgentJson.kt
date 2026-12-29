@@ -117,7 +117,7 @@ object GerinAgentJson {
         )
     }
 
-    fun parseEventPage(body: String, linkId: String): AgentEventPage {
+    fun parseEventPage(body: String, linkId: String, conversationScoped: Boolean = false): AgentEventPage {
         val root = objectBody(body).let { it.obj("data") ?: it }
         val array = root["events"] as? JsonArray ?: throw AgentContractException("events is missing")
         val events = array.map { element ->
@@ -130,16 +130,21 @@ object GerinAgentJson {
             ?: throw AgentContractException("latestSeq is missing")
         val next = root.long("nextSeq", "next_seq")
             ?: throw AgentContractException("nextSeq is missing")
-        val oldest = root.requiredNullableLong("oldestSeq", "oldest_seq")
+        val oldest = if (conversationScoped && !root.containsKey("oldestSeq") && !root.containsKey("oldest_seq")) {
+            null
+        } else {
+            root.requiredNullableLong("oldestSeq", "oldest_seq")
+        }
         val baseline = root.long("baselineSeq", "baseline_seq")
             ?: throw AgentContractException("baselineSeq is missing")
         val hasMore = root.bool("hasMore", "has_more")
             ?: throw AgentContractException("hasMore is missing")
         val maxEventSeq = events.maxOfOrNull { it.seq } ?: 0L
+        val invalidBaseline = !conversationScoped && baseline > latest
         if (listOf(latest, next, baseline).any { it < 0L } ||
-            (oldest != null && (oldest < 0L || oldest > latest)) ||
+            (oldest != null && (oldest < 0L || (!conversationScoped && oldest > latest))) ||
             (oldest == null && events.isNotEmpty()) ||
-            baseline > latest || maxEventSeq > latest ||
+            invalidBaseline || maxEventSeq > latest ||
             maxEventSeq > next || next > latest ||
             events.zipWithNext().any { (previous, current) ->
                 previous.seq > current.seq ||
@@ -155,6 +160,8 @@ object GerinAgentJson {
             oldestSeq = oldest,
             latestSeq = latest,
             baselineSeq = baseline,
+            conversationId = root.string("conversationId", "conversation_id"),
+            conversationName = root.string("conversationName", "conversation_name"),
         )
     }
 
@@ -251,6 +258,8 @@ object GerinAgentJson {
             state = state,
             idempotent = root.bool("idempotent") ?: false,
             tools = parseTools(root),
+            conversationId = root.string("conversationId", "conversation_id"),
+            conversationName = root.string("conversationName", "conversation_name"),
         )
     }
 
@@ -405,6 +414,8 @@ object GerinAgentJson {
             jobId = messageSource.optionalJobId() ?: source.optionalJobId(),
             conversationId = messageSource.string("conversationId", "conversation_id")
                 ?: source.string("conversationId", "conversation_id"),
+            conversationName = messageSource.string("conversationName", "conversation_name")
+                ?: source.string("conversationName", "conversation_name"),
         )
     }
 

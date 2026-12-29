@@ -9,7 +9,10 @@ import cz.kuclab.hertzchat.data.agent.GerinAgentState
 import cz.kuclab.hertzchat.network.agent.AgentProgress
 import cz.kuclab.hertzchat.data.agent.OAuthCallback
 import cz.kuclab.hertzchat.data.agent.parseGerinOAuthCallback
+import cz.kuclab.hertzchat.data.agent.features.ActiveRoomChat
+import cz.kuclab.hertzchat.data.agent.features.GerinAccountSectionState
 import cz.kuclab.hertzchat.data.agent.features.GerinPreviewRepository
+import cz.kuclab.hertzchat.data.agent.features.GerinRoomsRepository
 import cz.kuclab.hertzchat.network.agent.AgentAttachment
 import cz.kuclab.hertzchat.network.agent.AgentAttachmentKind
 import cz.kuclab.hertzchat.network.agent.AgentJobDraft
@@ -17,6 +20,8 @@ import cz.kuclab.hertzchat.network.agent.AgentMessage
 import cz.kuclab.hertzchat.network.agent.AgentOutgoingAttachment
 import cz.kuclab.hertzchat.network.agent.AgentTool
 import cz.kuclab.hertzchat.network.agent.GerinAgentContract
+import cz.kuclab.hertzchat.network.agent.account.AccountRoom
+import cz.kuclab.hertzchat.network.agent.account.AccountRoomChat
 import cz.kuclab.hertzchat.network.agent.agentAttachmentKind
 import cz.kuclab.hertzchat.network.agent.features.AgentFilePreviewMeta
 import cz.kuclab.hertzchat.network.agent.canSendAgentMessage
@@ -34,6 +39,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -49,42 +55,71 @@ data class GerinAgentDownload(
 @HiltViewModel
 class GerinAgentViewModel @Inject constructor(
     private val repository: GerinAgentRepository,
+    private val roomsRepository: GerinRoomsRepository,
     private val mediaStorage: MediaStorage,
     private val previewRepository: GerinPreviewRepository,
 ) : ViewModel() {
+    val roomsState: StateFlow<GerinAccountSectionState<List<AccountRoom>>> = roomsRepository.rooms
+    val activeRoomChat: StateFlow<ActiveRoomChat?> = roomsRepository.activeChat
+
     /**
      * Screen chrome state with high-frequency job-stream fields stripped, so a
      * draft token or typing tick does not recompose the whole Gerin transcript.
      */
-    val state: StateFlow<GerinAgentState> = repository.state
-        .map { current ->
-            current.copy(
-                progress = null,
-                jobTyping = false,
-                jobTypingUntilEpochMs = 0L,
-                agentDrafts = emptyList(),
-                activityLabel = null,
-                activityStep = null,
-                activityTools = emptyMap(),
+    val state: StateFlow<GerinAgentState> = combine(
+        repository.state,
+        roomsRepository.activeChat,
+        roomsRepository.chatState,
+    ) { current, roomChat, roomState ->
+        val base = current.copy(
+            progress = null,
+            jobTyping = false,
+            jobTypingUntilEpochMs = 0L,
+            agentDrafts = emptyList(),
+            activityLabel = null,
+            activityStep = null,
+            activityTools = emptyMap(),
+        )
+        if (roomChat == null) {
+            base
+        } else {
+            base.copy(
+                busy = roomState.busy,
+                activeJobs = roomState.activeJobs,
+                stopInProgress = roomState.stopInProgress,
+                historyBusy = roomState.historyBusy,
+                historyHasMore = roomState.historyHasMore,
+                historyErrorCode = roomState.historyErrorCode,
             )
         }
-        .stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            repository.state.value.copy(
-                progress = null,
-                jobTyping = false,
-                jobTypingUntilEpochMs = 0L,
-                agentDrafts = emptyList(),
-                activityLabel = null,
-                activityStep = null,
-                activityTools = emptyMap(),
-            ),
-        )
-    val progress: StateFlow<AgentProgress?> = repository.state
-        .map { it.progress }
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        repository.state.value.copy(
+            progress = null,
+            jobTyping = false,
+            jobTypingUntilEpochMs = 0L,
+            agentDrafts = emptyList(),
+            activityLabel = null,
+            activityStep = null,
+            activityTools = emptyMap(),
+        ),
+    )
+
+    val progress: StateFlow<AgentProgress?> = combine(
+        repository.state.map { it.progress },
+        roomsRepository.activeChat,
+        roomsRepository.chatState.map { it.progress },
+    ) { main, roomChat, room -> if (roomChat == null) main else room }
         .stateIn(viewModelScope, SharingStarted.Eagerly, repository.state.value.progress)
-    val messages = repository.messages
+
+    val messages: StateFlow<List<AgentMessage>> = combine(
+        repository.messages,
+        roomsRepository.activeChat,
+        roomsRepository.chatState.map { it.messages },
+    ) { main, roomChat, room -> if (roomChat == null) main else room }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, repository.messages.value)
+
     val sessionLoaded: StateFlow<Boolean> = repository.sessionLoaded
     val authorizationUrl = repository.authorizationUrl
 
@@ -100,26 +135,41 @@ class GerinAgentViewModel @Inject constructor(
     val pendingTools: StateFlow<List<AgentTool>> = _pendingTools.asStateFlow()
 
     // Live job-stream state, exposed as immutable flows for the Screen.
-    val jobTyping: StateFlow<Boolean> = repository.state
-        .map { it.jobTyping }
+    val jobTyping: StateFlow<Boolean> = combine(
+        repository.state.map { it.jobTyping },
+        roomsRepository.activeChat,
+        roomsRepository.chatState.map { it.jobTyping },
+    ) { main, roomChat, room -> if (roomChat == null) main else room }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** Ephemeral partial ASSISTANT answer text for a draft bubble; never persisted. */
-    val agentDrafts: StateFlow<List<AgentJobDraft>> = repository.state
-        .map { it.agentDrafts }
+    val agentDrafts: StateFlow<List<AgentJobDraft>> = combine(
+        repository.state.map { it.agentDrafts },
+        roomsRepository.activeChat,
+        roomsRepository.chatState.map { it.agentDrafts },
+    ) { main, roomChat, room -> if (roomChat == null) main else room }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Server-provided short activity label; null means localized UI fallback. */
-    val activityLabel: StateFlow<String?> = repository.state
-        .map { it.activityLabel }
+    val activityLabel: StateFlow<String?> = combine(
+        repository.state.map { it.activityLabel },
+        roomsRepository.activeChat,
+        roomsRepository.chatState.map { it.activityLabel },
+    ) { main, roomChat, room -> if (roomChat == null) main else room }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val activityStep: StateFlow<String?> = repository.state
-        .map { it.activityStep }
+    val activityStep: StateFlow<String?> = combine(
+        repository.state.map { it.activityStep },
+        roomsRepository.activeChat,
+        roomsRepository.chatState.map { it.activityStep },
+    ) { main, roomChat, room -> if (roomChat == null) main else room }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val activityTools: StateFlow<Map<String, Boolean>> = repository.state
-        .map { it.activityTools }
+    val activityTools: StateFlow<Map<String, Boolean>> = combine(
+        repository.state.map { it.activityTools },
+        roomsRepository.activeChat,
+        roomsRepository.chatState.map { it.activityTools },
+    ) { main, roomChat, room -> if (roomChat == null) main else room }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
     private val _noticeCodes = MutableSharedFlow<String>(extraBufferCapacity = 32)
     val noticeCodes: SharedFlow<String> = _noticeCodes.asSharedFlow()
@@ -230,32 +280,56 @@ class GerinAgentViewModel @Inject constructor(
         val sentPaths = attachments.mapTo(hashSetOf()) { it.path }
         if (draftVersion.get() == version) _draft.value = ""
         try {
-            repository.sendMessage(
-                text = text,
-                attachments = attachments,
-                tools = tools,
-                onAccepted = {
-                    try {
-                        _pending.update { current -> current.filterNot { it.path in sentPaths } }
-                        _pendingTools.value = emptyList()
-                    } finally {
-                        sendClickGate.finish()
-                    }
-                },
-                onRejected = {
-                    if (draftVersion.get() == version && _draft.value.isEmpty()) _draft.value = text
+            val accept = {
+                try {
+                    _pending.update { current -> current.filterNot { it.path in sentPaths } }
+                    _pendingTools.value = emptyList()
+                } finally {
                     sendClickGate.finish()
-                },
-            )
+                }
+            }
+            val reject = {
+                if (draftVersion.get() == version && _draft.value.isEmpty()) _draft.value = text
+                sendClickGate.finish()
+            }
+            if (roomsRepository.activeChat.value != null) {
+                roomsRepository.sendMessage(
+                    text = text,
+                    attachments = attachments,
+                    tools = tools,
+                    onAccepted = accept,
+                    onRejected = reject,
+                )
+            } else {
+                repository.sendMessage(
+                    text = text,
+                    attachments = attachments,
+                    tools = tools,
+                    onAccepted = accept,
+                    onRejected = reject,
+                )
+            }
         } catch (error: Throwable) {
             sendClickGate.finish()
             throw error
         }
     }
 
-    fun retrySync() = repository.syncNow()
+    fun retrySync() {
+        if (roomsRepository.activeChat.value != null) {
+            roomsRepository.retrySync()
+        } else {
+            repository.syncNow()
+        }
+    }
 
-    fun backfillHistory() = repository.backfillHistory()
+    fun backfillHistory() {
+        if (roomsRepository.activeChat.value != null) {
+            roomsRepository.loadOlderHistory()
+        } else {
+            repository.backfillHistory()
+        }
+    }
 
     suspend fun previewMeta(fileId: String): AgentFilePreviewMeta =
         previewRepository.meta(fileId)
@@ -263,19 +337,76 @@ class GerinAgentViewModel @Inject constructor(
     suspend fun previewPage(fileId: String, page: Int): ByteArray =
         previewRepository.page(fileId, page)
 
-    fun stopWork(jobId: String) = repository.stopWork(jobId)
+    fun stopWork(jobId: String) {
+        if (roomsRepository.activeChat.value != null) {
+            roomsRepository.stopWork(jobId)
+        } else {
+            repository.stopWork(jobId)
+        }
+    }
 
     fun retryOutbox() = repository.retryOutbox()
 
-    fun startForeground() = repository.startForeground()
+    fun startForeground() {
+        repository.startForeground()
+        roomsRepository.startForeground()
+    }
 
-    fun stopForeground() = repository.stopForeground()
+    fun stopForeground() {
+        repository.stopForeground()
+        roomsRepository.stopForeground()
+    }
 
     fun resyncConfirmed() = repository.resyncConfirmed()
 
-    fun revoke() = repository.revoke()
+    fun revoke() {
+        roomsRepository.clear()
+        repository.revoke()
+    }
 
     fun setNotifyEnabled(enabled: Boolean) = repository.setNotifyEnabled(enabled)
+
+    fun ensureBackgroundServiceActive() = repository.ensureBackgroundServiceActive()
+
+    // ---------- Rooms ----------
+
+    fun loadRooms(silentIfCached: Boolean = false) {
+        viewModelScope.launch { roomsRepository.loadRooms(silentIfCached = silentIfCached) }
+    }
+
+    fun selectMainChat() {
+        roomsRepository.selectMainChat()
+    }
+
+    fun selectRoomChat(room: AccountRoom, chat: AccountRoomChat) {
+        roomsRepository.selectRoomChat(room, chat)
+    }
+
+    fun createRoom(name: String) {
+        viewModelScope.launch { roomsRepository.createRoom(name) }
+    }
+
+    fun renameRoom(roomId: String, name: String) {
+        viewModelScope.launch { roomsRepository.renameRoom(roomId, name) }
+    }
+
+    fun deleteRoom(roomId: String) {
+        viewModelScope.launch { roomsRepository.deleteRoom(roomId) }
+    }
+
+    fun createRoomChat(roomId: String, onCreated: () -> Unit = {}) {
+        viewModelScope.launch {
+            if (roomsRepository.createChatAndOpen(roomId) != null) onCreated()
+        }
+    }
+
+    fun deleteRoomChat(chatId: String) {
+        viewModelScope.launch { roomsRepository.deleteChat(chatId) }
+    }
+
+    fun moveRoom(roomId: String, up: Boolean) {
+        viewModelScope.launch { roomsRepository.moveRoom(roomId, up) }
+    }
 
     fun notifyAttachmentOpenFailed() {
         viewModelScope.launch { _noticeCodes.emit("DOWNLOAD_FAILED") }

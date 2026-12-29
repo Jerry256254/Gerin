@@ -153,6 +153,8 @@ fun GerinAgentScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val density = LocalDensity.current
     val state by viewModel.state.collectAsState()
+    val roomsState by viewModel.roomsState.collectAsState()
+    val activeRoomChat by viewModel.activeRoomChat.collectAsState()
     val messages by viewModel.messages.collectAsState()
     val draft by viewModel.draft.collectAsState()
     val pending by viewModel.pending.collectAsState()
@@ -601,11 +603,14 @@ fun GerinAgentScreen(
                             ),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        val baseTitle = activeRoomChat?.chatName ?: "Gerin"
                         Text(
                             text = if (activityLabel == null) {
-                                "Gerin"
-                            } else {
+                                baseTitle
+                            } else if (activeRoomChat == null) {
                                 stringResource(R.string.gerin_agent_activity_format, activityLabel)
+                            } else {
+                                "$baseTitle – $activityLabel"
                             },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
@@ -629,7 +634,10 @@ fun GerinAgentScreen(
                     GlassCircleButton(
                         icon = HertzIcons.Rooms,
                         contentDescription = stringResource(R.string.gerin_rooms_title),
-                        onClick = { roomsSheetOpen = true },
+                        onClick = {
+                            viewModel.loadRooms(silentIfCached = true)
+                            roomsSheetOpen = true
+                        },
                         hazeState = hazeState,
                     )
                 },
@@ -775,7 +783,27 @@ fun GerinAgentScreen(
             onDismissRequest = { roomsSheetOpen = false },
             fullScreen = false,
         ) {
-            ChatRoomsPlaceholderSheet()
+            GerinRoomsSheet(
+                state = roomsState,
+                activeChat = activeRoomChat,
+                onSelectMainChat = {
+                    viewModel.selectMainChat()
+                    roomsSheetOpen = false
+                },
+                onSelectRoomChat = { room, chat ->
+                    viewModel.selectRoomChat(room, chat)
+                    roomsSheetOpen = false
+                },
+                onCreateRoom = viewModel::createRoom,
+                onRenameRoom = viewModel::renameRoom,
+                onDeleteRoom = viewModel::deleteRoom,
+                onCreateChat = { roomId ->
+                    viewModel.createRoomChat(roomId) { roomsSheetOpen = false }
+                },
+                onDeleteChat = viewModel::deleteRoomChat,
+                onMoveRoom = viewModel::moveRoom,
+                onRetry = { viewModel.loadRooms(silentIfCached = false) },
+            )
         }
     }
 
@@ -1670,79 +1698,6 @@ private fun ChatAgentMenuSheet(
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-/** Placeholder sheet for Rooms (projects with cloud folders & auto-named chats). */
-@Composable
-private fun ChatRoomsPlaceholderSheet() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = HertzDimensions.ScreenPadding)
-            .padding(bottom = HertzDimensions.SectionSpaceLarge),
-        verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
-    ) {
-        AppCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(HertzDimensions.CardPadding),
-                verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(HertzShapes.Pill)
-                            .background(HertzGlass.fillAccentTint()),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = HertzIcons.Rooms,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(HertzDimensions.IconSize),
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.gerin_rooms_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = HertzGlass.contentOnGlass(),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(HertzShapes.Pill)
-                            .background(HertzGlass.fillAccentTint())
-                            .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.Grid),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.gerin_rooms_badge_soon),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = HertzGlass.accentText(),
-                        )
-                    }
-                }
-                Text(
-                    text = stringResource(R.string.gerin_rooms_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = HertzGlass.contentOnGlass(),
-                )
-                GlassDivider()
-                Text(
-                    text = stringResource(R.string.gerin_rooms_waiting_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }

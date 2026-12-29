@@ -204,6 +204,89 @@ class GerinAccountApi internal constructor(
         return GerinAccountJson.parseTimeZone(response.body)
     }
 
+    // ---------- Rooms (projects) ----------
+
+    /** GET /account/rooms -> 200 {rooms:[...]}. Requires gerin.agent.read. */
+    suspend fun getRooms(accessToken: String): List<AccountRoom> {
+        val response = executeFeatureJson(client, authorizedGet(GerinAccountContract.ROOMS_PATH, accessToken))
+        if (response.code != 200) throw AgentContractException("Get rooms expected HTTP 200")
+        return GerinAccountJson.parseRoomsList(response.body)
+    }
+
+    /** POST /account/rooms {name} -> 201 {room}. Requires gerin.agent.write. */
+    suspend fun createRoom(accessToken: String, name: String): AccountRoom {
+        require(isValidRoomName(name)) { "Invalid room name" }
+        val request = authorized(GerinAccountContract.ROOMS_PATH, accessToken)
+            .post(GerinAccountJson.roomNameBody(name).jsonRequestBody())
+            .build()
+        val response = executeFeatureJson(client, request)
+        if (response.code != 201 && response.code != 200) {
+            throw AgentContractException("Create room expected HTTP 201")
+        }
+        return GerinAccountJson.parseRoomEnvelope(response.body)
+    }
+
+    /** PATCH /account/rooms/{roomId} {name} -> 200 {room}. Requires gerin.agent.write. */
+    suspend fun renameRoom(accessToken: String, roomId: String, name: String): AccountRoom {
+        require(isValidRoomId(roomId)) { "Invalid room id" }
+        require(isValidRoomName(name)) { "Invalid room name" }
+        val request = authorized("${GerinAccountContract.ROOMS_PATH}/$roomId", accessToken)
+            .patch(GerinAccountJson.roomNameBody(name).jsonRequestBody())
+            .build()
+        val response = executeFeatureJson(client, request)
+        if (response.code != 200) throw AgentContractException("Rename room expected HTTP 200")
+        return GerinAccountJson.parseRoomEnvelope(response.body)
+    }
+
+    /** DELETE /account/rooms/{roomId} -> 200 {deleted,chatsDeleted,filesKept}. Requires gerin.agent.write. */
+    suspend fun deleteRoom(accessToken: String, roomId: String): AccountRoomDeleteResult {
+        require(isValidRoomId(roomId)) { "Invalid room id" }
+        val request = authorized("${GerinAccountContract.ROOMS_PATH}/$roomId", accessToken)
+            .delete()
+            .build()
+        val response = executeFeatureJson(client, request, allowEmpty = true)
+        return if (response.body.isBlank()) {
+            AccountRoomDeleteResult(deleted = true, chatsDeleted = 0, filesKept = true)
+        } else {
+            GerinAccountJson.parseRoomDeleteAck(response.body)
+        }
+    }
+
+    /** POST /account/rooms/{roomId}/chats -> 201 {chat,roomId}. Requires gerin.agent.write. */
+    suspend fun createRoomChat(accessToken: String, roomId: String): AccountRoomChatCreateResult {
+        require(isValidRoomId(roomId)) { "Invalid room id" }
+        val request = authorized("${GerinAccountContract.ROOMS_PATH}/$roomId/chats", accessToken)
+            .post("{}".jsonRequestBody())
+            .build()
+        val response = executeFeatureJson(client, request)
+        if (response.code != 201 && response.code != 200) {
+            throw AgentContractException("Create room chat expected HTTP 201")
+        }
+        return GerinAccountJson.parseRoomChatCreate(response.body)
+    }
+
+    /** DELETE /account/conversations/{chatId} -> 200 {deleted,conversationId}. Requires gerin.agent.write. */
+    suspend fun deleteRoomChat(accessToken: String, chatId: String) {
+        require(isValidConversationId(chatId)) { "Invalid conversation id" }
+        val request = authorized("${GerinAccountContract.CONVERSATIONS_PATH}/$chatId", accessToken)
+            .delete()
+            .build()
+        val response = executeFeatureJson(client, request, allowEmpty = true)
+        if (response.body.isNotBlank()) {
+            GerinAccountJson.parseConversationDeleteAck(response.body, chatId)
+        }
+    }
+
+    /** PUT /account/rooms/order {ids:[...]} -> 200 {ids:[...]}. Requires gerin.agent.write. */
+    suspend fun reorderRooms(accessToken: String, ids: List<String>): List<String> {
+        val request = authorized(GerinAccountContract.ROOMS_ORDER_PATH, accessToken)
+            .put(GerinAccountJson.roomsOrderBody(ids).jsonRequestBody())
+            .build()
+        val response = executeFeatureJson(client, request)
+        if (response.code != 200) throw AgentContractException("Reorder rooms expected HTTP 200")
+        return GerinAccountJson.parseRoomsOrderAck(response.body)
+    }
+
     // ---------- secret mutations (write + vault scope; legacy header optional) ----------
 
     /** POST /account/connectors {provider,credentials}. Requires write+vault scope. */

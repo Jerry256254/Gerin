@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
@@ -108,6 +110,16 @@ fun SettingsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var confirmClearMedia by remember { mutableStateOf(false) }
     var confirmLogout by remember { mutableStateOf(false) }
+    var ignoringBatteryOpt by remember {
+        mutableStateOf(isIgnoringBatteryOptimizations(context))
+    }
+
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            ignoringBatteryOpt = isIgnoringBatteryOptimizations(context)
+            if (agentState.notifyEnabled) agentViewModel.ensureBackgroundServiceActive()
+        }
+    }
 
     val signedIn = agentState.hasLink &&
         agentState.status != GerinAgentStatus.NOT_PAIRED &&
@@ -256,6 +268,45 @@ fun SettingsScreen(
                                             },
                                             contentDescription = stringResource(R.string.settings_notifications_title),
                                         )
+                                    }
+                                    if (agentState.notifyEnabled) {
+                                        GlassDivider(modifier = Modifier.padding(vertical = HertzDimensions.GridMedium))
+                                        if (ignoringBatteryOpt) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                                            ) {
+                                                Icon(
+                                                    imageVector = HertzIcons.Check,
+                                                    contentDescription = null,
+                                                    tint = Color(GerinPalette.Success),
+                                                    modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+                                                )
+                                                Text(
+                                                    text = stringResource(R.string.settings_background_active),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = Color(GerinPalette.Success),
+                                                )
+                                            }
+                                        } else {
+                                            Column(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.settings_background_restricted_hint),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                                GlassPillButton(
+                                                    text = stringResource(R.string.settings_background_allow),
+                                                    onClick = { requestBatteryOptimizationExemption(context) },
+                                                    filled = false,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -511,6 +562,25 @@ private fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+private fun isIgnoringBatteryOptimizations(context: Context): Boolean = runCatching {
+    val pm = context.getSystemService(PowerManager::class.java) ?: return false
+    pm.isIgnoringBatteryOptimizations(context.packageName)
+}.getOrDefault(false)
+
+private fun requestBatteryOptimizationExemption(context: Context) {
+    val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+        data = Uri.parse("package:${context.packageName}")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    val opened = runCatching { context.startActivity(direct) }.isSuccess
+    if (!opened) {
+        val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(fallback) }
+    }
 }
 
 @Composable

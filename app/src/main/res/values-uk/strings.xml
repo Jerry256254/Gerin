@@ -35,7 +35,7 @@
     <string name="settings_install_blocked">Дозвольте встановлення застосунків із Gerin і спробуйте знову</string>
     <string name="settings_open_install_settings">Відкрити налаштування</string>
     <string name="settings_section_about">Про застосунок</string>
-    <string name="settings_about_description">Gerin — окремий застосунок для облікового запису Gerin. Чат із Gerin працює, поки застосунок відкритий.</string>
+    <string name="settings_about_description">Gerin — окремий застосунок для облікового запису Gerin з ощадною роботою у фоні для сповіщень.</string>
     <string name="settings_update_check_failed">Не вдалося перевірити наявність оновлень</string>
     <string name="settings_download_failed">Помилка завантаження: %1$s</string>
     <string name="settings_unknown_error">невідома помилка</string>
@@ -82,4 +82,14 @@
     <string name="settings_about_repo_pending">У Gerin ще немає власного каналу оновлень.</string>
     <string name="gerin_spaces_mine">Мої Spaces</string>
     <string name="gerin_account_timezone_search">Пошук міста або часового поясу…</string>
+    <string name="settings_background_active">Робота у фоні активна</string>
+    <string name="settings_background_restricted_hint">Дозволь фонову роботу без обмежень батареї, щоб сповіщення приходили навіть коли застосунок закрито.</string>
+    <string name="settings_background_allow">Дозволити</string>
+    <string name="widget_todos_name">Gerin — Завдання</string>
+    <string name="widget_todos_description">Відкриті завдання з твого списку Gerin.</string>
+    <string name="widget_calendar_name">Gerin — Календар</string>
+    <string name="widget_calendar_description">Сьогоднішні та найближчі події календаря Gerin.</string>
+    <string name="widget_calendar_empty">Немає найближчих подій.</string>
+    <string name="widget_dashboard_name">Gerin — Огляд</string>
+    <string name="widget_dashboard_description">Найближча подія, завдання та швидкий вхід у чат.</string>
 </resources>

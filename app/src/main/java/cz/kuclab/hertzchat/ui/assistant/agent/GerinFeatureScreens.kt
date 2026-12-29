@@ -2097,7 +2097,7 @@ internal fun featureErrorText(code: String): String = stringResource(
         "E_UNAUTHENTICATED", "E_TOKEN_EXPIRED", "E_LINK_REVOKED" ->
             R.string.gerin_account_error_session
         "E_INVALID_REQUEST" -> R.string.gerin_account_error_invalid_request
-        "E_NOT_FOUND" -> R.string.gerin_account_error_not_found
+        "E_NOT_FOUND", "E_ROOM_NOT_FOUND", "E_CONVERSATION_NOT_FOUND" -> R.string.gerin_account_error_not_found
         "E_NOT_CONNECTED" -> R.string.gerin_account_error_not_connected
         "E_SUBSCRIPTION" -> R.string.gerin_account_error_subscription
         "E_GMAIL_REJECTED" -> R.string.gerin_account_error_gmail_rejected

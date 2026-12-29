@@ -282,7 +282,7 @@
     <string name="gerin_calendar_select_dates_hint">Торкніться дня або діапазону дат</string>
     <string name="gerin_calendar_pick_time_title">Вибрати час</string>
     <string name="gerin_calendar_from_todo">Із завдань</string>
-    <string name="gerin_calendar_read_only">Події зі списку завдань не можна редагувати в календарі.</string>
+    <string name="gerin_calendar_read_only">Завданнями керує лише Gerin. Попроси Gerin у чаті внести зміни.</string>
     <string name="gerin_brain_view_map">Карта</string>
     <string name="gerin_brain_view_list">Список</string>
     <string name="gerin_brain_tap_hint">Торкнися вузла · масштабуй пальцями</string>

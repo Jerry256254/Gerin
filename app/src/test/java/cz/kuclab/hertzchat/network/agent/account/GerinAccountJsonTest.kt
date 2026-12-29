@@ -498,5 +498,74 @@ class GerinAccountJsonTest {
         assertEquals("""{"active":false}""", GerinAccountJson.watchPatchBody(false))
         assertEquals("""{"timeZone":null}""", GerinAccountJson.timeZoneBody(null))
         assertEquals("""{"timeZone":"UTC"}""", GerinAccountJson.timeZoneBody("UTC"))
+        assertEquals("""{"name":"My Room"}""", GerinAccountJson.roomNameBody("  My   Room  "))
+        assertEquals(
+            """{"ids":["4f8a59e8-7f54-4cf3-b496-d9ae9ccf91d0","e772d508-a559-4c8a-8746-75f070c7cbd5"]}""",
+            GerinAccountJson.roomsOrderBody(
+                listOf(
+                    "4f8a59e8-7f54-4cf3-b496-d9ae9ccf91d0",
+                    "e772d508-a559-4c8a-8746-75f070c7cbd5",
+                ),
+            ),
+        )
+    }
+
+    // ---------- rooms ----------
+
+    @Test
+    fun `rooms list, room envelope, chat create, delete and order parse`() {
+        val roomId = "4f8a59e8-7f54-4cf3-b496-d9ae9ccf91d0"
+        val chatId = "e772d508-a559-4c8a-8746-75f070c7cbd5"
+        val roomJson = """{
+            "id":"$roomId",
+            "name":"E2E Project",
+            "folder":"rooms/e2e-project-4f8a59e8",
+            "folderPath":"/data/workspace/rooms/e2e-project-4f8a59e8",
+            "order":0,
+            "createdAt":"2026-12-29T00:58:32.123Z",
+            "updatedAt":"2026-12-29T00:58:32.123Z",
+            "chats":[{"id":"$chatId","name":"E2E chat","createdAt":"2026-12-29T00:59:01.000Z"}]
+        }"""
+
+        val rooms = GerinAccountJson.parseRoomsList("""{"rooms":[$roomJson]}""")
+        assertEquals(1, rooms.size)
+        assertEquals(roomId, rooms.single().id)
+        assertEquals("E2E Project", rooms.single().name)
+        assertEquals("/data/workspace/rooms/e2e-project-4f8a59e8", rooms.single().folderPath)
+        assertEquals(chatId, rooms.single().chats.single().id)
+        assertEquals("E2E chat", rooms.single().chats.single().name)
+
+        val single = GerinAccountJson.parseRoomEnvelope("""{"room":$roomJson}""")
+        assertEquals("E2E Project", single.name)
+
+        val createdChat = GerinAccountJson.parseRoomChatCreate(
+            """{"chat":{"id":"$chatId","name":"New chat","createdAt":"2026-12-29T01:00:00.000Z"},"roomId":"$roomId"}""",
+        )
+        assertEquals(roomId, createdChat.roomId)
+        assertEquals(chatId, createdChat.chat.id)
+        assertEquals("New chat", createdChat.chat.name)
+
+        val deletedRoom = GerinAccountJson.parseRoomDeleteAck("""{"deleted":true,"chatsDeleted":2,"filesKept":true}""")
+        assertTrue(deletedRoom.deleted)
+        assertEquals(2, deletedRoom.chatsDeleted)
+        assertTrue(deletedRoom.filesKept)
+
+        GerinAccountJson.parseConversationDeleteAck(
+            """{"deleted":true,"conversationId":"$chatId"}""",
+            expectedId = chatId,
+        )
+        expectContractFailure("""{"deleted":true,"conversationId":"00000000-0000-4000-8000-000000000000"}""") {
+            GerinAccountJson.parseConversationDeleteAck(it, expectedId = chatId)
+        }
+
+        val order = GerinAccountJson.parseRoomsOrderAck("""{"ids":["$roomId"]}""")
+        assertEquals(listOf(roomId), order)
+
+        expectContractFailure("""{"rooms":[{"id":"../bad","name":"Bad","chats":[]}]}""") {
+            GerinAccountJson.parseRoomsList(it)
+        }
+        expectContractFailure("""{"deleted":false,"chatsDeleted":0,"filesKept":true}""") {
+            GerinAccountJson.parseRoomDeleteAck(it)
+        }
     }
 }

@@ -3,6 +3,7 @@ package cz.kuclab.hertzchat.data.agent.features
 import android.content.Context
 import cz.kuclab.hertzchat.network.agent.account.AccountCalendarEventPage
 import cz.kuclab.hertzchat.network.agent.account.AccountTodos
+import cz.kuclab.hertzchat.widget.GerinWidgetUpdater
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,7 +24,7 @@ private data class CachedCalendarMonth(
  */
 @Singleton
 class GerinHomeCache @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
 ) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
@@ -43,6 +44,7 @@ class GerinHomeCache @Inject constructor(
                 CachedCalendarMonth(from, to, page),
             )
             prefs.edit().putString(KEY_CALENDAR, encoded).apply()
+            GerinWidgetUpdater.updateAll(context)
         }
     }
 
@@ -55,11 +57,13 @@ class GerinHomeCache @Inject constructor(
         runCatching {
             val encoded = json.encodeToString(AccountTodos.serializer(), todos)
             prefs.edit().putString(KEY_TODOS, encoded).apply()
+            GerinWidgetUpdater.updateAll(context)
         }
     }
 
     fun clear() {
         prefs.edit().clear().apply()
+        GerinWidgetUpdater.updateAll(context)
     }
 
     private companion object {

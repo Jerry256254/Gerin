@@ -56,5 +56,15 @@
     <string name="gerin_rooms_badge_soon">Coming soon</string>
     <string name="gerin_rooms_subtitle">Projects with their own folder in Gerin Cloud and chats automatically named by Gerin.</string>
     <string name="gerin_rooms_waiting_note">This feature will activate in the next release once server endpoints are connected.</string>
+    <string name="gerin_rooms_create">New Room</string>
+    <string name="gerin_rooms_rename">Rename Room</string>
+    <string name="gerin_rooms_main_chat">Main chat</string>
+    <string name="gerin_rooms_empty">No Rooms yet. Create a project with its own folder and chats.</string>
+    <string name="gerin_rooms_new_chat">New chat</string>
+    <string name="gerin_rooms_no_chats">No chats in this Room yet.</string>
+    <string name="gerin_rooms_delete_title">Delete Room</string>
+    <string name="gerin_rooms_delete_body">Delete Room “%1$s” and all of its chats? Files in its folder will be kept.</string>
+    <string name="gerin_rooms_delete_chat_title">Delete chat</string>
+    <string name="gerin_rooms_delete_chat_body">Delete chat “%1$s”?</string>
     <string name="gerin_connection_error_banner">Connection error. Try again in a moment.</string>
 </resources>

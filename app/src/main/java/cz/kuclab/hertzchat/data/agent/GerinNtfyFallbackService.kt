@@ -19,7 +19,6 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import cz.kuclab.hertzchat.MainActivity
 import cz.kuclab.hertzchat.R
-import cz.kuclab.hertzchat.crypto.IdentityKeyManager
 import cz.kuclab.hertzchat.network.agent.AgentPushContract
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -59,7 +58,6 @@ private const val MAX_BACKOFF_MS = 300_000L
 @AndroidEntryPoint
 class GerinNtfyFallbackService : Service() {
 
-    @Inject lateinit var identityKeyManager: IdentityKeyManager
     @Inject lateinit var repository: GerinAgentRepository
     @Inject lateinit var notifier: GerinAgentNotifier
 
@@ -123,18 +121,20 @@ class GerinNtfyFallbackService : Service() {
     private suspend fun runPushLoop() {
         var backoffMs = INITIAL_BACKOFF_MS
         var syncedSinceConnect = false
+        GerinAgentSyncWorker.schedule(applicationContext)
         while (true) {
-            if (!identityKeyManager.hasIdentity) {
-                stopSelf()
-                return
-            }
             val hasSession = runCatching { repository.hasSession() }.getOrDefault(false)
             if (!hasSession) {
                 stopSelf()
                 return
             }
             var state = runCatching { repository.pushUiState() }.getOrNull()
-            if (state == null || !state.enabled || state.unifiedPushRegistered) {
+            if (state == null) {
+                stopSelf()
+                return
+            }
+            val userDisabled = runCatching { repository.isPushUserDisabled(state.linkId) }.getOrDefault(false)
+            if (userDisabled || state.unifiedPushRegistered) {
                 stopSelf()
                 return
             }
@@ -145,8 +145,8 @@ class GerinNtfyFallbackService : Service() {
                 networkAvailable.first { it }
             }
 
-            // Ensure a topic is registered on heygerin.com if missing.
-            if (state.ntfyTopic.isNullOrBlank()) {
+            // Ensure push notifications & topic are registered on heygerin.com if missing.
+            if (!state.enabled || state.ntfyTopic.isNullOrBlank()) {
                 val registered = runCatching {
                     repository.registerNtfyFallback(state.linkId)
                     true

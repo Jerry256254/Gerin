@@ -10,7 +10,6 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import cz.kuclab.hertzchat.crypto.IdentityKeyManager
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
@@ -26,12 +25,10 @@ import kotlinx.coroutines.delay
 class GerinAgentReplyWatchWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val identityKeyManager: IdentityKeyManager,
     private val repositoryProvider: Provider<GerinAgentRepository>,
     private val notifierProvider: Provider<GerinAgentNotifier>,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        if (!identityKeyManager.hasIdentity) return Result.success()
         val repository = repositoryProvider.get()
         val hasSession = try {
             repository.hasSession()

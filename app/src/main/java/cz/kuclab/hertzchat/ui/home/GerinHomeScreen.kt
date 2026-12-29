@@ -203,7 +203,6 @@ fun GerinHomeScreen(
                         errorCode = calendarState.errorCode,
                         events = calendarState.data?.events.orEmpty(),
                         month = month,
-                        onOpenAgenda = { onOpenFeature(GerinFeature.AGENDA) },
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -327,13 +326,13 @@ private fun HomeCalendarWidget(
     errorCode: String?,
     events: List<AccountCalendarEvent>,
     month: YearMonth,
-    onOpenAgenda: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val locale = Locale.getDefault()
     val today = LocalDate.now()
     var selectedDateState by remember { mutableStateOf<LocalDate?>(null) }
     var expandedEventId by remember { mutableStateOf<String?>(null) }
+    var showAllEventsForDay by remember { mutableStateOf(false) }
     var editorTarget by remember { mutableStateOf<CalendarEditorTarget?>(null) }
     var pendingDelete by remember { mutableStateOf<AccountCalendarEvent?>(null) }
     val selectedDate = selectedDateState?.takeIf { YearMonth.from(it) == month }
@@ -395,11 +394,8 @@ private fun HomeCalendarWidget(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(HertzShapes.Small)
-                            .clickable(onClick = onOpenAgenda)
                             .padding(vertical = HertzDimensions.Grid),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
                     ) {
                         Text(
                             text = monthTitle,
@@ -408,12 +404,6 @@ private fun HomeCalendarWidget(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
-                        )
-                        Icon(
-                            imageVector = HertzIcons.ChevronRight,
-                            contentDescription = stringResource(R.string.gerin_profile_open_calendar),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(HertzDimensions.IconSizeSmall),
                         )
                     }
                     if (showTodayJump) {
@@ -478,6 +468,7 @@ private fun HomeCalendarWidget(
                     onDateClick = { date ->
                         selectedDateState = date
                         expandedEventId = null
+                        showAllEventsForDay = false
                         val target = YearMonth.from(date)
                         if (target != month) viewModel.changeAgendaMonth(target)
                     },
@@ -520,8 +511,9 @@ private fun HomeCalendarWidget(
                         )
                     }
                 } else {
+                    val visibleEvents = if (showAllEventsForDay) selectedEvents else selectedEvents.take(3)
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        selectedEvents.take(3).forEachIndexed { index, event ->
+                        visibleEvents.forEachIndexed { index, event ->
                             if (index > 0) GlassDivider()
                             val expanded = expandedEventId == event.id
                             HomeExpandableCalendarEvent(
@@ -552,21 +544,27 @@ private fun HomeCalendarWidget(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(HertzShapes.Small)
-                                    .clickable(onClick = onOpenAgenda)
+                                    .clickable { showAllEventsForDay = !showAllEventsForDay }
                                     .padding(top = HertzDimensions.Grid),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Text(
-                                    text = "+${selectedEvents.size - 3}",
+                                    text = if (showAllEventsForDay) {
+                                        stringResource(R.string.gerin_todos_collapse_note)
+                                    } else {
+                                        "+${selectedEvents.size - 3}"
+                                    },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = HertzGlass.accentText(),
                                 )
                                 Icon(
-                                    imageVector = HertzIcons.ChevronRight,
-                                    contentDescription = stringResource(R.string.gerin_profile_open_calendar),
+                                    imageVector = HertzIcons.ScrollDown,
+                                    contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+                                    modifier = Modifier
+                                        .size(HertzDimensions.IconSizeSmall)
+                                        .rotate(if (showAllEventsForDay) 180f else 0f),
                                 )
                             }
                         }

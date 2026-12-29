@@ -113,10 +113,24 @@ class GerinAgentApi internal constructor(
     suspend fun bootstrap(accessToken: String): AgentBootstrap =
         GerinAgentJson.parseBootstrap(executeJson(authorized(GerinAgentContract.CHANNEL_BASE_PATH + "/bootstrap", accessToken)).body)
 
-    suspend fun events(accessToken: String, linkId: String, after: Long, limit: Int = 200): AgentEventPage {
+    suspend fun events(
+        accessToken: String,
+        linkId: String,
+        after: Long,
+        limit: Int = 200,
+        conversationId: String? = null,
+    ): AgentEventPage {
         require(limit in 1..200)
-        val path = GerinAgentContract.CHANNEL_BASE_PATH + "/events?after=$after&limit=$limit"
-        return GerinAgentJson.parseEventPage(executeJson(authorized(path, accessToken)).body, linkId)
+        val path = buildString {
+            append(GerinAgentContract.CHANNEL_BASE_PATH)
+            append("/events?after=").append(after).append("&limit=").append(limit)
+            if (conversationId != null) append("&conversationId=").append(encodedQuery(conversationId))
+        }
+        return GerinAgentJson.parseEventPage(
+            executeJson(authorized(path, accessToken)).body,
+            linkId,
+            conversationScoped = conversationId != null,
+        )
     }
 
     suspend fun sendMessage(
@@ -125,6 +139,7 @@ class GerinAgentApi internal constructor(
         text: String,
         attachmentIds: List<String>,
         tools: List<AgentTool> = emptyList(),
+        conversationId: String? = null,
     ): AgentSendReceipt {
         require(isValidOutgoingAgentToolSelection(tools)) { "Invalid tool selection" }
         require(!hasTodoAgentTool(tools) || text.isNotBlank()) { "Todo message requires non-empty text" }
@@ -133,6 +148,9 @@ class GerinAgentApi internal constructor(
             "text" to JsonPrimitive(text),
             "attachmentIds" to JsonArray(attachmentIds.map(::JsonPrimitive)),
         )
+        if (conversationId != null) {
+            fields["conversationId"] = JsonPrimitive(conversationId)
+        }
         // Omitted when empty so tool-less sends keep the exact legacy request
         // shape. Retries persist and resend the same array, so the server's
         // idempotency check (which includes tools) always sees an identical body.
@@ -166,21 +184,31 @@ class GerinAgentApi internal constructor(
         return receipt
     }
 
-    suspend fun jobs(accessToken: String): List<AgentJobSnapshot> {
+    suspend fun jobs(accessToken: String, conversationId: String? = null): List<AgentJobSnapshot> {
+        val path = buildString {
+            append(GerinAgentContract.CHANNEL_BASE_PATH).append("/jobs")
+            if (conversationId != null) append("?conversationId=").append(encodedQuery(conversationId))
+        }
         val response = executeJson(
-            authorized(GerinAgentContract.CHANNEL_BASE_PATH + "/jobs", accessToken),
+            authorized(path, accessToken),
         )
         if (response.code != 200) throw AgentContractException("Jobs list expected HTTP 200")
         return GerinAgentJson.parseJobList(response.body)
     }
 
-    suspend fun job(accessToken: String, jobId: String): AgentJobSnapshot {
-        val path = GerinAgentContract.CHANNEL_BASE_PATH + "/jobs/${encodedJobId(jobId)}"
+    suspend fun job(accessToken: String, jobId: String, conversationId: String? = null): AgentJobSnapshot {
+        val path = buildString {
+            append(GerinAgentContract.CHANNEL_BASE_PATH).append("/jobs/").append(encodedJobId(jobId))
+            if (conversationId != null) append("?conversationId=").append(encodedQuery(conversationId))
+        }
         return GerinAgentJson.parseJobSnapshot(executeJson(authorized(path, accessToken)).body)
     }
 
-    suspend fun stopJob(accessToken: String, jobId: String): AgentJobSnapshot {
-        val path = GerinAgentContract.CHANNEL_BASE_PATH + "/jobs/${encodedJobId(jobId)}/stop"
+    suspend fun stopJob(accessToken: String, jobId: String, conversationId: String? = null): AgentJobSnapshot {
+        val path = buildString {
+            append(GerinAgentContract.CHANNEL_BASE_PATH).append("/jobs/").append(encodedJobId(jobId)).append("/stop")
+            if (conversationId != null) append("?conversationId=").append(encodedQuery(conversationId))
+        }
         // Durry's contract requires an empty POST body, not a JSON {} document.
         val empty = "".toRequestBody("application/json; charset=utf-8".toMediaType())
         return GerinAgentJson.parseJobSnapshot(
@@ -327,8 +355,15 @@ class GerinAgentApi internal constructor(
      * 45 minutes; the client also caps the read at [GerinAgentContract.MAX_JOB_STREAM_MS].
      * A 404 means the job does not belong to this link's main conversation.
      */
-    fun jobStream(accessToken: String, jobId: String): Flow<AgentJobStreamEvent> = flow {
-        val path = GerinAgentContract.CHANNEL_BASE_PATH + "/jobs/${encodedJobId(jobId)}/stream"
+    fun jobStream(
+        accessToken: String,
+        jobId: String,
+        conversationId: String? = null,
+    ): Flow<AgentJobStreamEvent> = flow {
+        val path = buildString {
+            append(GerinAgentContract.CHANNEL_BASE_PATH).append("/jobs/").append(encodedJobId(jobId)).append("/stream")
+            if (conversationId != null) append("?conversationId=").append(encodedQuery(conversationId))
+        }
         val builder = Request.Builder()
             .url(baseUrl + path)
             .header("Accept", "text/event-stream")
@@ -357,10 +392,15 @@ class GerinAgentApi internal constructor(
         linkId: String,
         after: Long? = null,
         lastEventId: String? = null,
+        conversationId: String? = null,
     ): Flow<AgentChannelEvent> = flow {
         val path = buildString {
             append(GerinAgentContract.CHANNEL_BASE_PATH).append("/stream")
-            if (after != null) append("?after=").append(after)
+            val params = buildList {
+                if (after != null) add("after=$after")
+                if (conversationId != null) add("conversationId=${encodedQuery(conversationId)}")
+            }
+            if (params.isNotEmpty()) append("?").append(params.joinToString("&"))
         }
         val builder = Request.Builder()
             .url(baseUrl + path)
@@ -427,6 +467,9 @@ class GerinAgentApi internal constructor(
         require(isValidAgentJobId(jobId)) { "Invalid job id" }
         return URLEncoder.encode(jobId, StandardCharsets.UTF_8.name()).replace("+", "%20")
     }
+
+    private fun encodedQuery(value: String): String =
+        URLEncoder.encode(value, StandardCharsets.UTF_8.name()).replace("+", "%20")
 
     private fun formPost(body: FormBody) = body
 

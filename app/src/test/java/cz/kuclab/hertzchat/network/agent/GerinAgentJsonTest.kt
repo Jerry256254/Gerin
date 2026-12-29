@@ -215,4 +215,43 @@ class GerinAgentJsonTest {
         ) as AgentUnknownEvent
         assertFalse(possibleMessage.safeToIgnore)
     }
+
+    @Test
+    fun `send receipt and events preserve conversationId and auto-generated conversationName`() {
+        val convId = "9e823c64-a0af-4f09-9421-46f494eb3e9c"
+        val receipt = GerinAgentJson.parseSendReceipt(
+            """{
+                "messageId":"msg_1",
+                "seq":675,
+                "createdAt":"2026-12-29T01:00:00.000Z",
+                "attachments":[],
+                "tools":[],
+                "clientMessageId":"android-12345678",
+                "jobId":"job_1",
+                "state":"ceka",
+                "conversationId":"$convId",
+                "conversationName":"Test kanálového Roomu"
+            }""",
+        )
+        assertEquals(convId, receipt.conversationId)
+        assertEquals("Test kanálového Roomu", receipt.conversationName)
+
+        // Empty newly-created Room chat has tenant-wide baselineSeq > latestSeq (0).
+        val emptyRoomEvents = GerinAgentJson.parseEventPage(
+            """{
+                "conversationId":"$convId",
+                "conversationName":"New chat",
+                "events":[],
+                "nextSeq":0,
+                "latestSeq":0,
+                "baselineSeq":670,
+                "hasMore":false
+            }""",
+            linkId = "link",
+            conversationScoped = true,
+        )
+        assertEquals(convId, emptyRoomEvents.conversationId)
+        assertEquals("New chat", emptyRoomEvents.conversationName)
+        assertEquals(0L, emptyRoomEvents.nextSeq)
+    }
 }

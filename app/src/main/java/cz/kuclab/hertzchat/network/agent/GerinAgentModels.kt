@@ -187,6 +187,7 @@ data class AgentMessageEvent(
     val sourceLinkId: String? = null,
     val jobId: String? = null,
     val conversationId: String? = null,
+    val conversationName: String? = null,
 ) : AgentChannelEvent
 
 /**
@@ -415,6 +416,8 @@ data class AgentEventPage(
     val oldestSeq: Long?,
     val latestSeq: Long,
     val baselineSeq: Long,
+    val conversationId: String? = null,
+    val conversationName: String? = null,
 )
 
 data class AgentSendReceipt(
@@ -428,6 +431,8 @@ data class AgentSendReceipt(
     val idempotent: Boolean = false,
     /** Structured tools echoed by the receipt; empty on legacy payloads. */
     val tools: List<AgentTool> = emptyList(),
+    val conversationId: String? = null,
+    val conversationName: String? = null,
 )
 
 /** Live channel-v1 job snapshot returned by GET /jobs/<jobId> and POST /jobs/<jobId>/stop. */

@@ -70,6 +70,8 @@ data class AgentHistoryPage(
     val nextBefore: String?,
     val hasMore: Boolean,
     val limit: Int,
+    val conversationId: String? = null,
+    val conversationName: String? = null,
 )
 
 fun isValidHistoryMessageId(value: String): Boolean = isValidAgentAttachmentId(value)

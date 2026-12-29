@@ -12,7 +12,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import cz.kuclab.hertzchat.crypto.IdentityKeyManager
 import cz.kuclab.hertzchat.network.agent.AgentApiException
 import cz.kuclab.hertzchat.network.agent.AgentContractException
 import dagger.assisted.Assisted
@@ -25,13 +24,10 @@ import javax.inject.Provider
 class GerinAgentSyncWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val identityKeyManager: IdentityKeyManager,
     private val repositoryProvider: Provider<GerinAgentRepository>,
     private val notifierProvider: Provider<GerinAgentNotifier>,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        // Do not open agent Room/token state before the existing identity gate.
-        if (!identityKeyManager.hasIdentity) return Result.success()
         val repository = repositoryProvider.get()
         if (repository.isForeground) return Result.success()
         val hasSession = try {

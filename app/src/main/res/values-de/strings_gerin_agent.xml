@@ -56,5 +56,15 @@
     <string name="gerin_rooms_badge_soon">Demnächst</string>
     <string name="gerin_rooms_subtitle">Projekte mit eigenem Ordner in der Gerin Cloud und Chats, die Gerin automatisch benennt.</string>
     <string name="gerin_rooms_waiting_note">Diese Funktion wird im nächsten Update aktiviert, sobald die Server-Endpunkte angebunden sind.</string>
+    <string name="gerin_rooms_create">Neuer Room</string>
+    <string name="gerin_rooms_rename">Room umbenennen</string>
+    <string name="gerin_rooms_main_chat">Hauptchat</string>
+    <string name="gerin_rooms_empty">Noch keine Rooms. Erstelle ein Projekt mit eigenem Ordner und Chats.</string>
+    <string name="gerin_rooms_new_chat">Neuer Chat</string>
+    <string name="gerin_rooms_no_chats">In diesem Room gibt es noch keine Chats.</string>
+    <string name="gerin_rooms_delete_title">Room löschen</string>
+    <string name="gerin_rooms_delete_body">Room „%1$s“ und alle zugehörigen Chats löschen? Dateien im Ordner bleiben erhalten.</string>
+    <string name="gerin_rooms_delete_chat_title">Chat löschen</string>
+    <string name="gerin_rooms_delete_chat_body">Chat „%1$s“ wirklich löschen?</string>
     <string name="gerin_connection_error_banner">Verbindungsfehler. Bitte gleich erneut versuchen.</string>
 </resources>

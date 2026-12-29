@@ -606,6 +606,12 @@ class GerinAgentRepository @Inject constructor(
         scope.launch {
             markCurrentMessagesNotified()
             currentLink?.linkId?.let { notifier.cancelAllForLink(it) }
+            val session = currentSession ?: oauthStore.loadSession()
+            if (session != null && !oauthStore.isPushUserDisabled(session.linkId)) {
+                val unified = oauthStore.loadUnifiedPushRegistration(session.linkId) != null
+                GerinAgentSyncWorker.schedule(context)
+                if (!unified) GerinNtfyFallbackControl.kick(context)
+            }
         }
         ensureStreamStarted()
     }
@@ -648,8 +654,23 @@ class GerinAgentRepository @Inject constructor(
         }
     }
 
-    /** Used by the separate identity-gated background worker. */
+    /** Used by the separate background worker and foreground push service. */
     suspend fun hasSession(): Boolean = currentSession != null || oauthStore.loadSession() != null
+
+    suspend fun isPushUserDisabled(linkId: String): Boolean = oauthStore.isPushUserDisabled(linkId)
+
+    /** Ensures the low-power background service is running when notifications are enabled. */
+    fun ensureBackgroundServiceActive() {
+        scope.launch {
+            val session = currentSession ?: oauthStore.loadSession() ?: return@launch
+            if (!oauthStore.isPushUserDisabled(session.linkId) &&
+                oauthStore.loadUnifiedPushRegistration(session.linkId) == null
+            ) {
+                GerinAgentSyncWorker.schedule(context)
+                GerinNtfyFallbackControl.kick(context)
+            }
+        }
+    }
 
     suspend fun pushUiState(): AgentPushUiState? = withContext(Dispatchers.IO) {
         val session = currentSession ?: oauthStore.loadSession() ?: return@withContext null

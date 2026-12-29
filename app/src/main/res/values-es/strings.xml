@@ -35,7 +35,7 @@
     <string name="settings_install_blocked">Permite instalar apps desde Gerin e inténtalo de nuevo</string>
     <string name="settings_open_install_settings">Abrir ajustes</string>
     <string name="settings_section_about">Acerca de</string>
-    <string name="settings_about_description">Gerin es una app aparte para tu cuenta de Gerin. El chat con Gerin funciona mientras la app está abierta.</string>
+    <string name="settings_about_description">Gerin es una app independiente para tu cuenta de Gerin que funciona en segundo plano para notificaciones.</string>
     <string name="settings_update_check_failed">No se pudo completar la comprobación de actualizaciones</string>
     <string name="settings_download_failed">Error al descargar: %1$s</string>
     <string name="settings_unknown_error">error desconocido</string>
@@ -82,4 +82,14 @@
     <string name="settings_about_repo_pending">Gerin aún no tiene un canal de actualizaciones propio.</string>
     <string name="gerin_spaces_mine">Mis Spaces</string>
     <string name="gerin_account_timezone_search">Buscar ciudad o zona horaria…</string>
+    <string name="settings_background_active">Ejecución en segundo plano activa</string>
+    <string name="settings_background_restricted_hint">Permite el uso de batería sin restricciones para recibir notificaciones incluso con la app cerrada.</string>
+    <string name="settings_background_allow">Permitir</string>
+    <string name="widget_todos_name">Gerin – Tareas</string>
+    <string name="widget_todos_description">Tareas pendientes de tu lista de Gerin.</string>
+    <string name="widget_calendar_name">Gerin – Calendario</string>
+    <string name="widget_calendar_description">Eventos de hoy y próximos de tu calendario de Gerin.</string>
+    <string name="widget_calendar_empty">No hay eventos próximos.</string>
+    <string name="widget_dashboard_name">Gerin – Resumen</string>
+    <string name="widget_dashboard_description">Próximo evento, tareas y acceso rápido al chat.</string>
 </resources>

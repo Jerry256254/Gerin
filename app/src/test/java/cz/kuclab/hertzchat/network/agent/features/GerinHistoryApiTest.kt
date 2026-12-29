@@ -68,6 +68,23 @@ class GerinHistoryApiTest {
     }
 
     @Test
+    fun `history passes conversationId and parses conversationName for Rooms`() = runBlocking {
+        lateinit var captured: Captured
+        val convId = "9e823c64-a0af-4f09-9421-46f494eb3e9c"
+        val body = historyBody.replace(
+            "\"messages\":",
+            "\"conversationId\":\"$convId\",\"conversationName\":\"Project chat\",\"messages\":",
+        )
+        val page = api(200, body) { captured = it }.history(
+            "access-token",
+            conversationId = convId,
+        )
+        assertEquals("limit=100&conversationId=$convId", captured.query)
+        assertEquals(convId, page.conversationId)
+        assertEquals("Project chat", page.conversationName)
+    }
+
+    @Test
     fun `invalid limit and before cursor never reach transport`() = runBlocking {
         var calls = 0
         val api = api(200, historyBody) { calls += 1 }

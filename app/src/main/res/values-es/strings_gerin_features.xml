@@ -282,7 +282,7 @@
     <string name="gerin_calendar_select_dates_hint">Toca un día o un rango de fechas</string>
     <string name="gerin_calendar_pick_time_title">Elegir hora</string>
     <string name="gerin_calendar_from_todo">De tareas</string>
-    <string name="gerin_calendar_read_only">Los eventos de tareas no se pueden editar en el calendario.</string>
+    <string name="gerin_calendar_read_only">Solo Gerin gestiona las tareas. Pídele a Gerin en el chat que la cambie.</string>
     <string name="gerin_brain_view_map">Mapa</string>
     <string name="gerin_brain_view_list">Lista</string>
     <string name="gerin_brain_tap_hint">Toca un nodo · pellizca para acercar</string>

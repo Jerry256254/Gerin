@@ -38,6 +38,7 @@ class GerinHistoryApi internal constructor(
         accessToken: String,
         limit: Int = GerinHistoryContract.DEFAULT_LIMIT,
         before: String? = null,
+        conversationId: String? = null,
     ): AgentHistoryPage {
         require(limit in GerinHistoryContract.MIN_LIMIT..GerinHistoryContract.MAX_LIMIT) {
             "Invalid history limit"
@@ -47,6 +48,7 @@ class GerinHistoryApi internal constructor(
             append(GerinHistoryContract.HISTORY_PATH)
             append("?limit=").append(limit)
             if (before != null) append("&before=").append(encode(before))
+            if (conversationId != null) append("&conversationId=").append(encode(conversationId))
         }
         val response = executeFeatureJson(client, authorized(path, accessToken))
         if (response.code != 200) throw AgentContractException("History expected HTTP 200")

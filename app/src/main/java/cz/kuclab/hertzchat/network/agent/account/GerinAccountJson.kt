@@ -813,6 +813,109 @@ object GerinAccountJson {
             ?: optionalMultilineString("text", maxChars)
             ?: optionalMultilineString("raw", maxChars)
 
+    // ---------- GET/POST/PATCH/DELETE /account/rooms ----------
+
+    fun parseRoomsList(body: String): List<AccountRoom> {
+        val root = objectBody(body)
+        val array = root.array("rooms")
+            ?: throw AgentContractException("rooms is missing")
+        if (array.size > GerinAccountContract.MAX_ROOMS) {
+            throw AgentContractException("Too many rooms")
+        }
+        val rooms = array.map { element -> parseRoom(element.asObject("room")) }
+        if (rooms.map { it.id }.distinct().size != rooms.size) {
+            throw AgentContractException("Duplicate room id")
+        }
+        return rooms
+    }
+
+    fun parseRoomEnvelope(body: String): AccountRoom {
+        val root = objectBody(body)
+        return parseRoom(root.obj("room") ?: root)
+    }
+
+    fun parseRoomChatCreate(body: String): AccountRoomChatCreateResult {
+        val root = objectBody(body)
+        val chatObj = root.obj("chat") ?: throw AgentContractException("chat is missing")
+        val roomId = root.requiredString("roomId", 128)
+        if (!isValidRoomId(roomId)) throw AgentContractException("Invalid roomId")
+        return AccountRoomChatCreateResult(
+            chat = parseRoomChat(chatObj),
+            roomId = roomId,
+        )
+    }
+
+    fun parseRoomDeleteAck(body: String): AccountRoomDeleteResult {
+        val root = objectBody(body)
+        val deleted = root.optionalBool("deleted") ?: true
+        if (!deleted) throw AgentContractException("Room delete was not acknowledged")
+        return AccountRoomDeleteResult(
+            deleted = deleted,
+            chatsDeleted = (root.optionalNonNegativeLong("chatsDeleted") ?: 0L).toInt(),
+            filesKept = root.optionalBool("filesKept") ?: true,
+        )
+    }
+
+    fun parseConversationDeleteAck(body: String, expectedId: String) {
+        val root = objectBody(body)
+        if (root.containsKey("deleted") && root.optionalBool("deleted") != true) {
+            throw AgentContractException("Conversation delete was not acknowledged")
+        }
+        val echoed = root.optionalString("conversationId", 128)
+        if (echoed != null && echoed != expectedId) {
+            throw AgentContractException("Conversation delete id mismatch")
+        }
+    }
+
+    fun parseRoomsOrderAck(body: String): List<String> {
+        val root = objectBody(body)
+        val array = root.array("ids") ?: throw AgentContractException("ids is missing")
+        if (array.size > GerinAccountContract.MAX_ROOMS) {
+            throw AgentContractException("Too many room order ids")
+        }
+        return array.map { element ->
+            val primitive = element as? JsonPrimitive
+                ?: throw AgentContractException("Invalid room order id")
+            if (!primitive.isString || !isValidRoomId(primitive.content)) {
+                throw AgentContractException("Invalid room order id")
+            }
+            primitive.content
+        }
+    }
+
+    private fun parseRoom(obj: JsonObject): AccountRoom {
+        val id = obj.requiredString("id", 128)
+        if (!isValidRoomId(id)) throw AgentContractException("Invalid room id")
+        val name = obj.optionalString("name", GerinAccountContract.MAX_ROOM_NAME_CHARS)
+            ?: obj.optionalString("nazev", GerinAccountContract.MAX_ROOM_NAME_CHARS)
+            ?: throw AgentContractException("Room name is missing")
+        val chatsArray = obj.array("chats")
+        val chats = chatsArray?.map { parseRoomChat(it.asObject("room chat")) }.orEmpty()
+        return AccountRoom(
+            id = id,
+            name = name,
+            folder = obj.blankAsNull("folder", 256),
+            folderPath = obj.blankAsNull("folderPath", 512),
+            order = (obj.optionalNonNegativeLong("order") ?: 0L).toInt(),
+            createdAtEpochMs = obj.optionalTimestamp("createdAt"),
+            updatedAtEpochMs = obj.optionalTimestamp("updatedAt"),
+            chats = chats,
+        )
+    }
+
+    private fun parseRoomChat(obj: JsonObject): AccountRoomChat {
+        val id = obj.requiredString("id", 128)
+        if (!isValidConversationId(id)) throw AgentContractException("Invalid room chat id")
+        val name = obj.optionalString("name", 200)
+            ?: obj.optionalString("nazev", 200)
+            ?: "New chat"
+        return AccountRoomChat(
+            id = id,
+            name = name,
+            createdAtEpochMs = obj.optionalTimestamp("createdAt"),
+        )
+    }
+
     // ---------- GET /account/timezone ----------
 
     fun parseTimeZone(body: String): AccountTimeZone {
@@ -933,6 +1036,19 @@ object GerinAccountJson {
         JsonObject(
             mapOf("timeZone" to (timeZone?.let { JsonPrimitive(it) } ?: JsonNull)),
         ).toString()
+
+    fun roomNameBody(name: String): String {
+        val normalized = normalizeRoomName(name)
+        require(isValidRoomName(normalized)) { "Invalid room name" }
+        return JsonObject(mapOf("name" to JsonPrimitive(normalized))).toString()
+    }
+
+    fun roomsOrderBody(ids: List<String>): String {
+        require(ids.size <= GerinAccountContract.MAX_ROOMS && ids.distinct().size == ids.size && ids.all(::isValidRoomId)) {
+            "Invalid room order ids"
+        }
+        return JsonObject(mapOf("ids" to JsonArray(ids.map(::JsonPrimitive)))).toString()
+    }
 
     // ---------- strict helpers ----------
 
