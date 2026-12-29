@@ -690,7 +690,7 @@ fun GerinAgentScreen(
                 )
             }
             val showOfflineBanner = state.hasLink &&
-                state.status == GerinAgentStatus.OFFLINE &&
+                (state.status == GerinAgentStatus.OFFLINE || state.status == GerinAgentStatus.SYNC_ERROR) &&
                 (!state.networkOnline || !state.errorCode.isNullOrBlank())
             if (showOfflineBanner) {
                 GlassSurface(
@@ -723,14 +723,26 @@ fun GerinAgentScreen(
                             tint = HertzGlass.accentText(),
                             modifier = Modifier.size(HertzDimensions.IconSizeSmall),
                         )
-                        Text(
-                            text = stringResource(R.string.gerin_connection_error_banner),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = HertzGlass.contentOnGlass(),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.gerin_connection_error_banner),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = HertzGlass.contentOnGlass(),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            val detail = state.errorDetail?.takeIf { it.isNotBlank() }
+                                ?: state.errorCode?.takeIf { it.isNotBlank() }
+                            if (detail != null) {
+                                Text(
+                                    text = detail,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                         GlassTextButton(
                             text = stringResource(R.string.common_retry),
                             onClick = viewModel::retrySync,

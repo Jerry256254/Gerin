@@ -141,6 +141,7 @@ data class GerinAgentState(
     val stopInProgress: Boolean = false,
     val networkOnline: Boolean = false,
     val errorCode: String? = null,
+    val errorDetail: String? = null,
     val limits: AgentLimits = AgentLimits(),
     val notifyEnabled: Boolean = false,
     val oldestSeq: Long? = null,
@@ -714,7 +715,7 @@ class GerinAgentRepository @Inject constructor(
                 val previous = oauthStore.loadUnifiedPushRegistration(linkId)
                 val changed = previous == null || previous.endpoint != canonical || previous.instance != instance
                 if (changed) {
-                    authorized {
+                    withFreshAgentSession {
                         api.notifyUnifiedPush(
                             it.accessToken,
                             if (previous == null) "set" else "rotate",
@@ -761,10 +762,10 @@ class GerinAgentRepository @Inject constructor(
                     return@withLock
                 }
                 if (registration != null) {
-                    authorized { api.notifyUnifiedPush(it.accessToken, "disable") }
+                    withFreshAgentSession { api.notifyUnifiedPush(it.accessToken, "disable") }
                 }
                 val topic = activeTopic ?: NtfyPing.newTopic()
-                authorized { api.notifyTopic(it.accessToken, "set", topic) }
+                withFreshAgentSession { api.notifyTopic(it.accessToken, "set", topic) }
                 oauthStore.clearUnifiedPushRegistration(linkId)
                 oauthStore.setUnifiedPushAttempted(linkId, true)
                 if (currentSession?.linkId == linkId) {
@@ -1237,7 +1238,7 @@ class GerinAgentRepository @Inject constructor(
                     sendOutboxRowLocked(clientMessageId)
                 }
                 // Pull the answer immediately; SSE remains only a fast supplement.
-                syncNowInternal()
+                syncNowInternal(checkBootstrap = false)
                 ensureStreamStarted()
             } catch (error: Throwable) {
                 if (!accepted) {
@@ -1630,9 +1631,9 @@ class GerinAgentRepository @Inject constructor(
                     notifier.cancelAllForLink(link.linkId)
                     if (registration != null) unregisterDistributor(link.linkId)
                     if (registration != null) {
-                        authorized { api.notifyUnifiedPush(it.accessToken, "disable") }
+                        withFreshAgentSession { api.notifyUnifiedPush(it.accessToken, "disable") }
                     } else {
-                        authorized { api.notifyTopic(it.accessToken, "disable") }
+                        withFreshAgentSession { api.notifyTopic(it.accessToken, "disable") }
                     }
                     if (currentLink?.linkId == link.linkId) markCurrentMessagesNotified()
                 }
@@ -2294,6 +2295,7 @@ class GerinAgentRepository @Inject constructor(
                 status = GerinAgentStatus.CONNECTED,
                 busy = false,
                 errorCode = null,
+                errorDetail = null,
                 oldestSeq = null,
                 latestSeq = null,
             )
@@ -2324,6 +2326,7 @@ class GerinAgentRepository @Inject constructor(
                 },
                 busy = false,
                 errorCode = code,
+                errorDetail = formatSafeErrorDetail(error),
                 oldestSeq = sync?.oldestSeq?.takeIf { it > 0L },
                 latestSeq = sync?.latestSeq,
             )
@@ -2902,7 +2905,12 @@ class GerinAgentRepository @Inject constructor(
                 // restarting, or returns an unexpected error. Only explicit
                 // user sign-out or device revocation clears local credentials.
                 _state.update {
-                    it.copy(status = GerinAgentStatus.OFFLINE, busy = false, errorCode = error.code)
+                    it.copy(
+                        status = GerinAgentStatus.OFFLINE,
+                        busy = false,
+                        errorCode = error.code,
+                        errorDetail = formatSafeErrorDetail(error),
+                    )
                 }
             }
         }
@@ -2942,13 +2950,34 @@ class GerinAgentRepository @Inject constructor(
             }
             is OAuthCallbackException -> markPairingFailed("PAIRING_FAILED")
             else -> _state.update {
-                it.copy(status = GerinAgentStatus.OFFLINE, busy = false, errorCode = "CONTRACT_OR_NETWORK_ERROR")
+                it.copy(
+                    status = GerinAgentStatus.OFFLINE,
+                    busy = false,
+                    errorCode = "CONTRACT_OR_NETWORK_ERROR",
+                    errorDetail = formatSafeErrorDetail(error),
+                )
             }
         }
         if (notify) {
             val code = (error as? AgentApiException)?.code
                 ?: if (error is NotPairedException) "NOT_PAIRED" else "AGENT_REQUEST_FAILED"
             _notices.tryEmit(GerinAgentNotice(code))
+        }
+    }
+
+    private fun formatSafeErrorDetail(error: Throwable): String = when (error) {
+        is AgentApiException -> {
+            val req = error.requestId?.take(12)?.let { " #$it" }.orEmpty()
+            "HTTP ${error.httpStatus} · ${error.code}$req".take(96)
+        }
+        is AgentContractException -> {
+            val msg = error.message?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+            if (msg.isNotEmpty()) "CONTRACT: $msg".take(96) else "CONTRACT_ERROR"
+        }
+        else -> {
+            val type = error.javaClass.simpleName.ifBlank { "Error" }
+            val msg = error.message?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+            if (msg.isNotEmpty()) "$type: $msg".take(96) else type
         }
     }
 

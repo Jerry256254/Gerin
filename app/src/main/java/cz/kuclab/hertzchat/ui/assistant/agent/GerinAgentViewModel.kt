@@ -83,13 +83,17 @@ class GerinAgentViewModel @Inject constructor(
         if (roomChat == null) {
             base
         } else {
+            val roomOffline = !roomState.errorCode.isNullOrBlank()
             base.copy(
+                status = if (roomOffline) cz.kuclab.hertzchat.data.agent.GerinAgentStatus.OFFLINE else base.status,
                 busy = roomState.busy,
                 activeJobs = roomState.activeJobs,
                 stopInProgress = roomState.stopInProgress,
                 historyBusy = roomState.historyBusy,
                 historyHasMore = roomState.historyHasMore,
                 historyErrorCode = roomState.historyErrorCode,
+                errorCode = roomState.errorCode ?: base.errorCode,
+                errorDetail = roomState.errorDetail ?: base.errorDetail,
             )
         }
     }.stateIn(

@@ -140,12 +140,16 @@ object GerinAgentJson {
         val hasMore = root.bool("hasMore", "has_more")
             ?: throw AgentContractException("hasMore is missing")
         val maxEventSeq = events.maxOfOrNull { it.seq } ?: 0L
-        val invalidBaseline = !conversationScoped && baseline > latest
+        val emptyPage = events.isEmpty()
+        val allowTenantBaselineAhead = conversationScoped || emptyPage
+        val invalidBaseline = !allowTenantBaselineAhead && baseline > latest
+        val invalidOldest = oldest != null && (oldest < 0L || (!allowTenantBaselineAhead && oldest > latest))
+        val invalidNext = maxEventSeq > next || (!emptyPage && next > latest)
         if (listOf(latest, next, baseline).any { it < 0L } ||
-            (oldest != null && (oldest < 0L || (!conversationScoped && oldest > latest))) ||
-            (oldest == null && events.isNotEmpty()) ||
+            invalidOldest ||
+            (oldest == null && !emptyPage) ||
             invalidBaseline || maxEventSeq > latest ||
-            maxEventSeq > next || next > latest ||
+            invalidNext ||
             events.zipWithNext().any { (previous, current) ->
                 previous.seq > current.seq ||
                     (previous.seq == current.seq && agentEventIdentity(previous) != agentEventIdentity(current))
@@ -473,9 +477,10 @@ object GerinAgentJson {
         return serialized
     }
 
-    /** Structured composer tools; absent on legacy payloads, fail-closed when present. */
+    /** Structured composer tools; absent or null on legacy payloads, fail-closed when present. */
     private fun parseTools(source: JsonObject): List<AgentTool> {
         val element = source["tools"] ?: return emptyList()
+        if (element is JsonNull) return emptyList()
         val array = element as? JsonArray ?: throw AgentContractException("tools is invalid")
         if (array.size > GerinAgentContract.MAX_TOOLS) {
             throw AgentContractException("Too many tools")

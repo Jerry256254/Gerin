@@ -147,11 +147,18 @@ class GerinNtfyFallbackService : Service() {
 
             // Ensure push notifications & topic are registered on heygerin.com if missing.
             if (!state.enabled || state.ntfyTopic.isNullOrBlank()) {
-                val registered = runCatching {
+                val registerError = runCatching {
                     repository.registerNtfyFallback(state.linkId)
-                    true
-                }.getOrDefault(false)
-                if (!registered) {
+                }.exceptionOrNull()
+                if (registerError != null) {
+                    if (registerError is CancellationException) throw registerError
+                    val forbidden = registerError is cz.kuclab.hertzchat.network.agent.AgentApiException &&
+                        registerError.httpStatus in setOf(401, 403)
+                    if (forbidden) {
+                        // Token does not carry notify scope or link was revoked; stop spinning.
+                        stopSelf()
+                        return
+                    }
                     waitBackoffOrNetwork(backoffMs)
                     backoffMs = (backoffMs * 2L).coerceAtMost(MAX_BACKOFF_MS)
                     continue

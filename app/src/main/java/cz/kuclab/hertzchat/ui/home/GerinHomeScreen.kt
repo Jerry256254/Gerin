@@ -180,7 +180,7 @@ fun GerinHomeScreen(
                     verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridLarge),
                 ) {
                     val showConnectionError = signedIn &&
-                        state.status == GerinAgentStatus.OFFLINE &&
+                        (state.status == GerinAgentStatus.OFFLINE || state.status == GerinAgentStatus.SYNC_ERROR) &&
                         (!state.networkOnline || !state.errorCode.isNullOrBlank())
                     AnimatedVisibility(
                         visible = showConnectionError,
@@ -189,6 +189,8 @@ fun GerinHomeScreen(
                     ) {
                         HomeConnectionErrorBanner(
                             busy = state.busy,
+                            detail = state.errorDetail?.takeIf { it.isNotBlank() }
+                                ?: state.errorCode?.takeIf { it.isNotBlank() },
                             onRetry = {
                                 agentViewModel.retrySync()
                                 featureViewModel.loadHomeWidgets(silentErrorIfCached = true)
@@ -280,6 +282,7 @@ fun GerinHomeScreen(
 @Composable
 private fun HomeConnectionErrorBanner(
     busy: Boolean,
+    detail: String?,
     onRetry: () -> Unit,
 ) {
     GlassSurface(
@@ -301,14 +304,24 @@ private fun HomeConnectionErrorBanner(
                 tint = HertzGlass.accentText(),
                 modifier = Modifier.size(HertzDimensions.IconSizeSmall),
             )
-            Text(
-                text = stringResource(R.string.gerin_connection_error_banner),
-                style = MaterialTheme.typography.bodySmall,
-                color = HertzGlass.contentOnGlass(),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.gerin_connection_error_banner),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = HertzGlass.contentOnGlass(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (detail != null) {
+                    Text(
+                        text = detail,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
             GlassTextButton(
                 text = stringResource(R.string.common_retry),
                 onClick = onRetry,

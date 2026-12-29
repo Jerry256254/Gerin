@@ -82,6 +82,8 @@ data class RoomChatSessionState(
     val activityLabel: String? = null,
     val activityStep: String? = null,
     val activityTools: Map<String, Boolean> = emptyMap(),
+    val errorCode: String? = null,
+    val errorDetail: String? = null,
 )
 
 /**
@@ -405,7 +407,7 @@ class GerinRoomsRepository @Inject constructor(
             )
             mergeMessages(chatId, listOf(optimistic))
             if (_activeChat.value?.chatId == chatId) {
-                _chatState.update { it.copy(progress = AgentProgress("thinking")) }
+                _chatState.update { it.copy(progress = AgentProgress("thinking"), errorCode = null, errorDetail = null) }
             }
             try {
                 val receipt = sessionAccess.withValidSession(GerinAccountContract.SCOPE_WRITE) { session ->
@@ -467,7 +469,14 @@ class GerinRoomsRepository @Inject constructor(
                 if (error is CancellationException) throw error
                 markOptimisticFailed(chatId, clientMessageId)
                 if (_activeChat.value?.chatId == chatId) {
-                    _chatState.update { it.copy(progress = null, jobTyping = false) }
+                    _chatState.update {
+                        it.copy(
+                            progress = null,
+                            jobTyping = false,
+                            errorCode = mapRoomError(error),
+                            errorDetail = formatRoomErrorDetail(error),
+                        )
+                    }
                 }
             }
         }
@@ -557,8 +566,19 @@ class GerinRoomsRepository @Inject constructor(
             }
             syncRoomEvents(chatId)
             syncRoomJobs(chatId)
+            if (_activeChat.value?.chatId == chatId) {
+                _chatState.update { it.copy(errorCode = null, errorDetail = null) }
+            }
         } catch (error: Throwable) {
             if (error is CancellationException) throw error
+            if (_activeChat.value?.chatId == chatId) {
+                _chatState.update {
+                    it.copy(
+                        errorCode = mapRoomError(error),
+                        errorDetail = formatRoomErrorDetail(error),
+                    )
+                }
+            }
         } finally {
             if (_activeChat.value?.chatId == chatId) {
                 _chatState.update { it.copy(busy = false) }
@@ -966,6 +986,15 @@ class GerinRoomsRepository @Inject constructor(
     private fun mapRoomError(error: Throwable): String = when (error) {
         is AgentApiException -> error.code
         else -> error.featureErrorCode()
+    }
+
+    private fun formatRoomErrorDetail(error: Throwable): String = when (error) {
+        is AgentApiException -> "HTTP ${error.httpStatus} · ${error.code}".take(96)
+        else -> {
+            val type = error.javaClass.simpleName.ifBlank { "Error" }
+            val msg = error.message?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+            if (msg.isNotEmpty()) "$type: $msg".take(96) else type
+        }
     }
 
     private companion object {

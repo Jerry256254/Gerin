@@ -253,5 +253,36 @@ class GerinAgentJsonTest {
         assertEquals(convId, emptyRoomEvents.conversationId)
         assertEquals("New chat", emptyRoomEvents.conversationName)
         assertEquals(0L, emptyRoomEvents.nextSeq)
+
+        // Main chat empty filtered page when tenant baselineSeq or cursor is ahead of main latestSeq.
+        val emptyMainFiltered = GerinAgentJson.parseEventPage(
+            """{
+                "events":[],
+                "nextSeq":675,
+                "latestSeq":650,
+                "oldestSeq":660,
+                "baselineSeq":670,
+                "hasMore":false
+            }""",
+            linkId = "link",
+            conversationScoped = false,
+        )
+        assertEquals(675L, emptyMainFiltered.nextSeq)
+        assertEquals(650L, emptyMainFiltered.latestSeq)
+
+        // Explicit null tools on send receipt or message event is treated as empty list.
+        val nullToolsReceipt = GerinAgentJson.parseSendReceipt(
+            """{
+                "messageId":"msg_2",
+                "seq":676,
+                "createdAt":"2026-12-29T01:01:00.000Z",
+                "attachments":[],
+                "tools":null,
+                "clientMessageId":"android-12345679",
+                "jobId":"job_2",
+                "state":"ceka"
+            }""",
+        )
+        assertTrue(nullToolsReceipt.tools.isEmpty())
     }
 }
