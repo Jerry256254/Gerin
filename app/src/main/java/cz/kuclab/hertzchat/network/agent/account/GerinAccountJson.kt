@@ -245,7 +245,7 @@ object GerinAccountJson {
     }
 
     private fun parseCalendarEvent(root: JsonObject): AccountCalendarEvent {
-        val id = root.requiredString("id", 128)
+        val id = root.requiredString("id", 256)
         if (!isValidCalendarEventDisplayId(id)) throw AgentContractException("Invalid calendar event id")
         val revision = root.optionalNonNegativeLong("revision") ?: 1L
         val date = normalizeCalendarDate(root.requiredString("date", 32))
@@ -253,8 +253,8 @@ object GerinAccountJson {
         val endDate = root.blankAsNull("endDate", 32)?.let { normalizeCalendarDate(it) }
             ?.takeIf { it >= date }
             ?: date
-        val time = normalizeCalendarTime(root.blankAsNull("time", 8))
-        val endTime = normalizeCalendarTime(root.blankAsNull("endTime", 8))
+        val time = normalizeCalendarTime(root.blankAsNull("time", 32))
+        val endTime = normalizeCalendarTime(root.blankAsNull("endTime", 32))
             ?.takeIf { time != null }
         val allDay = time == null
         val rawZone = root.blankAsNull("timeZone", GerinAccountContract.MAX_TIMEZONE_CHARS)
@@ -262,7 +262,17 @@ object GerinAccountJson {
         val done = root.optionalBool("done") ?: false
         val status = root.blankAsNull("status", 32)?.takeIf { it in setOf("scheduled", "done", "deleted") }
             ?: if (done) "done" else "scheduled"
-        val title = root.optionalString("title", GerinAccountContract.MAX_CALENDAR_TITLE_CHARS).orEmpty()
+        val title = root.optionalMultilineString("title", GerinAccountContract.MAX_CALENDAR_TITLE_CHARS)
+            ?.replace('\r', ' ')
+            ?.replace('\n', ' ')
+            ?.trim()
+            .orEmpty()
+        val todoId = root.blankAsNull("todoId", 128) ?: root.blankAsNull("todo_id", 128)
+        val source = root.blankAsNull("source", 64)
+        val isSystem = root.optionalBool("system") == true ||
+            root.optionalBool("readOnly") == true ||
+            root.optionalBool("read_only") == true ||
+            root.optionalBool("editable") == false
         return AccountCalendarEvent(
             id = id,
             revision = revision,
@@ -282,10 +292,9 @@ object GerinAccountJson {
             createdAtEpochMs = root.optionalTimestamp("createdAt"),
             updatedAtEpochMs = root.optionalTimestamp("updatedAt"),
             deletedAtEpochMs = root.optionalTimestamp("deletedAt"),
-            system = root.optionalBool("system") == true ||
-                root.optionalBool("readOnly") == true ||
-                root.optionalBool("editable") == false,
-            source = root.blankAsNull("source", 64),
+            system = isSystem,
+            source = source,
+            todoId = todoId,
         )
     }
 

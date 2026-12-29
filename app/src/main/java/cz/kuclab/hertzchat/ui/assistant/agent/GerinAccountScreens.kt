@@ -201,7 +201,7 @@ internal fun AccountUsageFeature(
     val usage = state.data
     FeaturePage(
         title = stringResource(R.string.gerin_account_usage_title),
-        subtitle = stringResource(R.string.gerin_account_usage_subtitle),
+        subtitle = "",
         onBack = onBack,
         busy = state.busy && usage == null,
         errorCode = state.errorCode,
@@ -235,9 +235,12 @@ internal fun AccountUsageFeature(
                             },
                             modifier = Modifier.padding(top = HertzDimensions.Grid),
                         )
+                        val distinctState = usage.subscription.state?.takeIf {
+                            !it.equals("active", ignoreCase = true) && !it.equals("inactive", ignoreCase = true)
+                        }
                         AccountStatusLine(
                             stringResource(R.string.gerin_account_subscription_state_label),
-                            usage.subscription.state,
+                            distinctState,
                         )
                         if (usage.subscription.lifetime) {
                             AccountStatusLine(
@@ -557,7 +560,7 @@ internal fun AccountCalendarFeature(
     var disconnectOpen by remember { mutableStateOf(false) }
     FeaturePage(
         title = stringResource(R.string.gerin_account_calendar_title),
-        subtitle = stringResource(R.string.gerin_account_calendar_subtitle),
+        subtitle = "",
         onBack = onBack,
         busy = state.busy && calendar == null,
         errorCode = state.errorCode,
@@ -1021,7 +1024,7 @@ internal fun AccountSchedulesFeature(
     var deleteTarget by remember { mutableStateOf<AccountScheduleTask?>(null) }
     FeaturePage(
         title = stringResource(R.string.gerin_account_schedules_title),
-        subtitle = stringResource(R.string.gerin_account_schedules_subtitle),
+        subtitle = "",
         onBack = onBack,
         busy = state.busy && state.data == null,
         errorCode = state.errorCode,
@@ -2293,7 +2296,7 @@ internal fun AccountBehaviorFeature(
     val behavior = state.data
     FeaturePage(
         title = stringResource(R.string.gerin_account_agent_behavior_label),
-        subtitle = stringResource(R.string.gerin_account_behavior_subtitle),
+        subtitle = "",
         onBack = onBack,
         busy = state.busy && behavior == null,
         errorCode = state.errorCode,

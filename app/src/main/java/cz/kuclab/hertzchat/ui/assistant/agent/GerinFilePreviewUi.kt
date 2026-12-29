@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -37,10 +38,12 @@ import cz.kuclab.hertzchat.network.agent.features.GerinPreviewContract
 import cz.kuclab.hertzchat.ui.common.AtomSpinner
 import cz.kuclab.hertzchat.ui.common.AppCard
 import cz.kuclab.hertzchat.ui.common.GlassCircleButton
+import cz.kuclab.hertzchat.ui.common.GlassPillButton
 import cz.kuclab.hertzchat.ui.common.GlassTextButton
 import cz.kuclab.hertzchat.ui.common.HertzGlass
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzIcons
+import cz.kuclab.hertzchat.ui.theme.HertzShapes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -193,7 +196,8 @@ private fun PreviewPagerContent(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .size(PreviewBoxHeight),
+            .size(PreviewBoxHeight)
+            .clip(HertzShapes.CardInner),
         contentAlignment = Alignment.Center,
     ) {
         HorizontalPager(
@@ -249,9 +253,10 @@ private fun PreviewPagerContent(
         )
     }
 
-    GlassTextButton(
+    GlassPillButton(
         text = labels.openOriginal,
         onClick = onOpenOriginal,
+        filled = false,
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = HertzDimensions.GridMedium),

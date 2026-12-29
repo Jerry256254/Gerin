@@ -533,12 +533,18 @@ private fun HomeCalendarWidget(
                                     expandedEventId = if (expanded) null else event.id
                                 },
                                 onEdit = {
-                                    editorTarget = CalendarEditorTarget(event = event, date = event.date)
+                                    if (!event.readOnly) {
+                                        editorTarget = CalendarEditorTarget(event = event, date = event.date)
+                                    }
                                 },
                                 onToggleDone = {
-                                    viewModel.updateCalendarEvent(event, event.toInput(done = !event.done))
+                                    if (!event.readOnly) {
+                                        viewModel.updateCalendarEvent(event, event.toInput(done = !event.done))
+                                    }
                                 },
-                                onDelete = { pendingDelete = event },
+                                onDelete = {
+                                    if (!event.readOnly) pendingDelete = event
+                                },
                             )
                         }
                         if (selectedEvents.size > 3) {
@@ -717,7 +723,27 @@ private fun HomeExpandableCalendarEvent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (!event.readOnly) {
+                if (event.readOnly) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = HertzDimensions.Grid),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                    ) {
+                        Icon(
+                            imageVector = HertzIcons.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.gerin_calendar_read_only),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = HertzDimensions.Grid),
                         horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),

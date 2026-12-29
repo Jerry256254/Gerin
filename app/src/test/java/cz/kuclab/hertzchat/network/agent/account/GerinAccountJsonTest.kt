@@ -418,6 +418,7 @@ class GerinAccountJsonTest {
         assertTrue(todoEvent.readOnly)
         assertTrue(todoEvent.isFromTodo)
         assertEquals("todo", todoEvent.source)
+        assertEquals("caltest-today", todoEvent.todoId)
         assertEquals("From your TODOs\nLine 2\tinfo", todoEvent.notes)
 
         val userEvent = page.events[1]
@@ -425,6 +426,40 @@ class GerinAccountJsonTest {
         assertFalse(userEvent.readOnly)
         assertFalse(userEvent.isFromTodo)
         assertEquals("Agenda:\n- Updates", userEvent.notes)
+
+        // Opaque ICS / TODO ids (including @ or /) and legacy TODO-sourced rows with revision=1 stay read-only
+        val mixed = GerinAccountJson.parseCalendarEvents(
+            """{
+                "events":[
+                    {
+                        "id":"ics:abc123@google.com",
+                        "revision":1,
+                        "title":"Imported\nMeeting",
+                        "date":"2026-12-31",
+                        "time":"09:30:00.000Z",
+                        "source":"ics"
+                    },
+                    {
+                        "id":"b42fb664-4404-42eb-a7fe-9fc2737b763f",
+                        "revision":1,
+                        "title":"Pay invoice",
+                        "date":"2026-12-31",
+                        "notes":"From your TODOs",
+                        "todoId":"t-1"
+                    }
+                ],
+                "total":2,
+                "limit":500,
+                "offset":0,
+                "hasMore":false
+            }""",
+        )
+        assertEquals(2, mixed.events.size)
+        assertTrue(mixed.events[0].readOnly)
+        assertEquals("Imported Meeting", mixed.events[0].title)
+        assertEquals("09:30", mixed.events[0].time)
+        assertTrue(mixed.events[1].readOnly)
+        assertTrue(mixed.events[1].isFromTodo)
 
         expectContractFailure(
             """{"events":[{"id":"b42fb664-4404-42eb-a7fe-9fc2737b763e","revision":1,"title":"Bad","date":"2026-12-31","notes":"bad\u0000nul"}],"total":1,"limit":500,"offset":0,"hasMore":false}""",

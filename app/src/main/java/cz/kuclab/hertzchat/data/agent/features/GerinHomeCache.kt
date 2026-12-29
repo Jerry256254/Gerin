@@ -64,7 +64,7 @@ class GerinHomeCache @Inject constructor(
 
     private companion object {
         const val PREFS_NAME = "gerin_home_cache"
-        const val KEY_CALENDAR = "calendar_v1"
+        const val KEY_CALENDAR = "calendar_v2"
         const val KEY_TODOS = "todos_v1"
     }
 }

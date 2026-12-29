@@ -63,7 +63,7 @@ internal fun TodosFeature(
     val gerinLabel = stringResource(R.string.gerin_todos_gerin)
     FeaturePage(
         title = stringResource(R.string.gerin_todos_title),
-        subtitle = stringResource(R.string.gerin_todos_subtitle),
+        subtitle = "",
         onBack = onBack,
         busy = state.busy && state.data == null,
         errorCode = state.errorCode,
@@ -184,7 +184,7 @@ private fun TodoSwitchSegment(
     )
     Box(
         modifier = modifier
-            .clip(HertzShapes.Small)
+            .clip(HertzShapes.Pill)
             .background(fill)
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.GridMedium),

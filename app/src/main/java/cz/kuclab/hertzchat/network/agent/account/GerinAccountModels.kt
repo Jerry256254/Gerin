@@ -363,10 +363,38 @@ data class AccountCalendarEvent(
     val deletedAtEpochMs: Long?,
     val system: Boolean = false,
     val source: String? = null,
+    val todoId: String? = null,
 ) {
-    val readOnly: Boolean get() = system || revision <= 0L
-    val isFromTodo: Boolean get() = source == "todo" || id.startsWith("todo-")
+    val isFromTodo: Boolean
+        get() = source?.lowercase()?.startsWith("todo") == true ||
+            id.startsWith("todo-", ignoreCase = true) ||
+            id.startsWith("todo:", ignoreCase = true) ||
+            !todoId.isNullOrBlank() ||
+            kind.equals("todo", ignoreCase = true) ||
+            calendar?.lowercase() in TODO_CALENDAR_NAMES ||
+            notes?.trim()?.lowercase() in TODO_AUTO_NOTE_MARKERS ||
+            description?.trim()?.lowercase() in TODO_AUTO_NOTE_MARKERS
+
+    val readOnly: Boolean
+        get() = system ||
+            revision <= 0L ||
+            isFromTodo ||
+            !isValidCalendarEventId(id) ||
+            (source != null && source.lowercase() !in EDITABLE_CALENDAR_SOURCES) ||
+            calendar?.lowercase() in READ_ONLY_CALENDAR_NAMES ||
+            kind?.lowercase() in READ_ONLY_CALENDAR_KINDS
 }
+
+private val EDITABLE_CALENDAR_SOURCES = setOf("calendar", "local", "user", "agent", "manual")
+private val TODO_CALENDAR_NAMES = setOf("todo", "todos")
+private val READ_ONLY_CALENDAR_NAMES = setOf("todo", "todos", "ics", "system", "external")
+private val READ_ONLY_CALENDAR_KINDS = setOf("todo", "task", "system", "ics")
+private val TODO_AUTO_NOTE_MARKERS = setOf(
+    "from your todos",
+    "from gerin's todos",
+    "z tvých úkolů",
+    "z gerinových úkolů",
+)
 
 @Serializable
 data class AccountCalendarEventPage(
@@ -413,7 +441,6 @@ data class AccountTimeZone(
 )
 
 private val ACCOUNT_ID_REGEX = Regex("[A-Za-z0-9._-]{1,128}")
-private val CALENDAR_DISPLAY_ID_REGEX = Regex("[A-Za-z0-9._:-]{1,128}")
 private val CONNECTOR_ID_REGEX = Regex("[A-Za-z0-9._-]{1,64}")
 private val DREAM_FILE_REGEX = Regex("[A-Za-z0-9._-]{1,64}")
 private val SCHEDULE_TASK_ID_REGEX = Regex("[a-f0-9-]{36}")
@@ -438,10 +465,9 @@ fun isValidBehaviorVersion(value: String): Boolean = BEHAVIOR_VERSION_REGEX.matc
 
 fun isValidCalendarEventId(value: String): Boolean = SCHEDULE_TASK_ID_REGEX.matches(value)
 
-/** Display ids may be UUIDs or opaque server system ids such as todo-user:<id>. */
+/** Display ids may be UUIDs or opaque server system/ICS/TODO ids (never used in mutation URLs). */
 fun isValidCalendarEventDisplayId(value: String): Boolean =
-    isValidCalendarEventId(value.lowercase()) ||
-        (CALENDAR_DISPLAY_ID_REGEX.matches(value) && value != "." && value != "..")
+    value.isNotBlank() && value.length <= 256 && value.none { it.isISOControl() }
 
 fun isValidCalendarDate(value: String): Boolean =
     value.length == 10 && runCatching { LocalDate.parse(value).toString() == value }.getOrDefault(false)

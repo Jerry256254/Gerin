@@ -433,7 +433,7 @@ private fun SoulFeature(
     val state by viewModel.soulState.collectAsState()
     FeaturePage(
         title = stringResource(R.string.gerin_agent_soul),
-        subtitle = stringResource(R.string.gerin_soul_subtitle),
+        subtitle = "",
         onBack = onBack,
         busy = state.busy && !state.ready,
         errorCode = state.errorCode,
