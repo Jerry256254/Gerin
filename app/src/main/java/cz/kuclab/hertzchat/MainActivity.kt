@@ -18,22 +18,31 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import cz.kuclab.hertzchat.data.agent.GerinAgentNotifier
+import cz.kuclab.hertzchat.data.agent.GerinAgentRepository
 import cz.kuclab.hertzchat.data.agent.NotificationPermissionPrompt
 import cz.kuclab.hertzchat.data.agent.isGerinOAuthCallback
 import cz.kuclab.hertzchat.diagnostics.CrashReportDialog
 import cz.kuclab.hertzchat.locale.LocalePrefs
+import cz.kuclab.hertzchat.locale.resolveEffectiveAccountLanguage
 import cz.kuclab.hertzchat.ui.navigation.HertzNavHost
 import cz.kuclab.hertzchat.ui.navigation.NotificationTarget
 import cz.kuclab.hertzchat.ui.navigation.toNotificationTarget
 import cz.kuclab.hertzchat.ui.theme.HertzChatTheme
 import cz.kuclab.hertzchat.ui.theme.applyHertzWindowTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 private class GerinOAuthIntent(val uri: Uri)
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject lateinit var gerinAgentRepository: GerinAgentRepository
 
     private val notificationTarget = mutableStateOf<NotificationTarget?>(null)
     private val gerinOAuthCallback = mutableStateOf<GerinOAuthIntent?>(null)
@@ -52,6 +61,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         applyHertzWindowTheme(this)
+        val appliedLanguage = resolveEffectiveAccountLanguage(LocalePrefs.getLanguageCode(this))
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                gerinAgentRepository.syncedAccountLanguage.collect { serverLang ->
+                    if (serverLang != null && serverLang != appliedLanguage) {
+                        recreate()
+                    }
+                }
+            }
+        }
         val openAgent = intent.action == GerinAgentNotifier.ACTION_OPEN_GERIN_AGENT
         openGerinAgent.value = openAgent
         val oauthCallback = if (openAgent) false else handleGerinOAuthIntent(intent)

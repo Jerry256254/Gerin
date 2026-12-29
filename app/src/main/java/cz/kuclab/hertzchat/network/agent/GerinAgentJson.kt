@@ -1,5 +1,6 @@
 package cz.kuclab.hertzchat.network.agent
 
+import cz.kuclab.hertzchat.locale.normalizeAccountLanguage
 import java.time.Instant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -114,6 +115,7 @@ object GerinAgentJson {
             serverTimeEpochMs = root.string("serverTime", "server_time")?.let(::parseTimestamp)
                 ?: root.long("serverTimeEpochMs", "server_time_epoch_ms"),
             notify = notifyConfig,
+            language = root.string("language")?.let(::normalizeAccountLanguage),
         )
     }
 

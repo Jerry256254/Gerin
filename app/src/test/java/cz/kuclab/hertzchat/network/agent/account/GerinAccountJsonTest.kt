@@ -476,6 +476,19 @@ class GerinAccountJsonTest {
         expectContractFailure("""{"other":1}""") { GerinAccountJson.parseTimeZone(it) }
     }
 
+    // ---------- language ----------
+
+    @Test
+    fun `account language parses supported codes and rejects unsupported values`() {
+        listOf("cs", "en", "de", "es", "fr", "uk", "ru").forEach { code ->
+            assertEquals(code, GerinAccountJson.parseLanguage("""{"language":"$code"}""").language)
+            assertEquals("""{"language":"$code"}""", GerinAccountJson.languageBody(code))
+        }
+        assertNull(GerinAccountJson.parseLanguage("""{"language":null}""").language)
+        expectContractFailure("""{"language":"pl"}""") { GerinAccountJson.parseLanguage(it) }
+        expectContractFailure("""{"other":1}""") { GerinAccountJson.parseLanguage(it) }
+    }
+
     // ---------- request bodies ----------
 
     @Test

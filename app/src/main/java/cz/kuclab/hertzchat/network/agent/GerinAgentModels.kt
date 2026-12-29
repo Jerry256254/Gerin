@@ -132,6 +132,7 @@ data class AgentBootstrap(
     val notifyEnabled: Boolean,
     val serverTimeEpochMs: Long?,
     val notify: AgentNotifyBootstrap = AgentNotifyBootstrap(),
+    val language: String? = null,
 )
 
 data class AgentAttachment(

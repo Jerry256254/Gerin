@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cz.kuclab.hertzchat.BuildConfig
 import cz.kuclab.hertzchat.R
+import cz.kuclab.hertzchat.data.agent.GerinAgentRepository
 import cz.kuclab.hertzchat.data.repository.AppSettings
 import cz.kuclab.hertzchat.data.repository.SettingsRepository
-import cz.kuclab.hertzchat.locale.LocalePrefs
 import cz.kuclab.hertzchat.update.UpdateChecker
 import cz.kuclab.hertzchat.update.UpdateInstaller
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,6 +34,7 @@ sealed interface UpdateCheckState {
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
+    private val agentRepository: GerinAgentRepository,
     private val updateChecker: UpdateChecker,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
@@ -50,10 +51,12 @@ class SettingsViewModel @Inject constructor(
     fun setPushWakeEnabled(value: Boolean) = viewModelScope.launch { settingsRepository.setPushWakeEnabled(value) }
     fun setSpawnScreen(value: String) = viewModelScope.launch { settingsRepository.setSpawnScreen(value) }
 
-    /** Persists the choice to both stores - the reactive DataStore copy and the fast synchronous one [MainActivity][cz.kuclab.hertzchat.MainActivity] reads at cold start. The caller is responsible for recreating the Activity to apply it immediately. */
+    /**
+     * Persists the choice to both local stores and PUTs it to /account/language on
+     * the process-scoped repository so Activity.recreate() never cancels the sync.
+     */
     fun setLanguageCode(value: String) {
-        LocalePrefs.setLanguageCode(context, value)
-        viewModelScope.launch { settingsRepository.setLanguageCode(value) }
+        agentRepository.updateAccountLanguage(value)
     }
 
     fun checkForUpdates() {

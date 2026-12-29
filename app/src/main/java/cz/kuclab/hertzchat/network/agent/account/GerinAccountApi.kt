@@ -204,6 +204,13 @@ class GerinAccountApi internal constructor(
         return GerinAccountJson.parseTimeZone(response.body)
     }
 
+    /** GET /account/language -> 200 {language}. Requires gerin.agent.read. */
+    suspend fun getLanguage(accessToken: String): AccountLanguage {
+        val response = executeFeatureJson(client, authorizedGet(GerinAccountContract.LANGUAGE_PATH, accessToken))
+        if (response.code != 200) throw AgentContractException("Get language expected HTTP 200")
+        return GerinAccountJson.parseLanguage(response.body)
+    }
+
     // ---------- Rooms (projects) ----------
 
     /** GET /account/rooms -> 200 {rooms:[...]}. Requires gerin.agent.read. */
@@ -523,6 +530,17 @@ class GerinAccountApi internal constructor(
             .build()
         val response = executeFeatureJson(client, request, allowEmpty = true)
         if (response.body.isNotBlank()) GerinAccountJson.parseMutationAck(response.body)
+    }
+
+    /** PUT /account/language {language} -> 200 {language}. Requires gerin.agent.write. */
+    suspend fun putLanguage(accessToken: String, language: String): AccountLanguage {
+        require(isValidAccountLanguage(language)) { "Invalid language" }
+        val request = authorized(GerinAccountContract.LANGUAGE_PATH, accessToken)
+            .put(GerinAccountJson.languageBody(language).jsonRequestBody())
+            .build()
+        val response = executeFeatureJson(client, request, allowEmpty = true)
+        if (response.code != 200) throw AgentContractException("Put language expected HTTP 200")
+        return if (response.body.isBlank()) AccountLanguage(language) else GerinAccountJson.parseLanguage(response.body)
     }
 
     /** GET /account/todos -> 200. Read-only; requires gerin.agent.read. */

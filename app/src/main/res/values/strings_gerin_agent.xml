@@ -67,4 +67,13 @@
     <string name="gerin_rooms_delete_chat_title">Smazat chat</string>
     <string name="gerin_rooms_delete_chat_body">Opravdu chceš smazat chat „%1$s“?</string>
     <string name="gerin_connection_error_banner">Chyba připojení k serveru. Zkus to za chvíli.</string>
+    <string name="gerin_dictation_start">Diktovat zprávu</string>
+    <string name="gerin_dictation_stop">Zastavit diktování</string>
+    <string name="gerin_dictation_downloading">Stahuji hlasový model… %1$d %%</string>
+    <string name="gerin_dictation_loading">Načítám hlasový model…</string>
+    <string name="gerin_dictation_listening">Poslouchám (%1$s)…</string>
+    <string name="gerin_dictation_finalizing">Dokončuji přepis…</string>
+    <string name="gerin_dictation_mic_permission">Pro diktování povol přístup k mikrofonu.</string>
+    <string name="gerin_dictation_download_failed">Hlasový model se nepodařilo stáhnout.</string>
+    <string name="gerin_dictation_error">Diktování se nepodařilo spustit.</string>
 </resources>

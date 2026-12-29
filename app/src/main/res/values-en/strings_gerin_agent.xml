@@ -67,4 +67,13 @@
     <string name="gerin_rooms_delete_chat_title">Delete chat</string>
     <string name="gerin_rooms_delete_chat_body">Delete chat “%1$s”?</string>
     <string name="gerin_connection_error_banner">Connection error. Try again in a moment.</string>
+    <string name="gerin_dictation_start">Dictate message</string>
+    <string name="gerin_dictation_stop">Stop dictation</string>
+    <string name="gerin_dictation_downloading">Downloading voice model… %1$d%%</string>
+    <string name="gerin_dictation_loading">Loading voice model…</string>
+    <string name="gerin_dictation_listening">Listening (%1$s)…</string>
+    <string name="gerin_dictation_finalizing">Finishing transcript…</string>
+    <string name="gerin_dictation_mic_permission">Allow microphone access to dictate.</string>
+    <string name="gerin_dictation_download_failed">Could not download voice model.</string>
+    <string name="gerin_dictation_error">Could not start dictation.</string>
 </resources>

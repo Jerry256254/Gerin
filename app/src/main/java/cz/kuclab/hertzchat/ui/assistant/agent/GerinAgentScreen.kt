@@ -1,8 +1,13 @@
 package cz.kuclab.hertzchat.ui.assistant.agent
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.core.content.ContextCompat
+import cz.kuclab.hertzchat.asr.GerinDictationPhase
+import cz.kuclab.hertzchat.asr.GerinDictationState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.LinearEasing
@@ -162,6 +167,7 @@ fun GerinAgentScreen(
     val pendingTools by viewModel.pendingTools.collectAsState()
     val pendingCloudRefs by viewModel.pendingCloudRefs.collectAsState()
     val cloudExplorerState by viewModel.cloudExplorer.collectAsState()
+    val dictationState by viewModel.dictationState.collectAsState()
     val jobTyping by viewModel.jobTyping.collectAsState()
     val agentDrafts by viewModel.agentDrafts.collectAsState()
     val currentProgress by viewModel.progress.collectAsState()
@@ -279,11 +285,36 @@ fun GerinAgentScreen(
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         viewModel.stageAttachments(uris)
     }
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            viewModel.startDictation()
+        } else {
+            viewModel.notifyMicPermissionRequired()
+        }
+    }
+    val toggleDictation: () -> Unit = {
+        if (dictationState.active) {
+            viewModel.stopDictation()
+        } else {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.RECORD_AUDIO,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                viewModel.startDictation()
+            } else {
+                micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+    }
 
     BackHandler {
         when {
             localViewer != null -> localViewer = null
             previewTarget != null -> previewTarget = null
+            dictationState.active -> viewModel.cancelDictation(restoreDraft = true)
             attachMenuOpen -> attachMenuOpen = false
             cloudExplorerOpen -> cloudExplorerOpen = false
             roomsSheetOpen -> roomsSheetOpen = false
@@ -376,11 +407,16 @@ fun GerinAgentScreen(
                 featureViewModel.prefetchAll()
                 featureViewModel.refreshActive(silentErrorIfCached = true)
                 browserViewModel.refreshManualHandover()
+            } else if (event == Lifecycle.Event.ON_STOP && viewModel.dictationState.value.active) {
+                viewModel.stopDictation()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            if (viewModel.dictationState.value.active) {
+                viewModel.cancelDictation(restoreDraft = false)
+            }
         }
     }
 
@@ -690,11 +726,14 @@ fun GerinAgentScreen(
                     pending = pending,
                     pendingTools = pendingTools,
                     pendingCloudRefs = pendingCloudRefs,
+                    dictationState = dictationState,
                     state = state,
                     hazeState = hazeState,
                     attachMenuOpen = attachMenuOpen,
                     onAttachMenuChange = { attachMenuOpen = it },
                     onDraftChange = viewModel::onDraftChange,
+                    onToggleDictation = toggleDictation,
+                    onCancelDictation = { viewModel.cancelDictation(restoreDraft = true) },
                     onRemoveAttachment = { attachment ->
                         pending.firstOrNull { it.path == attachment.file.absolutePath }?.let(viewModel::removePending)
                     },
@@ -1057,11 +1096,14 @@ private fun AgentComposer(
     pending: List<AgentOutgoingAttachment>,
     pendingTools: List<AgentTool>,
     pendingCloudRefs: List<AgentCloudRef>,
+    dictationState: GerinDictationState,
     state: GerinAgentState,
     hazeState: HazeState,
     attachMenuOpen: Boolean,
     onAttachMenuChange: (Boolean) -> Unit,
     onDraftChange: (String) -> Unit,
+    onToggleDictation: () -> Unit,
+    onCancelDictation: () -> Unit,
     onRemoveAttachment: (PendingAttachment) -> Unit,
     onPickFiles: (Array<String>) -> Unit,
     onPickGerinFiles: () -> Unit,
@@ -1140,6 +1182,17 @@ private fun AgentComposer(
                 )
             }
         }
+        if (dictationState.active) {
+            AgentDictationStatusBar(
+                state = dictationState,
+                hazeState = hazeState,
+                onCancel = onCancelDictation,
+                modifier = Modifier.padding(
+                    horizontal = HertzDimensions.BarHorizontalPadding,
+                    vertical = HertzDimensions.Grid,
+                ),
+            )
+        }
         GerinSelectedToolChips(
             tools = pendingTools,
             onRemove = onRemoveTool,
@@ -1216,30 +1269,73 @@ private fun AgentComposer(
             onSend = onSend,
             micButton = {},
             trailingAction = {
-                if (stopVisible && stopJob != null) {
-                    GlassCircleButton(
-                        icon = HertzIcons.Stop,
-                        contentDescription = stringResource(
-                            if (stopJob.stopUnconfirmed) {
-                                R.string.gerin_agent_stop_retry
-                            } else {
-                                R.string.gerin_agent_stop_work
-                            },
-                        ),
-                        onClick = { onStopWork(stopJob.jobId) },
-                        enabled = stopEnabled,
-                        danger = true,
-                        size = HertzDimensions.TouchTarget,
-                        visualSize = HertzDimensions.ComposerControlVisualSize,
-                        iconSize = HertzDimensions.ComposerIconSize,
-                        showFocusRing = false,
-                    )
-                } else {
-                    ChatInputSendButton(
-                        onClick = onSend,
-                        contentDescription = stringResource(R.string.common_send),
-                        enabled = canSend,
-                    )
+                when {
+                    dictationState.active -> {
+                        GlassCircleButton(
+                            icon = HertzIcons.Stop,
+                            contentDescription = stringResource(R.string.gerin_dictation_stop),
+                            onClick = onToggleDictation,
+                            enabled = dictationState.phase != GerinDictationPhase.FINALIZING,
+                            danger = true,
+                            size = HertzDimensions.TouchTarget,
+                            visualSize = HertzDimensions.ComposerControlVisualSize,
+                            iconSize = HertzDimensions.ComposerIconSize,
+                            showFocusRing = false,
+                        )
+                    }
+                    stopVisible && stopJob != null -> {
+                        GlassCircleButton(
+                            icon = HertzIcons.Stop,
+                            contentDescription = stringResource(
+                                if (stopJob.stopUnconfirmed) {
+                                    R.string.gerin_agent_stop_retry
+                                } else {
+                                    R.string.gerin_agent_stop_work
+                                },
+                            ),
+                            onClick = { onStopWork(stopJob.jobId) },
+                            enabled = stopEnabled,
+                            danger = true,
+                            size = HertzDimensions.TouchTarget,
+                            visualSize = HertzDimensions.ComposerControlVisualSize,
+                            iconSize = HertzDimensions.ComposerIconSize,
+                            showFocusRing = false,
+                        )
+                    }
+                    !canSend -> {
+                        GlassCircleButton(
+                            icon = HertzIcons.Mic,
+                            contentDescription = stringResource(R.string.gerin_dictation_start),
+                            onClick = onToggleDictation,
+                            size = HertzDimensions.TouchTarget,
+                            visualSize = HertzDimensions.ComposerControlVisualSize,
+                            iconSize = HertzDimensions.ComposerIconSize,
+                            showFocusRing = false,
+                            hazeState = hazeState,
+                        )
+                    }
+                    else -> {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+                        ) {
+                            GlassCircleButton(
+                                icon = HertzIcons.Mic,
+                                contentDescription = stringResource(R.string.gerin_dictation_start),
+                                onClick = onToggleDictation,
+                                size = 40.dp,
+                                visualSize = 36.dp,
+                                iconSize = HertzDimensions.IconSizeSmall,
+                                showFocusRing = false,
+                                hazeState = hazeState,
+                            )
+                            ChatInputSendButton(
+                                onClick = onSend,
+                                contentDescription = stringResource(R.string.common_send),
+                                enabled = canSend,
+                            )
+                        }
+                    }
                 }
             },
             showMicrophone = false,
@@ -1579,6 +1675,9 @@ fun agentNoticeText(context: Context, code: String): String = context.getString(
         "CURSOR_EXPIRED" -> R.string.gerin_agent_notice_cursor
         "HISTORY_FAILED" -> R.string.gerin_agent_notice_history_failed
         "HISTORY_CONFLICT" -> R.string.gerin_agent_notice_history_conflict
+        "DICTATION_MIC_PERMISSION" -> R.string.gerin_dictation_mic_permission
+        "DICTATION_DOWNLOAD_FAILED" -> R.string.gerin_dictation_download_failed
+        "DICTATION_FAILED" -> R.string.gerin_dictation_error
         else -> R.string.gerin_agent_notice_generic
     },
 )
@@ -1813,6 +1912,123 @@ private fun AgentReadOnlyToolChips(
                 leadingIcon = if (ref.directory) HertzIcons.Files else HertzIcons.File,
                 fill = pillFill,
                 contentColor = pillContentColor,
+            )
+        }
+    }
+}
+
+/**
+ * Compact frosted status bar shown above the chat composer during TinyASR
+ * model download, initialization, live listening, or finalization.
+ */
+@Composable
+private fun AgentDictationStatusBar(
+    state: GerinDictationState,
+    hazeState: HazeState,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GlassSurface(
+        shape = HertzShapes.CardInner,
+        fill = HertzGlass.fillPinned(),
+        hazeState = hazeState,
+        accentEdge = state.phase == GerinDictationPhase.LISTENING,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = HertzDimensions.GridLarge,
+                    vertical = HertzDimensions.GridMedium,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+        ) {
+            if (state.phase == GerinDictationPhase.LISTENING) {
+                Row(
+                    modifier = Modifier.height(20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    val weights = floatArrayOf(0.55f, 1.0f, 0.8f, 0.45f)
+                    val level = state.level.coerceIn(0f, 1f)
+                    weights.forEachIndexed { index, weight ->
+                        val barFraction = (0.22f + level * weight * 0.78f).coerceIn(0.22f, 1f)
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .height((4f + 16f * barFraction).dp)
+                                .clip(HertzShapes.Pill)
+                                .background(
+                                    if (index == 1 || index == 2) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+                                    },
+                                ),
+                        )
+                    }
+                }
+            } else {
+                Icon(
+                    imageVector = HertzIcons.Mic,
+                    contentDescription = null,
+                    tint = HertzGlass.accentText(),
+                    modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(HertzDimensions.Grid),
+            ) {
+                val label = when (state.phase) {
+                    GerinDictationPhase.DOWNLOADING -> stringResource(
+                        R.string.gerin_dictation_downloading,
+                        (state.downloadProgress * 100f).toInt().coerceIn(0, 100),
+                    )
+                    GerinDictationPhase.LOADING_MODEL -> stringResource(R.string.gerin_dictation_loading)
+                    GerinDictationPhase.LISTENING -> stringResource(
+                        R.string.gerin_dictation_listening,
+                        state.languageCode.uppercase(),
+                    )
+                    GerinDictationPhase.FINALIZING -> stringResource(R.string.gerin_dictation_finalizing)
+                    GerinDictationPhase.IDLE -> ""
+                }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = HertzGlass.contentOnGlass(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (state.phase == GerinDictationPhase.DOWNLOADING) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(HertzShapes.Pill)
+                            .background(Color.White.copy(alpha = 0.14f)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(state.downloadProgress.coerceIn(0.02f, 1f))
+                                .clip(HertzShapes.Pill)
+                                .background(MaterialTheme.colorScheme.primary),
+                        )
+                    }
+                }
+            }
+            GlassCircleButton(
+                icon = HertzIcons.Close,
+                contentDescription = stringResource(R.string.common_cancel),
+                onClick = onCancel,
+                size = 36.dp,
+                visualSize = 32.dp,
+                iconSize = 16.dp,
+                showFocusRing = false,
             )
         }
     }

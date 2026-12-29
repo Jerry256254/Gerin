@@ -2,6 +2,7 @@ package cz.kuclab.hertzchat.network.agent.account
 
 import kotlinx.serialization.Serializable
 
+import cz.kuclab.hertzchat.locale.ACCOUNT_LANGUAGE_CODES
 import cz.kuclab.hertzchat.network.agent.GerinAgentContract
 import java.net.URI
 import java.time.LocalDate
@@ -37,6 +38,7 @@ object GerinAccountContract {
     const val CALENDAR_EVENTS_PATH = "$ACCOUNT_PATH/calendar"
     const val DREAMS_PATH = "$ACCOUNT_PATH/dreams"
     const val TIMEZONE_PATH = "$ACCOUNT_PATH/timezone"
+    const val LANGUAGE_PATH = "$ACCOUNT_PATH/language"
     const val TODOS_PATH = "$ACCOUNT_PATH/todos"
     const val ROOMS_PATH = "$ACCOUNT_PATH/rooms"
     const val ROOMS_ORDER_PATH = "$ROOMS_PATH/order"
@@ -451,6 +453,11 @@ data class AccountTimeZone(
     val timeZone: String?,
 )
 
+/** GET/PUT /account/language. Null means legacy account not yet migrated. */
+data class AccountLanguage(
+    val language: String?,
+)
+
 /** One chat conversation inside a Room (project). Newest-first in [AccountRoom.chats]. */
 data class AccountRoomChat(
     val id: String,
@@ -584,6 +591,9 @@ fun isValidBrainNodePath(value: String): Boolean =
     value.isNotBlank() &&
         value.length <= GerinAccountContract.MAX_BRAIN_NODE_PATH_CHARS &&
         value.none { it.isISOControl() }
+
+/** Canonical account language: one of cs, en, de, es, fr, uk, ru. */
+fun isValidAccountLanguage(value: String): Boolean = value in ACCOUNT_LANGUAGE_CODES
 
 /** IANA region name (Europe/Prague, UTC, ...). Fixed offsets are not accepted. */
 fun isValidIanaTimeZone(value: String): Boolean {

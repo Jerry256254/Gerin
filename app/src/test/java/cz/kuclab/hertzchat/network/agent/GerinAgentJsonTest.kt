@@ -285,4 +285,27 @@ class GerinAgentJsonTest {
         )
         assertTrue(nullToolsReceipt.tools.isEmpty())
     }
+
+    @Test
+    fun `bootstrap parses top-level account language and treats null or unknown as null`() {
+        val cs = GerinAgentJson.parseBootstrap(
+            """{"linkId":"link","conversationId":"conv","baselineSeq":1,"scopes":["gerin.agent.read"],"language":"cs"}""",
+        )
+        assertEquals("cs", cs.language)
+
+        val uk = GerinAgentJson.parseBootstrap(
+            """{"linkId":"link","conversationId":"conv","baselineSeq":1,"scopes":["gerin.agent.read"],"language":"UK"}""",
+        )
+        assertEquals("uk", uk.language)
+
+        val explicitNull = GerinAgentJson.parseBootstrap(
+            """{"linkId":"link","conversationId":"conv","baselineSeq":1,"scopes":["gerin.agent.read"],"language":null}""",
+        )
+        assertNull(explicitNull.language)
+
+        val unsupported = GerinAgentJson.parseBootstrap(
+            """{"linkId":"link","conversationId":"conv","baselineSeq":1,"scopes":["gerin.agent.read"],"language":"ja"}""",
+        )
+        assertNull(unsupported.language)
+    }
 }

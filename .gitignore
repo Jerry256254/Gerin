@@ -31,8 +31,11 @@ keystore/
 *.jks
 *.keystore
 
-# Native binaries unpacked into jniLibs by Gradle tasks
-app/src/main/jniLibs/
+# Native binaries unpacked into jniLibs by Gradle tasks (keep prebuilt TinyASR JNI)
+app/src/main/jniLibs/*
+!app/src/main/jniLibs/*/
+app/src/main/jniLibs/*/*
+!app/src/main/jniLibs/*/libtinyasr_jni.so
 
 # Alternate Gradle home
 .gradle-home/

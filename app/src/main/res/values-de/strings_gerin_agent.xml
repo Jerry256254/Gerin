@@ -67,4 +67,13 @@
     <string name="gerin_rooms_delete_chat_title">Chat löschen</string>
     <string name="gerin_rooms_delete_chat_body">Chat „%1$s“ wirklich löschen?</string>
     <string name="gerin_connection_error_banner">Verbindungsfehler. Bitte gleich erneut versuchen.</string>
+    <string name="gerin_dictation_start">Nachricht diktieren</string>
+    <string name="gerin_dictation_stop">Diktat beenden</string>
+    <string name="gerin_dictation_downloading">Sprachmodell wird geladen… %1$d %%</string>
+    <string name="gerin_dictation_loading">Sprachmodell wird geöffnet…</string>
+    <string name="gerin_dictation_listening">Hört zu (%1$s)…</string>
+    <string name="gerin_dictation_finalizing">Transkript wird abgeschlossen…</string>
+    <string name="gerin_dictation_mic_permission">Für das Diktat Mikrofonzugriff erlauben.</string>
+    <string name="gerin_dictation_download_failed">Sprachmodell konnte nicht heruntergeladen werden.</string>
+    <string name="gerin_dictation_error">Diktat konnte nicht gestartet werden.</string>
 </resources>

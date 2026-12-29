@@ -14,6 +14,12 @@ import cz.kuclab.hertzchat.data.db.AgentMessageEntity
 import cz.kuclab.hertzchat.data.db.AgentOutboxEntity
 import cz.kuclab.hertzchat.data.db.AgentSyncStateEntity
 import cz.kuclab.hertzchat.network.agent.AGENT_RECEIPT_REVISION
+import cz.kuclab.hertzchat.data.repository.SettingsRepository
+import cz.kuclab.hertzchat.locale.LocalePrefs
+import cz.kuclab.hertzchat.locale.normalizeAccountLanguage
+import cz.kuclab.hertzchat.locale.resolveEffectiveAccountLanguage
+import cz.kuclab.hertzchat.network.agent.account.GerinAccountApi
+import cz.kuclab.hertzchat.network.agent.account.GerinAccountContract
 import cz.kuclab.hertzchat.network.agent.AgentApiException
 import cz.kuclab.hertzchat.network.agent.AgentAttachment
 import cz.kuclab.hertzchat.network.agent.AgentBootstrap
@@ -192,6 +198,8 @@ class GerinAgentRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val api: GerinAgentApi,
     private val filesApi: GerinFilesApi,
+    private val accountApi: GerinAccountApi,
+    private val settingsRepository: SettingsRepository,
     private val oauthStore: GerinOAuthStore,
     private val dao: AgentDao,
     private val historyApi: GerinHistoryApi,
@@ -218,6 +226,10 @@ class GerinAgentRepository @Inject constructor(
     val authorizationUrl: StateFlow<String?> = _authorizationUrl.asStateFlow()
     private val _notices = MutableSharedFlow<GerinAgentNotice>(extraBufferCapacity = 32)
     val notices: SharedFlow<GerinAgentNotice> = _notices.asSharedFlow()
+    private val _syncedAccountLanguage = MutableStateFlow<String?>(null)
+    val syncedAccountLanguage: StateFlow<String?> = _syncedAccountLanguage.asStateFlow()
+    @Volatile private var migratedLanguageLinkId: String? = null
+    @Volatile private var pendingLanguagePut: String? = null
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = refreshNetworkState()
@@ -559,6 +571,7 @@ class GerinAgentRepository @Inject constructor(
                             lastNotifiedSeq = session.baselineSeq,
                         ),
                     )
+                    applyAccountLanguageFromBootstrap(session, bootstrap.language)
                     currentLink = link
                     currentLimits = bootstrap.limits
                     oauthStore.saveNtfyServer(link.linkId, bootstrap.notify.ntfyServer)
@@ -2385,7 +2398,68 @@ class GerinAgentRepository @Inject constructor(
                 notifyEnabled = link.notifyEnabled,
             ).withBootstrapProgress(bootstrap, session.linkId)
         }
+        applyAccountLanguageFromBootstrap(session, bootstrap.language)
         return bootstrap
+    }
+
+    /**
+     * Updates the local UI language immediately and pushes the canonical code to
+     * PUT /account/language on the singleton repository scope so Activity.recreate()
+     * never cancels the network sync.
+     */
+    fun updateAccountLanguage(languageCode: String) {
+        LocalePrefs.setLanguageCode(context, languageCode)
+        val canonical = resolveEffectiveAccountLanguage(languageCode)
+        pendingLanguagePut = canonical
+        // Clear any pending server-driven recreate signal; LanguagePickerRow recreates locally.
+        _syncedAccountLanguage.value = null
+        scope.launch {
+            runCatching { settingsRepository.setLanguageCode(languageCode) }
+            try {
+                if (!hasSession()) return@launch
+                runCatching {
+                    withFreshAgentSession { session ->
+                        if (GerinAccountContract.SCOPE_WRITE in session.scopes) {
+                            accountApi.putLanguage(session.accessToken, canonical)
+                        }
+                    }
+                }
+            } finally {
+                if (pendingLanguagePut == canonical) pendingLanguagePut = null
+            }
+        }
+    }
+
+    /**
+     * Applies bootstrap's top-level `language` without any extra startup GET:
+     * - Non-null server language overwrites local app settings and notifies MainActivity if UI locale differs.
+     * - Null server language (older account) resolves the local app language and PUTs it once to /account/language.
+     */
+    private fun applyAccountLanguageFromBootstrap(session: AgentSession, bootstrapLanguage: String?) {
+        if (pendingLanguagePut != null) return
+        val serverLang = normalizeAccountLanguage(bootstrapLanguage)
+        if (serverLang != null) {
+            LocalePrefs.setLanguageCode(context, serverLang)
+            scope.launch { runCatching { settingsRepository.setLanguageCode(serverLang) } }
+            _syncedAccountLanguage.value = serverLang
+            return
+        }
+        if (migratedLanguageLinkId == session.linkId) return
+        if (GerinAccountContract.SCOPE_WRITE !in session.scopes) return
+        migratedLanguageLinkId = session.linkId
+        val localLang = resolveEffectiveAccountLanguage(LocalePrefs.getLanguageCode(context))
+        scope.launch {
+            runCatching {
+                withFreshAgentSession { fresh ->
+                    accountApi.putLanguage(fresh.accessToken, localLang)
+                }
+            }.onSuccess {
+                _syncedAccountLanguage.value = localLang
+            }.onFailure {
+                // Allow retry on the next bootstrap if this migration PUT failed transiently.
+                if (migratedLanguageLinkId == session.linkId) migratedLanguageLinkId = null
+            }
+        }
     }
 
     private suspend fun applyEventLocked(event: AgentChannelEvent, linkId: String) {

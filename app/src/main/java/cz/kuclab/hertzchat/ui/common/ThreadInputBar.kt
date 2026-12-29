@@ -240,8 +240,15 @@ fun ThreadInputBar(
                 }
                 Box(
                     modifier = Modifier
-                        .padding(start = HertzDimensions.GridLarge)
-                        .size(HertzDimensions.TouchTarget),
+                        .padding(start = HertzDimensions.GridMedium)
+                        .heightIn(min = HertzDimensions.TouchTarget)
+                        .then(
+                            if (trailingAction == null) {
+                                Modifier.size(HertzDimensions.TouchTarget)
+                            } else {
+                                Modifier
+                            },
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     when {

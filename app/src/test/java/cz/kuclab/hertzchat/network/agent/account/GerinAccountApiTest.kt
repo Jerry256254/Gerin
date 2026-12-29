@@ -409,4 +409,29 @@ class GerinAccountApiTest {
         assertEquals("DELETE", captured.last().method)
         assertEquals("/app/api/agent/channel/v1/account/rooms/$roomId", captured.last().path)
     }
+
+    @Test
+    fun `account language uses GET and PUT with bearer and validates supported codes`() = runBlocking {
+        val captured = mutableListOf<Captured>()
+        val got = api(body = """{"language":"cs"}""") { captured += it }.getLanguage("access-token")
+        assertEquals("GET", captured.last().method)
+        assertEquals("/app/api/agent/channel/v1/account/language", captured.last().path)
+        assertEquals("Bearer access-token", captured.last().authorization)
+        assertEquals("cs", got.language)
+
+        val put = api(body = """{"language":"de"}""") { captured += it }.putLanguage("access-token", "de")
+        assertEquals("PUT", captured.last().method)
+        assertEquals("/app/api/agent/channel/v1/account/language", captured.last().path)
+        assertEquals("""{"language":"de"}""", captured.last().body)
+        assertEquals("de", put.language)
+
+        val beforeInvalid = captured.size
+        try {
+            api { captured += it }.putLanguage("access-token", "pl")
+            throw AssertionError("accepted unsupported account language")
+        } catch (expected: IllegalArgumentException) {
+            // expected
+        }
+        assertEquals(beforeInvalid, captured.size)
+    }
 }

@@ -1,11 +1,16 @@
 package cz.kuclab.hertzchat.ui.assistant.agent
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import cz.kuclab.hertzchat.asr.GerinDictationEngine
+import cz.kuclab.hertzchat.asr.GerinDictationState
 import cz.kuclab.hertzchat.data.agent.GerinAgentNotice
 import cz.kuclab.hertzchat.data.agent.GerinAgentRepository
 import cz.kuclab.hertzchat.data.agent.GerinAgentState
+import cz.kuclab.hertzchat.locale.LocalePrefs
+import cz.kuclab.hertzchat.locale.resolveEffectiveAccountLanguage
 import cz.kuclab.hertzchat.network.agent.AgentProgress
 import cz.kuclab.hertzchat.data.agent.OAuthCallback
 import cz.kuclab.hertzchat.data.agent.parseGerinOAuthCallback
@@ -34,6 +39,7 @@ import cz.kuclab.hertzchat.network.agent.canSendAgentMessage
 import cz.kuclab.hertzchat.network.agent.isValidOutgoingAgentTool
 import cz.kuclab.hertzchat.media.MediaStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
@@ -62,14 +68,17 @@ data class GerinAgentDownload(
 
 @HiltViewModel
 class GerinAgentViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val repository: GerinAgentRepository,
     private val roomsRepository: GerinRoomsRepository,
     private val filesRepository: GerinFilesRepository,
     private val mediaStorage: MediaStorage,
     private val previewRepository: GerinPreviewRepository,
+    private val dictationEngine: GerinDictationEngine,
 ) : ViewModel() {
     val roomsState: StateFlow<GerinAccountSectionState<List<AccountRoom>>> = roomsRepository.rooms
     val activeRoomChat: StateFlow<ActiveRoomChat?> = roomsRepository.activeChat
+    val dictationState: StateFlow<GerinDictationState> = dictationEngine.state
 
     /**
      * Screen chrome state with high-frequency job-stream fields stripped, so a
@@ -214,6 +223,33 @@ class GerinAgentViewModel @Inject constructor(
         _draft.value = value
     }
 
+    fun startDictation() {
+        val languageCode = resolveEffectiveAccountLanguage(LocalePrefs.getLanguageCode(appContext))
+        dictationEngine.start(
+            languageCode = languageCode,
+            initialDraft = _draft.value,
+            onDraftUpdated = { updated ->
+                draftVersion.incrementAndGet()
+                _draft.value = updated
+            },
+            onError = { code ->
+                viewModelScope.launch { _noticeCodes.emit(code) }
+            },
+        )
+    }
+
+    fun stopDictation() {
+        dictationEngine.stop()
+    }
+
+    fun cancelDictation(restoreDraft: Boolean = true) {
+        dictationEngine.cancel(restoreDraft = restoreDraft)
+    }
+
+    fun notifyMicPermissionRequired() {
+        viewModelScope.launch { _noticeCodes.emit("DICTATION_MIC_PERMISSION") }
+    }
+
     fun beginPairing() {
         viewModelScope.launch { repository.beginPairing() }
     }
@@ -342,6 +378,9 @@ class GerinAgentViewModel @Inject constructor(
     }
 
     fun send() {
+        if (dictationEngine.state.value.active) {
+            dictationEngine.cancel(restoreDraft = false)
+        }
         val text = _draft.value
         val version = draftVersion.get()
         val attachments = _pending.value
@@ -539,6 +578,7 @@ class GerinAgentViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        dictationEngine.cancel(restoreDraft = false)
         super.onCleared()
     }
 }

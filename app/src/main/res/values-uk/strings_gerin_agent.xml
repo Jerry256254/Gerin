@@ -67,4 +67,13 @@
     <string name="gerin_rooms_delete_chat_title">Видалити чат</string>
     <string name="gerin_rooms_delete_chat_body">Видалити чат «%1$s»?</string>
     <string name="gerin_connection_error_banner">Помилка підключення. Спробуй за мить.</string>
+    <string name="gerin_dictation_start">Диктувати повідомлення</string>
+    <string name="gerin_dictation_stop">Зупинити диктування</string>
+    <string name="gerin_dictation_downloading">Завантаження голосової моделі… %1$d %%</string>
+    <string name="gerin_dictation_loading">Запуск голосової моделі…</string>
+    <string name="gerin_dictation_listening">Слухаю (%1$s)…</string>
+    <string name="gerin_dictation_finalizing">Завершення розшифровки…</string>
+    <string name="gerin_dictation_mic_permission">Дозволь доступ до мікрофона для диктування.</string>
+    <string name="gerin_dictation_download_failed">Не вдалося завантажити голосову модель.</string>
+    <string name="gerin_dictation_error">Не вдалося запустити диктування.</string>
 </resources>

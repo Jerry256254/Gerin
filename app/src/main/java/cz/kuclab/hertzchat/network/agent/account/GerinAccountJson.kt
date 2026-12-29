@@ -916,6 +916,21 @@ object GerinAccountJson {
         )
     }
 
+    // ---------- GET/PUT /account/language ----------
+
+    fun parseLanguage(body: String): AccountLanguage {
+        val root = objectBody(body)
+        val element = root["language"]
+            ?: throw AgentContractException("language is missing")
+        if (element == JsonNull) return AccountLanguage(null)
+        val primitive = element as? JsonPrimitive
+            ?: throw AgentContractException("language must be a string or null")
+        if (!primitive.isString) throw AgentContractException("language must be a string or null")
+        val value = primitive.content.trim().lowercase()
+        if (!isValidAccountLanguage(value)) throw AgentContractException("Invalid language")
+        return AccountLanguage(value)
+    }
+
     // ---------- GET /account/timezone ----------
 
     fun parseTimeZone(body: String): AccountTimeZone {
@@ -1030,6 +1045,11 @@ object GerinAccountJson {
                 "version" to JsonPrimitive(version),
             ),
         ).toString()
+    }
+
+    fun languageBody(language: String): String {
+        require(isValidAccountLanguage(language)) { "Invalid language" }
+        return JsonObject(mapOf("language" to JsonPrimitive(language))).toString()
     }
 
     fun timeZoneBody(timeZone: String?): String =
