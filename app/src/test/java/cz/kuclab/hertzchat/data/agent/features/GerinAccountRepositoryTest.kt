@@ -197,6 +197,23 @@ class GerinAccountRepositoryTest {
     }
 
     @Test
+    fun `gmail connect strips spaces from pasted app password before transport`() = runBlocking {
+        val vault = FakeVaultAccess(session(), "vault-token")
+        val (repo, transport) = repository(FakeSessions(session()), vault) { request ->
+            if (request.method == "GET") {
+                200 to """{"calendar":{"connected":false},"gmail":{"connected":true,"accounts":[{"address":"user@gmail.com"}]},"email":{"connected":false,"accounts":[]}}"""
+            } else {
+                200 to "{}"
+            }
+        }
+        assertTrue(repo.connectGmail("  user@gmail.com  ", "abcd efgh ijkl mnop", "  Personal  "))
+        val postRequest = transport.requests.first { it.method == "POST" }
+        assertTrue(postRequest.body.contains("\"address\":\"user@gmail.com\""))
+        assertTrue(postRequest.body.contains("\"appPassword\":\"abcdefghijklmnop\""))
+        assertTrue(postRequest.body.contains("\"label\":\"Personal\""))
+    }
+
+    @Test
     fun `gmail connect enforces max ten accounts from the accounts array`() = runBlocking {
         val vault = FakeVaultAccess(session(), "vault-token")
         val tenAccounts = (1..10).joinToString(",") { """{"address":"user$it@gmail.com"}""" }

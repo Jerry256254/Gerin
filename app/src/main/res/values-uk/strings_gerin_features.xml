@@ -158,8 +158,9 @@
     <string name="gerin_account_gmail_label_input_label">Мітка (необов\'язково)</string>
     <string name="gerin_account_gmail_last_check_label">Остання перевірка</string>
     <string name="gerin_account_gmail_limit">Дозволено не більше 10 облікових записів.</string>
-    <string name="gerin_account_gmail_password_invalid">Пароль застосунку має містити 16–64 символи без пробілів.</string>
-    <string name="gerin_account_gmail_password_label">Пароль застосунку (16–64 символи, без пробілів)</string>
+    <string name="gerin_account_gmail_open_app_passwords">Відкрити паролі застосунків Google</string>
+    <string name="gerin_account_gmail_password_invalid">Пароль застосунку має містити 16–64 символи.</string>
+    <string name="gerin_account_gmail_password_label">Пароль застосунку (16–64 символи)</string>
     <string name="gerin_account_gmail_subtitle">Підключення Gmail через пароль застосунку.</string>
     <string name="gerin_account_gmail_title">Gmail</string>
     <string name="gerin_account_gmail_unknown_account">Невідомий обліковий запис</string>

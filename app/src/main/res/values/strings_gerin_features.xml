@@ -158,8 +158,9 @@
     <string name="gerin_account_gmail_label_input_label">Štítek (nepovinné)</string>
     <string name="gerin_account_gmail_last_check_label">Poslední kontrola</string>
     <string name="gerin_account_gmail_limit">Povoleno je nejvýše 10 účtů.</string>
-    <string name="gerin_account_gmail_password_invalid">Heslo aplikace musí mít 16–64 znaků bez mezer.</string>
-    <string name="gerin_account_gmail_password_label">Heslo aplikace (16–64 znaků, bez mezer)</string>
+    <string name="gerin_account_gmail_open_app_passwords">Otevřít hesla aplikací Google</string>
+    <string name="gerin_account_gmail_password_invalid">Heslo aplikace musí mít 16–64 znaků.</string>
+    <string name="gerin_account_gmail_password_label">Heslo aplikace (16–64 znaků)</string>
     <string name="gerin_account_gmail_subtitle">Připojení Gmailu přes heslo aplikace.</string>
     <string name="gerin_account_gmail_title">Gmail</string>
     <string name="gerin_account_gmail_unknown_account">Neznámý účet</string>

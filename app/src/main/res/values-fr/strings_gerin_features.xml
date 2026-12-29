@@ -158,8 +158,9 @@
     <string name="gerin_account_gmail_label_input_label">Libellé (facultatif)</string>
     <string name="gerin_account_gmail_last_check_label">Dernière vérification</string>
     <string name="gerin_account_gmail_limit">10 comptes maximum sont autorisés.</string>
-    <string name="gerin_account_gmail_password_invalid">Le mot de passe d\'application doit comporter 16 à 64 caractères sans espaces.</string>
-    <string name="gerin_account_gmail_password_label">Mot de passe d\'application (16–64 caractères, sans espaces)</string>
+    <string name="gerin_account_gmail_open_app_passwords">Ouvrir les mots de passe d\'application Google</string>
+    <string name="gerin_account_gmail_password_invalid">Le mot de passe d\'application doit comporter 16 à 64 caractères.</string>
+    <string name="gerin_account_gmail_password_label">Mot de passe d\'application (16–64 caractères)</string>
     <string name="gerin_account_gmail_subtitle">Connexion Gmail via un mot de passe d\'application.</string>
     <string name="gerin_account_gmail_title">Gmail</string>
     <string name="gerin_account_gmail_unknown_account">Compte inconnu</string>

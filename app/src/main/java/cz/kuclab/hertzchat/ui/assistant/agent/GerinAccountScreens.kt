@@ -1,7 +1,9 @@
 package cz.kuclab.hertzchat.ui.assistant.agent
 
+import android.content.Intent
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -53,6 +55,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -81,6 +84,7 @@ import cz.kuclab.hertzchat.network.agent.account.isValidCalendarIcsUrl
 import cz.kuclab.hertzchat.network.agent.account.isValidGmailAddress
 import cz.kuclab.hertzchat.network.agent.account.isValidGmailAppPassword
 import cz.kuclab.hertzchat.network.agent.account.isValidIanaTimeZone
+import cz.kuclab.hertzchat.network.agent.account.normalizeGmailAppPassword
 import cz.kuclab.hertzchat.ui.common.AppCard
 import cz.kuclab.hertzchat.ui.common.AtomSpinner
 import cz.kuclab.hertzchat.ui.common.GlassBar
@@ -729,11 +733,20 @@ internal fun AccountGmailFeature(
     noticeCode: String?,
     onBack: () -> Unit,
 ) {
+    val context = LocalContext.current
     val state by viewModel.accountConnections.collectAsState()
     val connections = state.data
     val gmail = connections?.gmail
     var connectOpen by remember { mutableStateOf(false) }
     var disconnectAddress by remember { mutableStateOf<String?>(null) }
+    val openAppPasswords = {
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(GerinAccountContract.GMAIL_APP_PASSWORDS_URL)),
+            )
+        }
+        Unit
+    }
     FeaturePage(
         title = stringResource(R.string.gerin_account_gmail_title),
         subtitle = "",
@@ -810,6 +823,13 @@ internal fun AccountGmailFeature(
                             onClick = { connectOpen = true },
                             enabled = !state.busy &&
                                 gmail.accounts.size < GerinAccountContract.MAX_GMAIL_ACCOUNTS,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        GlassPillButton(
+                            text = stringResource(R.string.gerin_account_gmail_open_app_passwords),
+                            icon = HertzIcons.ExternalLink,
+                            onClick = openAppPasswords,
+                            filled = false,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         if (gmail.accounts.size >= GerinAccountContract.MAX_GMAIL_ACCOUNTS) {
@@ -920,8 +940,9 @@ internal fun AccountGmailFeature(
         var address by remember { mutableStateOf("") }
         var appPassword by remember { mutableStateOf("") }
         var label by remember { mutableStateOf("") }
+        val normalizedPassword = normalizeGmailAppPassword(appPassword)
         val addressValid = isValidGmailAddress(address.trim())
-        val passwordValid = isValidGmailAppPassword(appPassword)
+        val passwordValid = isValidGmailAppPassword(normalizedPassword)
         HertzAlertDialog(
             onDismissRequest = { connectOpen = false },
             title = { Text(stringResource(R.string.gerin_account_gmail_connect)) },
@@ -946,19 +967,43 @@ internal fun AccountGmailFeature(
                     )
                     HertzTextField(
                         value = appPassword,
-                        onValueChange = { appPassword = it },
+                        onValueChange = { appPassword = normalizeGmailAppPassword(it) },
                         label = { Text(stringResource(R.string.gerin_account_gmail_password_label)) },
                         singleLine = true,
                         enabled = !state.busy,
                         visualTransformation = PasswordVisualTransformation(),
-                        isError = appPassword.isNotBlank() && !passwordValid,
-                        supportingText = if (appPassword.isNotBlank() && !passwordValid) {
+                        isError = normalizedPassword.isNotBlank() && !passwordValid,
+                        supportingText = if (normalizedPassword.isNotBlank() && !passwordValid) {
                             { Text(stringResource(R.string.gerin_account_gmail_password_invalid)) }
                         } else {
                             null
                         },
                         modifier = Modifier.padding(top = HertzDimensions.GridMedium),
                     )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = HertzDimensions.GridMedium)
+                            .clip(HertzShapes.Control)
+                            .clickable(onClick = openAppPasswords)
+                            .padding(vertical = HertzDimensions.Grid),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                    ) {
+                        Icon(
+                            imageVector = HertzIcons.ExternalLink,
+                            contentDescription = null,
+                            tint = HertzGlass.accentText(),
+                            modifier = Modifier.size(HertzDimensions.IconSizeSmall),
+                        )
+                        Text(
+                            text = stringResource(R.string.gerin_account_gmail_open_app_passwords),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = HertzGlass.accentText(),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     HertzTextField(
                         value = label,
                         onValueChange = { label = it },
@@ -976,7 +1021,7 @@ internal fun AccountGmailFeature(
                 GlassPillButton(
                     text = stringResource(R.string.gerin_account_gmail_connect),
                     onClick = {
-                        viewModel.connectGmail(address, appPassword, label) { success ->
+                        viewModel.connectGmail(address, normalizedPassword, label) { success ->
                             appPassword = ""
                             if (success) connectOpen = false
                         }

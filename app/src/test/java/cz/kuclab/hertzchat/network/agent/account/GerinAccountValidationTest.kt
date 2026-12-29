@@ -1,5 +1,6 @@
 package cz.kuclab.hertzchat.network.agent.account
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -140,6 +141,13 @@ class GerinAccountValidationTest {
         assertFalse(isValidGmailAppPassword("a".repeat(65)))
         assertFalse(isValidGmailAppPassword("abcd efgh ijkl mnop"))
         assertFalse(isValidGmailAppPassword(""))
+    }
+
+    @Test
+    fun `gmail app password normalization strips spaces and invisible whitespace`() {
+        assertEquals("abcdefghijklmnop", normalizeGmailAppPassword("abcd efgh ijkl mnop"))
+        assertEquals("abcdefghijklmnop", normalizeGmailAppPassword("  abcd\u00A0efgh\tijkl\nmnop\u200B "))
+        assertTrue(isValidGmailAppPassword(normalizeGmailAppPassword("abcd efgh ijkl mnop")))
     }
 
     @Test

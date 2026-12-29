@@ -40,6 +40,7 @@ import cz.kuclab.hertzchat.network.agent.account.isValidConnectorProviderId
 import cz.kuclab.hertzchat.network.agent.account.isValidDreamFileName
 import cz.kuclab.hertzchat.network.agent.account.isValidGmailAddress
 import cz.kuclab.hertzchat.network.agent.account.isValidGmailAppPassword
+import cz.kuclab.hertzchat.network.agent.account.normalizeGmailAppPassword
 import cz.kuclab.hertzchat.network.agent.account.isValidIanaTimeZone
 import cz.kuclab.hertzchat.network.agent.account.isValidPublicWatchUrl
 import cz.kuclab.hertzchat.network.agent.account.isValidScheduleAction
@@ -408,9 +409,12 @@ class GerinAccountRepository internal constructor(
 
     /** POST /account/connections/gmail. Refreshes connections on success. */
     suspend fun connectGmail(address: String, appPassword: String, label: String?): Boolean {
+        val normalizedAddress = address.trim()
+        val normalizedPassword = normalizeGmailAppPassword(appPassword)
+        val normalizedLabel = label?.trim()?.ifBlank { null }
         val accounts = _connections.value.data?.gmail?.accounts?.size ?: 0
-        if (!isValidGmailAddress(address) || !isValidGmailAppPassword(appPassword) ||
-            (label != null && label.length > GerinAccountContract.MAX_GMAIL_LABEL_CHARS) ||
+        if (!isValidGmailAddress(normalizedAddress) || !isValidGmailAppPassword(normalizedPassword) ||
+            (normalizedLabel != null && normalizedLabel.length > GerinAccountContract.MAX_GMAIL_LABEL_CHARS) ||
             accounts >= GerinAccountContract.MAX_GMAIL_ACCOUNTS
         ) {
             publishLocalError(_connections, GerinAccountContract.E_INVALID_REQUEST)
@@ -419,9 +423,9 @@ class GerinAccountRepository internal constructor(
         val outcome = runScopedMutation(_connections) { session ->
             api.connectGmail(
                 session.accessToken,
-                address = address,
-                appPassword = appPassword,
-                label = label,
+                address = normalizedAddress,
+                appPassword = normalizedPassword,
+                label = normalizedLabel,
             )
         }
         refreshAfterMutation(outcome) { loadConnections(outcome.resetGeneration) }

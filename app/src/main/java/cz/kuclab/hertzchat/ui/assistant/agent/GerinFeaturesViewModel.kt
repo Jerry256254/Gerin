@@ -24,6 +24,7 @@ import cz.kuclab.hertzchat.network.agent.account.AccountBrainList
 import cz.kuclab.hertzchat.network.agent.account.AccountBrainNodeDetail
 import cz.kuclab.hertzchat.network.agent.account.AccountCalendarEvent
 import cz.kuclab.hertzchat.network.agent.account.AccountCalendarEventInput
+import cz.kuclab.hertzchat.network.agent.account.normalizeGmailAppPassword
 import cz.kuclab.hertzchat.network.agent.account.AccountCalendarEventPage
 import cz.kuclab.hertzchat.network.agent.account.AccountConnections
 import cz.kuclab.hertzchat.network.agent.account.AccountConnectorProvider
@@ -602,7 +603,7 @@ class GerinFeaturesViewModel @Inject constructor(
         viewModelScope.launch {
             val connected = accountRepository.connectGmail(
                 address.trim(),
-                appPassword,
+                normalizeGmailAppPassword(appPassword),
                 label?.trim()?.ifBlank { null },
             )
             if (connected) publishNotice("ACCOUNT_CONNECTED")

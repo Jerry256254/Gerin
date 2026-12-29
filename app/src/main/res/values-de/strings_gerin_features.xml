@@ -158,8 +158,9 @@
     <string name="gerin_account_gmail_label_input_label">Label (optional)</string>
     <string name="gerin_account_gmail_last_check_label">Letzte Prüfung</string>
     <string name="gerin_account_gmail_limit">Höchstens 10 Konten sind erlaubt.</string>
-    <string name="gerin_account_gmail_password_invalid">Das App-Passwort muss 16–64 Zeichen ohne Leerzeichen haben.</string>
-    <string name="gerin_account_gmail_password_label">App-Passwort (16–64 Zeichen, ohne Leerzeichen)</string>
+    <string name="gerin_account_gmail_open_app_passwords">Google-App-Passwörter öffnen</string>
+    <string name="gerin_account_gmail_password_invalid">Das App-Passwort muss 16–64 Zeichen lang sein.</string>
+    <string name="gerin_account_gmail_password_label">App-Passwort (16–64 Zeichen)</string>
     <string name="gerin_account_gmail_subtitle">Gmail-Verbindung über ein App-Passwort.</string>
     <string name="gerin_account_gmail_title">Gmail</string>
     <string name="gerin_account_gmail_unknown_account">Unbekanntes Konto</string>

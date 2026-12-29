@@ -87,6 +87,7 @@ object GerinAccountContract {
     const val MAX_WATCH_EXPRESSION_CHARS = 200
     const val MAX_WATCH_URL_CHARS = 2048
     const val MAX_GMAIL_ACCOUNTS = 10
+    const val GMAIL_APP_PASSWORDS_URL = "https://myaccount.google.com/apppasswords"
     const val GMAIL_APP_PASSWORD_MIN_CHARS = 16
     const val GMAIL_APP_PASSWORD_MAX_CHARS = 64
     const val MAX_GMAIL_ADDRESS_CHARS = 254
@@ -653,6 +654,10 @@ private fun List<Int>.isPublicIpv4(): Boolean {
         else -> true
     }
 }
+
+/** Removes whitespace (including non-breaking/zero-width spaces) from a pasted Google App Password. */
+fun normalizeGmailAppPassword(value: String): String =
+    value.filterNot { it.isWhitespace() || it == '\u200B' || it == '\uFEFF' }
 
 /** Gmail app password: 16-64 chars, no spaces (the server verifies over IMAP). */
 fun isValidGmailAppPassword(value: String): Boolean =

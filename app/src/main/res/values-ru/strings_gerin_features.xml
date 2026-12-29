@@ -158,8 +158,9 @@
     <string name="gerin_account_gmail_label_input_label">Метка (необязательно)</string>
     <string name="gerin_account_gmail_last_check_label">Последняя проверка</string>
     <string name="gerin_account_gmail_limit">Разрешено не более 10 аккаунтов.</string>
-    <string name="gerin_account_gmail_password_invalid">Пароль приложения должен содержать 16–64 символа без пробелов.</string>
-    <string name="gerin_account_gmail_password_label">Пароль приложения (16–64 символа, без пробелов)</string>
+    <string name="gerin_account_gmail_open_app_passwords">Открыть пароли приложений Google</string>
+    <string name="gerin_account_gmail_password_invalid">Пароль приложения должен содержать 16–64 символа.</string>
+    <string name="gerin_account_gmail_password_label">Пароль приложения (16–64 символа)</string>
     <string name="gerin_account_gmail_subtitle">Подключение Gmail через пароль приложения.</string>
     <string name="gerin_account_gmail_title">Gmail</string>
     <string name="gerin_account_gmail_unknown_account">Неизвестный аккаунт</string>
