@@ -76,6 +76,7 @@ enum class GerinFeature {
     DREAMS,
     TIMEZONE,
     TODOS,
+    NOTIFICATION_GATEWAY,
 }
 
 @HiltViewModel
@@ -315,6 +316,7 @@ class GerinFeaturesViewModel @Inject constructor(
             GerinFeature.DREAMS -> accountRepository.loadDreams()
             GerinFeature.TIMEZONE -> accountRepository.loadTimeZone()
             GerinFeature.TODOS -> accountRepository.loadTodos(silentErrorIfCached = silentErrorIfCached)
+            GerinFeature.NOTIFICATION_GATEWAY -> Unit
         }
     }
 

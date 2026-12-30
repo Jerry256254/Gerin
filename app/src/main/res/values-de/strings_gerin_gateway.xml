@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gerin_gateway_title">Notification Gateway</string>
+    <string name="gerin_gateway_enable_title">Benachrichtigungen teilen</string>
+    <string name="gerin_gateway_enable_subtitle">Regeln werden vor dem Senden auf dem Gerät angewendet. Der Server erhält nur Erlaubtes.</string>
+    <string name="gerin_gateway_status_active">Aktiv</string>
+    <string name="gerin_gateway_status_paused">Pausiert</string>
+    <string name="gerin_gateway_status_off">Aus</string>
+    <string name="gerin_gateway_status_needs_access">Zugriff fehlt</string>
+    <string name="gerin_gateway_settings_active_summary">Aktiv · %1$d geteilt</string>
+    <string name="gerin_gateway_permission_missing">Android-Benachrichtigungszugriff fehlt noch. Aktiviere Gerin in den Systemeinstellungen.</string>
+    <string name="gerin_gateway_permission_grant">Benachrichtigungszugriff erlauben</string>
+    <string name="gerin_gateway_metric_pending">Warteschlange</string>
+    <string name="gerin_gateway_metric_shared">Geteilt</string>
+    <string name="gerin_gateway_metric_blocked">Blockiert</string>
+    <string name="gerin_gateway_last_sync">Letzte Synchronisierung: %1$s</string>
+    <string name="gerin_gateway_sync_error">Synchronisierungsfehler (%1$s)</string>
+    <string name="gerin_gateway_pause_revoke">Pausieren &amp; Warteschlange leeren</string>
+    <string name="gerin_gateway_resume">Teilen fortsetzen</string>
+    <string name="gerin_gateway_sync_now">Jetzt senden</string>
+
+    <string name="gerin_gateway_section_visibility">Was Gerin sehen darf</string>
+    <string name="gerin_gateway_detail_level_title">Detailgrad</string>
+    <string name="gerin_gateway_detail_full">Volltext</string>
+    <string name="gerin_gateway_detail_metadata">Nur Metadaten</string>
+    <string name="gerin_gateway_detail_full_hint">Sendet App-Name, Titel, Text und Zeitstempel.</string>
+    <string name="gerin_gateway_detail_metadata_hint">Sendet nur App-Name und Zeitstempel ohne Titel und Text.</string>
+    <string name="gerin_gateway_time_window_title">Zeitfenster</string>
+    <string name="gerin_gateway_time_window_subtitle">Außerhalb des Fensters werden keine Benachrichtigungen erfasst oder gesendet.</string>
+    <string name="gerin_gateway_window_from">Von %1$s</string>
+    <string name="gerin_gateway_window_to">Bis %1$s</string>
+    <string name="gerin_gateway_window_start_title">Beginn des Zeitfensters</string>
+    <string name="gerin_gateway_window_end_title">Ende des Zeitfensters</string>
+    <string name="gerin_gateway_retention_title">Aufbewahrungsdauer</string>
+    <string name="gerin_gateway_retention_1h">1 Std.</string>
+    <string name="gerin_gateway_retention_6h">6 Std.</string>
+    <string name="gerin_gateway_retention_24h">24 Std.</string>
+    <string name="gerin_gateway_retention_3d">3 Tage</string>
+    <string name="gerin_gateway_retention_7d">7 Tage</string>
+
+    <string name="gerin_gateway_section_apps">Apps</string>
+    <string name="gerin_gateway_mode_deny_selected">Auswahl blockieren</string>
+    <string name="gerin_gateway_mode_allow_selected">Nur Auswahl erlauben</string>
+    <string name="gerin_gateway_apps_denied_summary">Blockierte Apps: %1$d</string>
+    <string name="gerin_gateway_apps_allowed_summary">Erlaubte Apps: %1$d</string>
+    <string name="gerin_gateway_apps_pick">Apps auswählen</string>
+    <string name="gerin_gateway_apps_sheet_deny_title">Blockierte Apps</string>
+    <string name="gerin_gateway_apps_sheet_allow_title">Erlaubte Apps</string>
+    <string name="gerin_gateway_apps_search_placeholder">App suchen…</string>
+
+    <string name="gerin_gateway_section_categories">Kategorien</string>
+    <string name="gerin_gateway_cat_messages">Nachrichten &amp; SMS</string>
+    <string name="gerin_gateway_cat_calls">Anrufe</string>
+    <string name="gerin_gateway_cat_delivery">Lieferungen &amp; Pakete</string>
+    <string name="gerin_gateway_cat_social">Soziale Netzwerke</string>
+    <string name="gerin_gateway_cat_other">Sonstige</string>
+    <string name="gerin_gateway_cat_otp">Bestätigungscodes (2FA / OTP)</string>
+    <string name="gerin_gateway_cat_banking">Banking &amp; Finanzen</string>
+    <string name="gerin_gateway_category_sensitive_hint">Sensibel – standardmäßig aus</string>
+
+    <string name="gerin_gateway_section_actions">Aktionen auf dem Telefon</string>
+    <string name="gerin_gateway_actions_subtitle">Was Gerin auf deinem Telefon ausführen darf. Jede Berechtigung ist einzeln und standardmäßig aus.</string>
+    <string name="gerin_gateway_action_reply_sms">Antworten / SMS senden</string>
+    <string name="gerin_gateway_action_dismiss">Benachrichtigung schließen</string>
+    <string name="gerin_gateway_action_calls">Anrufen</string>
+    <string name="gerin_gateway_action_contacts">Kontakte</string>
+    <string name="gerin_gateway_action_clipboard">Zwischenablage</string>
+
+    <string name="gerin_gateway_section_shared">Aktuell geteilt</string>
+    <string name="gerin_gateway_shared_empty">Bisher wurden keine Benachrichtigungen geteilt.</string>
+    <string name="gerin_gateway_item_synced">Gesendet</string>
+    <string name="gerin_gateway_item_queued">Warteschlange</string>
+    <string name="gerin_gateway_item_metadata_only">Nur Metadaten (ohne Text)</string>
+    <string name="gerin_gateway_clear_history">Lokalen Verlauf löschen</string>
+
+    <string name="gerin_account_mcp_builtin_title">Integrierte MCP-Konnektoren</string>
+    <string name="gerin_account_mcp_builtin_body">Alle 8 kostenlosen MCP-Konnektoren ohne Anmeldung sind auf dem Server immer aktiv. Weitere Einstellungen findest du im Web.</string>
+    <string name="gerin_account_open_web_settings">Web-Einstellungen öffnen</string>
+</resources>

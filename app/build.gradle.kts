@@ -32,8 +32,8 @@ android {
         applicationId = "cz.kuclab.gerin"
         minSdk = 26
         targetSdk = 34
-        versionCode = 29
-        versionName = "0.3.6"
+        versionCode = 30
+        versionName = "0.3.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

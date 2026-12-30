@@ -15,6 +15,8 @@ import cz.kuclab.hertzchat.data.db.AgentOutboxEntity
 import cz.kuclab.hertzchat.data.db.AgentSyncStateEntity
 import cz.kuclab.hertzchat.network.agent.AGENT_RECEIPT_REVISION
 import cz.kuclab.hertzchat.data.repository.SettingsRepository
+import cz.kuclab.hertzchat.gateway.NotificationGatewayStore
+import cz.kuclab.hertzchat.gateway.NotificationGatewaySyncWorker
 import cz.kuclab.hertzchat.locale.LocalePrefs
 import cz.kuclab.hertzchat.locale.normalizeAccountLanguage
 import cz.kuclab.hertzchat.locale.resolveEffectiveAccountLanguage
@@ -200,6 +202,7 @@ class GerinAgentRepository @Inject constructor(
     private val filesApi: GerinFilesApi,
     private val accountApi: GerinAccountApi,
     private val settingsRepository: SettingsRepository,
+    private val gatewayStore: NotificationGatewayStore,
     private val oauthStore: GerinOAuthStore,
     private val dao: AgentDao,
     private val historyApi: GerinHistoryApi,
@@ -1565,6 +1568,8 @@ class GerinAgentRepository @Inject constructor(
         terminalJobs.clear()
         GerinAgentSyncWorker.cancel(context)
         GerinAgentReplyWatchWorker.cancel(context)
+        NotificationGatewaySyncWorker.cancel(context)
+        runCatching { gatewayStore.clearAllLocalData(disable = true) }
         currentSession = null
         val link = currentLink?.takeIf { linkId == null || it.linkId == linkId } ?: currentLink
         if (link != null) {

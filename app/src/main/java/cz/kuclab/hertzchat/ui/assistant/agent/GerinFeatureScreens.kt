@@ -82,6 +82,7 @@ import cz.kuclab.hertzchat.ui.common.HertzListRow
 import cz.kuclab.hertzchat.ui.common.HertzLinearProgressIndicator
 import cz.kuclab.hertzchat.ui.common.HertzTextField
 import cz.kuclab.hertzchat.ui.common.softScrollFade
+import cz.kuclab.hertzchat.ui.settings.NotificationGatewayScreen
 import cz.kuclab.hertzchat.ui.theme.HertzDimensions
 import cz.kuclab.hertzchat.ui.theme.HertzIcons
 import cz.kuclab.hertzchat.ui.theme.HertzMotion
@@ -120,6 +121,7 @@ fun GerinFeatureContent(
         GerinFeature.DREAMS -> AccountDreamsFeature(viewModel, noticeCode, onBack)
         GerinFeature.TIMEZONE -> AccountTimeZoneFeature(viewModel, noticeCode, onBack)
         GerinFeature.TODOS -> TodosFeature(viewModel, noticeCode, onBack)
+        GerinFeature.NOTIFICATION_GATEWAY -> NotificationGatewayScreen(onBack = onBack)
     }
 }
 

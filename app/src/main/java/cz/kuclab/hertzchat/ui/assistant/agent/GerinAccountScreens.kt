@@ -455,6 +455,41 @@ internal fun AccountConnectorsFeature(
                 }
             }
         }
+        item(key = "connectors-built-in-mcp") {
+            val context = LocalContext.current
+            AppCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(HertzDimensions.CardPadding),
+                    verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                ) {
+                    Text(
+                        text = stringResource(R.string.gerin_account_mcp_builtin_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = HertzGlass.contentOnGlass(),
+                    )
+                    Text(
+                        text = stringResource(R.string.gerin_account_mcp_builtin_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    GlassPillButton(
+                        text = stringResource(R.string.gerin_account_open_web_settings),
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://heygerin.com/app")),
+                                )
+                            }
+                        },
+                        filled = false,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
     }
     val connect = connectTarget
     if (connect != null) {

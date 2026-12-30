@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gerin_gateway_title">Notification Gateway</string>
+    <string name="gerin_gateway_enable_title">Sdílet notifikace</string>
+    <string name="gerin_gateway_enable_subtitle">Pravidla se uplatňují přímo v telefonu. Server dostane jen to, co povolíš.</string>
+    <string name="gerin_gateway_status_active">Aktivní</string>
+    <string name="gerin_gateway_status_paused">Pozastaveno</string>
+    <string name="gerin_gateway_status_off">Vypnuto</string>
+    <string name="gerin_gateway_status_needs_access">Chybí přístup</string>
+    <string name="gerin_gateway_settings_active_summary">Aktivní · %1$d sdíleno</string>
+    <string name="gerin_gateway_permission_missing">Android zatím nepovolil čtení notifikací. Povol přístup pro Gerin v nastavení systému.</string>
+    <string name="gerin_gateway_permission_grant">Povolit přístup k notifikacím</string>
+    <string name="gerin_gateway_metric_pending">Ve frontě</string>
+    <string name="gerin_gateway_metric_shared">Sdíleno</string>
+    <string name="gerin_gateway_metric_blocked">Blokováno</string>
+    <string name="gerin_gateway_last_sync">Poslední synchronizace: %1$s</string>
+    <string name="gerin_gateway_sync_error">Chyba synchronizace (%1$s)</string>
+    <string name="gerin_gateway_pause_revoke">Pozastavit a vymazat frontu</string>
+    <string name="gerin_gateway_resume">Obnovit sdílení</string>
+    <string name="gerin_gateway_sync_now">Odeslat teď</string>
+
+    <string name="gerin_gateway_section_visibility">Co Gerin smí vidět</string>
+    <string name="gerin_gateway_detail_level_title">Rozsah dat</string>
+    <string name="gerin_gateway_detail_full">Plný text</string>
+    <string name="gerin_gateway_detail_metadata">Jen metadata</string>
+    <string name="gerin_gateway_detail_full_hint">Odesílá aplikaci, nadpis, text notifikace a čas.</string>
+    <string name="gerin_gateway_detail_metadata_hint">Odesílá pouze název aplikace a čas bez nadpisu a textu.</string>
+    <string name="gerin_gateway_time_window_title">Časové okno</string>
+    <string name="gerin_gateway_time_window_subtitle">Mimo zvolený čas se notifikace nezachytávají ani neodesílají.</string>
+    <string name="gerin_gateway_window_from">Od %1$s</string>
+    <string name="gerin_gateway_window_to">Do %1$s</string>
+    <string name="gerin_gateway_window_start_title">Začátek časového okna</string>
+    <string name="gerin_gateway_window_end_title">Konec časového okna</string>
+    <string name="gerin_gateway_retention_title">Doba uchování</string>
+    <string name="gerin_gateway_retention_1h">1 h</string>
+    <string name="gerin_gateway_retention_6h">6 h</string>
+    <string name="gerin_gateway_retention_24h">24 h</string>
+    <string name="gerin_gateway_retention_3d">3 dny</string>
+    <string name="gerin_gateway_retention_7d">7 dní</string>
+
+    <string name="gerin_gateway_section_apps">Aplikace</string>
+    <string name="gerin_gateway_mode_deny_selected">Blokovat vybrané</string>
+    <string name="gerin_gateway_mode_allow_selected">Povolit jen vybrané</string>
+    <string name="gerin_gateway_apps_denied_summary">Blokovaných aplikací: %1$d</string>
+    <string name="gerin_gateway_apps_allowed_summary">Povolených aplikací: %1$d</string>
+    <string name="gerin_gateway_apps_pick">Vybrat aplikace</string>
+    <string name="gerin_gateway_apps_sheet_deny_title">Blokované aplikace</string>
+    <string name="gerin_gateway_apps_sheet_allow_title">Povolené aplikace</string>
+    <string name="gerin_gateway_apps_search_placeholder">Hledat aplikaci…</string>
+
+    <string name="gerin_gateway_section_categories">Kategorie notifikací</string>
+    <string name="gerin_gateway_cat_messages">Zprávy a SMS</string>
+    <string name="gerin_gateway_cat_calls">Hovory</string>
+    <string name="gerin_gateway_cat_delivery">Doručení a zásilky</string>
+    <string name="gerin_gateway_cat_social">Sociální sítě</string>
+    <string name="gerin_gateway_cat_other">Ostatní</string>
+    <string name="gerin_gateway_cat_otp">Ověřovací kódy (2FA / OTP)</string>
+    <string name="gerin_gateway_cat_banking">Banky a finance</string>
+    <string name="gerin_gateway_category_sensitive_hint">Citlivé – ve výchozím stavu vypnuto</string>
+
+    <string name="gerin_gateway_section_actions">Akce v telefonu</string>
+    <string name="gerin_gateway_actions_subtitle">Co Gerin smí z telefonu udělat. Každé oprávnění je zvlášť a ve výchozím stavu vypnuté.</string>
+    <string name="gerin_gateway_action_reply_sms">Odpovědět / poslat SMS</string>
+    <string name="gerin_gateway_action_dismiss">Zavřít notifikaci</string>
+    <string name="gerin_gateway_action_calls">Volat</string>
+    <string name="gerin_gateway_action_contacts">Kontakty</string>
+    <string name="gerin_gateway_action_clipboard">Schránka (clipboard)</string>
+
+    <string name="gerin_gateway_section_shared">Aktuálně sdíleno</string>
+    <string name="gerin_gateway_shared_empty">Zatím nebyly sdíleny žádné notifikace.</string>
+    <string name="gerin_gateway_item_synced">Odesláno</string>
+    <string name="gerin_gateway_item_queued">Ve frontě</string>
+    <string name="gerin_gateway_item_metadata_only">Sdílena pouze metadata (bez textu)</string>
+    <string name="gerin_gateway_clear_history">Vymazat lokální historii</string>
+
+    <string name="gerin_account_mcp_builtin_title">Vestavěné MCP konektory</string>
+    <string name="gerin_account_mcp_builtin_body">Všech 8 bezplatných MCP konektorů bez přihlášení je na serveru automaticky zapnutých. Další konektory můžeš spravovat také na webu.</string>
+    <string name="gerin_account_open_web_settings">Otevřít webové nastavení</string>
+</resources>

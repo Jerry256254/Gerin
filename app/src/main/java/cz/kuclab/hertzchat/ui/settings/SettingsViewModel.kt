@@ -8,6 +8,9 @@ import cz.kuclab.hertzchat.R
 import cz.kuclab.hertzchat.data.agent.GerinAgentRepository
 import cz.kuclab.hertzchat.data.repository.AppSettings
 import cz.kuclab.hertzchat.data.repository.SettingsRepository
+import cz.kuclab.hertzchat.gateway.NotificationGatewayRules
+import cz.kuclab.hertzchat.gateway.NotificationGatewayStats
+import cz.kuclab.hertzchat.gateway.NotificationGatewayStore
 import cz.kuclab.hertzchat.update.UpdateChecker
 import cz.kuclab.hertzchat.update.UpdateInstaller
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,11 +38,14 @@ sealed interface UpdateCheckState {
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val agentRepository: GerinAgentRepository,
+    private val gatewayStore: NotificationGatewayStore,
     private val updateChecker: UpdateChecker,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     val settings = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
+    val gatewayRules: StateFlow<NotificationGatewayRules> = gatewayStore.rules
+    val gatewayStats: StateFlow<NotificationGatewayStats> = gatewayStore.stats
 
     val currentVersion: String = BuildConfig.VERSION_NAME
 

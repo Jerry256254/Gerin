@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gerin_gateway_title">Notification Gateway</string>
+    <string name="gerin_gateway_enable_title">Ділитися сповіщеннями</string>
+    <string name="gerin_gateway_enable_subtitle">Правила застосовуються на телефоні до надсилання. Сервер отримує лише дозволене.</string>
+    <string name="gerin_gateway_status_active">Активно</string>
+    <string name="gerin_gateway_status_paused">На паузі</string>
+    <string name="gerin_gateway_status_off">Вимк.</string>
+    <string name="gerin_gateway_status_needs_access">Немає доступу</string>
+    <string name="gerin_gateway_settings_active_summary">Активно · передано %1$d</string>
+    <string name="gerin_gateway_permission_missing">Доступ до сповіщень Android ще не надано. Увімкни Gerin у налаштуваннях системи.</string>
+    <string name="gerin_gateway_permission_grant">Дозволити доступ до сповіщень</string>
+    <string name="gerin_gateway_metric_pending">У черзі</string>
+    <string name="gerin_gateway_metric_shared">Передано</string>
+    <string name="gerin_gateway_metric_blocked">Заблоковано</string>
+    <string name="gerin_gateway_last_sync">Остання синхронізація: %1$s</string>
+    <string name="gerin_gateway_sync_error">Помилка синхронізації (%1$s)</string>
+    <string name="gerin_gateway_pause_revoke">Пауза й очистка черги</string>
+    <string name="gerin_gateway_resume">Відновити</string>
+    <string name="gerin_gateway_sync_now">Надіслати</string>
+
+    <string name="gerin_gateway_section_visibility">Що Gerin може бачити</string>
+    <string name="gerin_gateway_detail_level_title">Рівень деталей</string>
+    <string name="gerin_gateway_detail_full">Повний текст</string>
+    <string name="gerin_gateway_detail_metadata">Лише метадані</string>
+    <string name="gerin_gateway_detail_full_hint">Надсилає додаток, заголовок, текст і час.</string>
+    <string name="gerin_gateway_detail_metadata_hint">Надсилає лише додаток і час без заголовка та тексту.</string>
+    <string name="gerin_gateway_time_window_title">Часове вікно</string>
+    <string name="gerin_gateway_time_window_subtitle">Поза обраним часом сповіщення не зберігаються й не надсилаються.</string>
+    <string name="gerin_gateway_window_from">З %1$s</string>
+    <string name="gerin_gateway_window_to">До %1$s</string>
+    <string name="gerin_gateway_window_start_title">Початок вікна</string>
+    <string name="gerin_gateway_window_end_title">Кінець вікна</string>
+    <string name="gerin_gateway_retention_title">Термін зберігання</string>
+    <string name="gerin_gateway_retention_1h">1 год</string>
+    <string name="gerin_gateway_retention_6h">6 год</string>
+    <string name="gerin_gateway_retention_24h">24 год</string>
+    <string name="gerin_gateway_retention_3d">3 дн.</string>
+    <string name="gerin_gateway_retention_7d">7 дн.</string>
+
+    <string name="gerin_gateway_section_apps">Додатки</string>
+    <string name="gerin_gateway_mode_deny_selected">Блокувати вибрані</string>
+    <string name="gerin_gateway_mode_allow_selected">Лише вибрані</string>
+    <string name="gerin_gateway_apps_denied_summary">Заблоковано додатків: %1$d</string>
+    <string name="gerin_gateway_apps_allowed_summary">Дозволено додатків: %1$d</string>
+    <string name="gerin_gateway_apps_pick">Вибрати додатки</string>
+    <string name="gerin_gateway_apps_sheet_deny_title">Заблоковані додатки</string>
+    <string name="gerin_gateway_apps_sheet_allow_title">Дозволені додатки</string>
+    <string name="gerin_gateway_apps_search_placeholder">Пошук додатку…</string>
+
+    <string name="gerin_gateway_section_categories">Категорії</string>
+    <string name="gerin_gateway_cat_messages">Повідомлення та SMS</string>
+    <string name="gerin_gateway_cat_calls">Дзвінки</string>
+    <string name="gerin_gateway_cat_delivery">Доставка й посилки</string>
+    <string name="gerin_gateway_cat_social">Соцмережі</string>
+    <string name="gerin_gateway_cat_other">Інше</string>
+    <string name="gerin_gateway_cat_otp">Коди підтвердження (2FA / OTP)</string>
+    <string name="gerin_gateway_cat_banking">Банки та фінанси</string>
+    <string name="gerin_gateway_category_sensitive_hint">Чутливе – вимкнено за замовчуванням</string>
+
+    <string name="gerin_gateway_section_actions">Дії на телефоні</string>
+    <string name="gerin_gateway_actions_subtitle">Що Gerin може робити на телефоні. Кожен дозвіл окремий і вимкнений за замовчуванням.</string>
+    <string name="gerin_gateway_action_reply_sms">Відповісти / надіслати SMS</string>
+    <string name="gerin_gateway_action_dismiss">Закрити сповіщення</string>
+    <string name="gerin_gateway_action_calls">Телефонувати</string>
+    <string name="gerin_gateway_action_contacts">Контакти</string>
+    <string name="gerin_gateway_action_clipboard">Буфер обміну</string>
+
+    <string name="gerin_gateway_section_shared">Зараз передається</string>
+    <string name="gerin_gateway_shared_empty">Сповіщення ще не передавалися.</string>
+    <string name="gerin_gateway_item_synced">Надіслано</string>
+    <string name="gerin_gateway_item_queued">У черзі</string>
+    <string name="gerin_gateway_item_metadata_only">Лише метадані (текст приховано)</string>
+    <string name="gerin_gateway_clear_history">Очистити локальну історію</string>
+
+    <string name="gerin_account_mcp_builtin_title">Вбудовані MCP-конектори</string>
+    <string name="gerin_account_mcp_builtin_body">Усі 8 безкоштовних MCP-конекторів без входу завжди активні на сервері. Інші налаштування доступні у вебверсії.</string>
+    <string name="gerin_account_open_web_settings">Відкрити вебаналаштування</string>
+</resources>

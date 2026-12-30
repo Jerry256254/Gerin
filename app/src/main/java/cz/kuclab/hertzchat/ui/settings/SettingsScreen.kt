@@ -102,6 +102,8 @@ fun SettingsScreen(
     featureViewModel: GerinFeaturesViewModel = hiltViewModel(),
 ) {
     val settings by viewModel.settings.collectAsState()
+    val gatewayRules by viewModel.gatewayRules.collectAsState()
+    val gatewayStats by viewModel.gatewayStats.collectAsState()
     val updateCheckState by viewModel.updateCheckState.collectAsState()
     val agentState by agentViewModel.state.collectAsState()
     val usageState by featureViewModel.accountUsage.collectAsState()
@@ -313,6 +315,29 @@ fun SettingsScreen(
                                                 )
                                             }
                                         }
+                                    }
+                                }
+                            }
+                        }
+
+                        item(key = "notification-gateway-card") {
+                            val gatewaySubtitle = when {
+                                !gatewayRules.enabled -> stringResource(R.string.gerin_gateway_status_off)
+                                gatewayRules.paused -> stringResource(R.string.gerin_gateway_status_paused)
+                                else -> stringResource(
+                                    R.string.gerin_gateway_settings_active_summary,
+                                    gatewayStats.sharedCount,
+                                )
+                            }
+                            HertzListRow {
+                                Box(modifier = Modifier.padding(top = HertzDimensions.GridMedium)) {
+                                    SettingsListCard {
+                                        SettingsTapRow(
+                                            icon = HertzIcons.Smartphone,
+                                            title = stringResource(R.string.gerin_gateway_title),
+                                            subtitle = gatewaySubtitle,
+                                            onClick = { onOpenFeature(GerinFeature.NOTIFICATION_GATEWAY) },
+                                        )
                                     }
                                 }
                             }
