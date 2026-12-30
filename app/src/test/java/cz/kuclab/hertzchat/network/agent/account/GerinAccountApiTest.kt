@@ -147,6 +147,36 @@ class GerinAccountApiTest {
     }
 
     @Test
+    fun `email cz connect, rename PATCH, disconnect DELETE and gmail rename PATCH use documented paths`() = runBlocking {
+        val captured = mutableListOf<Captured>()
+        val client = api { captured += it }
+
+        client.connectEmail("access-token", "vault-token", "info@firma.cz", "my-secret", "Firemní")
+        client.patchEmailLabel("access-token", "vault-token", "info@firma.cz", "Nový popis")
+        client.disconnectEmail("access-token", "vault-token", "info@firma.cz")
+        client.patchGmailLabel("access-token", "vault-token", "user@gmail.com", "Práce")
+
+        assertEquals("POST", captured[0].method)
+        assertEquals("/app/api/agent/channel/v1/account/connections/email", captured[0].path)
+        assertEquals("vault-token", captured[0].vaultToken)
+        assertTrue(captured[0].body.contains("\"address\":\"info@firma.cz\""))
+        assertTrue(captured[0].body.contains("\"password\":\"my-secret\""))
+        assertTrue(captured[0].body.contains("\"label\":\"Firemní\""))
+
+        assertEquals("PATCH", captured[1].method)
+        assertEquals("/app/api/agent/channel/v1/account/connections/email", captured[1].path)
+        assertEquals("""{"address":"info@firma.cz","label":"Nový popis"}""", captured[1].body)
+
+        assertEquals("DELETE", captured[2].method)
+        assertEquals("/app/api/agent/channel/v1/account/connections/email", captured[2].path)
+        assertEquals("address=info%40firma.cz", captured[2].query)
+
+        assertEquals("PATCH", captured[3].method)
+        assertEquals("/app/api/agent/channel/v1/account/connections/gmail", captured[3].path)
+        assertEquals("""{"address":"user@gmail.com","label":"Práce"}""", captured[3].body)
+    }
+
+    @Test
     fun `schedule action and watch mutations use write endpoints without vault header`() = runBlocking {
         val captured = mutableListOf<Captured>()
         val client = api { captured += it }

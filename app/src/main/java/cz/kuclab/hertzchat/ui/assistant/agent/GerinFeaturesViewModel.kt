@@ -622,6 +622,46 @@ class GerinFeaturesViewModel @Inject constructor(
         }
     }
 
+    fun renameGmailAccount(address: String, label: String?, onResult: (Boolean) -> Unit) {
+        publishNotice(null)
+        viewModelScope.launch {
+            val renamed = accountRepository.renameGmailAccount(address.trim(), label?.trim().orEmpty())
+            if (renamed) publishNotice("SAVED")
+            onResult(renamed)
+        }
+    }
+
+    fun connectEmail(address: String, password: String, label: String?, onResult: (Boolean) -> Unit) {
+        publishNotice(null)
+        viewModelScope.launch {
+            val connected = accountRepository.connectEmail(
+                address.trim(),
+                password,
+                label?.trim()?.ifBlank { null },
+            )
+            if (connected) publishNotice("ACCOUNT_CONNECTED")
+            onResult(connected)
+        }
+    }
+
+    fun renameEmailAccount(address: String, label: String?, onResult: (Boolean) -> Unit) {
+        publishNotice(null)
+        viewModelScope.launch {
+            val renamed = accountRepository.renameEmailAccount(address.trim(), label?.trim().orEmpty())
+            if (renamed) publishNotice("SAVED")
+            onResult(renamed)
+        }
+    }
+
+    fun disconnectEmail(address: String, onResult: (Boolean) -> Unit) {
+        publishNotice(null)
+        viewModelScope.launch {
+            val disconnected = accountRepository.disconnectEmail(address.trim())
+            if (disconnected) publishNotice("ACCOUNT_DISCONNECTED")
+            onResult(disconnected)
+        }
+    }
+
     fun scheduleAction(action: String, id: String, onResult: (Boolean) -> Unit) {
         publishNotice(null)
         viewModelScope.launch {

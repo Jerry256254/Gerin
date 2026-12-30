@@ -76,4 +76,15 @@
     <string name="gerin_account_mcp_builtin_title">Вбудовані MCP-конектори</string>
     <string name="gerin_account_mcp_builtin_body">Усі 8 безкоштовних MCP-конекторів без входу завжди активні на сервері. Інші налаштування доступні у вебверсії.</string>
     <string name="gerin_account_open_web_settings">Відкрити вебаналаштування</string>
+    <string name="gerin_account_other_connectors_title">Інші конектори</string>
+    <string name="gerin_account_connector_open_api_page">Відкрити сторінку API-ключа</string>
+    <string name="gerin_account_mail_title">Пошта</string>
+    <string name="gerin_account_mail_rename">Перейменувати</string>
+    <string name="gerin_account_mail_rename_title">Змінити назву</string>
+    <string name="gerin_account_mail_disconnect_title">Від’єднати скриньку</string>
+    <string name="gerin_account_email_cz_title">Email.cz</string>
+    <string name="gerin_account_email_cz_subtitle">Особисті @email.cz, @seznam.cz та Email Profi на власному домені</string>
+    <string name="gerin_account_email_cz_connect">Підключити Email.cz</string>
+    <string name="gerin_account_email_cz_password_label">Пароль</string>
+    <string name="gerin_account_email_cz_limit">Досягнуто ліміт скриньок Email.cz.</string>
 </resources>

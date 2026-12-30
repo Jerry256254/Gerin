@@ -356,16 +356,9 @@ fun SettingsScreen(
                                 SettingsListCard {
                                     SettingsTapRow(
                                         icon = HertzIcons.Mail,
-                                        title = stringResource(R.string.gerin_account_gmail_title),
+                                        title = stringResource(R.string.gerin_account_mail_title),
                                         subtitle = null,
                                         onClick = { onOpenFeature(GerinFeature.GMAIL) },
-                                    )
-                                    GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.Grid))
-                                    SettingsTapRow(
-                                        icon = HertzIcons.Connectors,
-                                        title = stringResource(R.string.gerin_profile_apps),
-                                        subtitle = null,
-                                        onClick = { onOpenFeature(GerinFeature.CONNECTORS) },
                                     )
                                     GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.Grid))
                                     SettingsTapRow(
@@ -373,6 +366,13 @@ fun SettingsScreen(
                                         title = stringResource(R.string.gerin_account_calendar_title),
                                         subtitle = null,
                                         onClick = { onOpenFeature(GerinFeature.CALENDAR) },
+                                    )
+                                    GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.Grid))
+                                    SettingsTapRow(
+                                        icon = HertzIcons.Connectors,
+                                        title = stringResource(R.string.gerin_account_other_connectors_title),
+                                        subtitle = null,
+                                        onClick = { onOpenFeature(GerinFeature.CONNECTORS) },
                                     )
                                     GlassDivider(modifier = Modifier.padding(horizontal = HertzDimensions.Grid))
                                     SettingsTapRow(

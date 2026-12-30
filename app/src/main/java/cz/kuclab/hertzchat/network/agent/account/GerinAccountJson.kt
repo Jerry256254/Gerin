@@ -973,6 +973,23 @@ object GerinAccountJson {
         return JsonObject(fields).toString()
     }
 
+    fun emailConnectBody(address: String, password: String, label: String?): String {
+        val fields = mutableMapOf<String, JsonElement>(
+            "address" to JsonPrimitive(address),
+            "password" to JsonPrimitive(password),
+        )
+        if (!label.isNullOrBlank()) fields["label"] = JsonPrimitive(label.trim())
+        return JsonObject(fields).toString()
+    }
+
+    fun mailLabelPatchBody(address: String, label: String?): String =
+        JsonObject(
+            mapOf(
+                "address" to JsonPrimitive(address),
+                "label" to JsonPrimitive(label?.trim().orEmpty()),
+            ),
+        ).toString()
+
     fun scheduleActionBody(action: String, id: String): String =
         JsonObject(
             mapOf(

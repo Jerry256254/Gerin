@@ -76,4 +76,15 @@
     <string name="gerin_account_mcp_builtin_title">Vestavěné MCP konektory</string>
     <string name="gerin_account_mcp_builtin_body">Všech 8 bezplatných MCP konektorů bez přihlášení je na serveru automaticky zapnutých. Další konektory můžeš spravovat také na webu.</string>
     <string name="gerin_account_open_web_settings">Otevřít webové nastavení</string>
+    <string name="gerin_account_other_connectors_title">Další konektory</string>
+    <string name="gerin_account_connector_open_api_page">Otevřít stránku pro API klíč</string>
+    <string name="gerin_account_mail_title">E-mail</string>
+    <string name="gerin_account_mail_rename">Přejmenovat</string>
+    <string name="gerin_account_mail_rename_title">Přejmenovat popis</string>
+    <string name="gerin_account_mail_disconnect_title">Odpojit schránku</string>
+    <string name="gerin_account_email_cz_title">Email.cz</string>
+    <string name="gerin_account_email_cz_subtitle">Osobní @email.cz, @seznam.cz i Email Profi na vlastní doméně</string>
+    <string name="gerin_account_email_cz_connect">Připojit Email.cz</string>
+    <string name="gerin_account_email_cz_password_label">Heslo</string>
+    <string name="gerin_account_email_cz_limit">Dosažen maximální počet schránek Email.cz.</string>
 </resources>

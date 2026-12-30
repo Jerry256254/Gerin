@@ -76,4 +76,15 @@
     <string name="gerin_account_mcp_builtin_title">Connecteurs MCP intégrés</string>
     <string name="gerin_account_mcp_builtin_body">Les 8 connecteurs MCP gratuits sans connexion sont toujours actifs sur le serveur. Tu peux gérer d’autres réglages sur le web.</string>
     <string name="gerin_account_open_web_settings">Ouvrir les paramètres web</string>
+    <string name="gerin_account_other_connectors_title">Autres connecteurs</string>
+    <string name="gerin_account_connector_open_api_page">Ouvrir la page de clé API</string>
+    <string name="gerin_account_mail_title">E-mail</string>
+    <string name="gerin_account_mail_rename">Renommer</string>
+    <string name="gerin_account_mail_rename_title">Modifier le libellé</string>
+    <string name="gerin_account_mail_disconnect_title">Déconnecter la boîte</string>
+    <string name="gerin_account_email_cz_title">Email.cz</string>
+    <string name="gerin_account_email_cz_subtitle">Adresses @email.cz, @seznam.cz et Email Profi sur domaine personnalisé</string>
+    <string name="gerin_account_email_cz_connect">Connecter Email.cz</string>
+    <string name="gerin_account_email_cz_password_label">Mot de passe</string>
+    <string name="gerin_account_email_cz_limit">Nombre maximal de boîtes Email.cz atteint.</string>
 </resources>

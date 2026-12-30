@@ -16,6 +16,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
@@ -76,15 +77,20 @@ import cz.kuclab.hertzchat.network.agent.account.AccountBrainList
 import cz.kuclab.hertzchat.network.agent.account.AccountBrainNode
 import cz.kuclab.hertzchat.network.agent.account.AccountConnectorProvider
 import cz.kuclab.hertzchat.network.agent.account.AccountDreamFile
+import cz.kuclab.hertzchat.network.agent.account.AccountMailAccount
 import cz.kuclab.hertzchat.network.agent.account.AccountSchedule
 import cz.kuclab.hertzchat.network.agent.account.AccountScheduleTask
 import cz.kuclab.hertzchat.network.agent.account.AccountSkill
 import cz.kuclab.hertzchat.network.agent.account.GerinAccountContract
 import cz.kuclab.hertzchat.network.agent.account.isValidCalendarIcsUrl
+import cz.kuclab.hertzchat.network.agent.account.isValidEmailAddress
+import cz.kuclab.hertzchat.network.agent.account.isValidEmailPassword
 import cz.kuclab.hertzchat.network.agent.account.isValidGmailAddress
 import cz.kuclab.hertzchat.network.agent.account.isValidGmailAppPassword
 import cz.kuclab.hertzchat.network.agent.account.isValidIanaTimeZone
+import cz.kuclab.hertzchat.network.agent.account.isValidMailLabel
 import cz.kuclab.hertzchat.network.agent.account.normalizeGmailAppPassword
+import cz.kuclab.hertzchat.network.agent.account.validConnectorDocsUrl
 import cz.kuclab.hertzchat.ui.common.AppCard
 import cz.kuclab.hertzchat.ui.common.AtomSpinner
 import cz.kuclab.hertzchat.ui.common.GlassBar
@@ -332,7 +338,7 @@ internal fun AccountConnectorsFeature(
     var connectTarget by remember { mutableStateOf<AccountConnectorProvider?>(null) }
     var disconnectTarget by remember { mutableStateOf<AccountConnectorProvider?>(null) }
     FeaturePage(
-        title = stringResource(R.string.gerin_account_connectors_title),
+        title = stringResource(R.string.gerin_account_other_connectors_title),
         subtitle = "",
         onBack = onBack,
         busy = state.busy && state.data == null,
@@ -534,6 +540,8 @@ private fun ConnectorConnectDialog(
     onDismiss: () -> Unit,
     onConnect: (Map<String, String>) -> Unit,
 ) {
+    val context = LocalContext.current
+    val docsUrl = remember(provider.docs) { validConnectorDocsUrl(provider.docs) }
     var values by remember(provider.id) {
         mutableStateOf(provider.fields.associate { it.key to "" })
     }
@@ -544,13 +552,22 @@ private fun ConnectorConnectDialog(
     }
     HertzAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.gerin_account_connector_connect)) },
+        title = { Text(provider.name) },
         text = {
             Column(
                 modifier = Modifier
                     .heightIn(max = HertzDimensions.DialogContentMaxHeight)
                     .verticalScroll(rememberScrollState()),
             ) {
+                val hint = provider.hint?.trim()?.takeIf { it.isNotEmpty() }
+                if (hint != null) {
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = HertzDimensions.GridMedium),
+                    )
+                }
                 provider.fields.forEachIndexed { index, field ->
                     HertzTextField(
                         value = values[field.key].orEmpty(),
@@ -568,6 +585,21 @@ private fun ConnectorConnectDialog(
                         modifier = if (index == 0) Modifier else {
                             Modifier.padding(top = HertzDimensions.GridMedium)
                         },
+                    )
+                }
+                if (docsUrl != null) {
+                    GlassPillButton(
+                        text = stringResource(R.string.gerin_account_connector_open_api_page),
+                        icon = HertzIcons.ExternalLink,
+                        filled = false,
+                        onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(docsUrl)))
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = HertzDimensions.GridLarge),
                     )
                 }
             }
@@ -760,7 +792,15 @@ internal fun AccountCalendarFeature(
     }
 }
 
-// ---------- gmail ----------
+// ---------- mail (unified Gmail + Email.cz / Email Profi) ----------
+
+private enum class MailProviderKind { GMAIL, EMAIL }
+
+private data class MailAccountTarget(
+    val kind: MailProviderKind,
+    val address: String,
+    val currentLabel: String?,
+)
 
 @Composable
 internal fun AccountGmailFeature(
@@ -772,8 +812,11 @@ internal fun AccountGmailFeature(
     val state by viewModel.accountConnections.collectAsState()
     val connections = state.data
     val gmail = connections?.gmail
-    var connectOpen by remember { mutableStateOf(false) }
-    var disconnectAddress by remember { mutableStateOf<String?>(null) }
+    val email = connections?.email
+    var connectGmailOpen by remember { mutableStateOf(false) }
+    var connectEmailOpen by remember { mutableStateOf(false) }
+    var renameTarget by remember { mutableStateOf<MailAccountTarget?>(null) }
+    var disconnectTarget by remember { mutableStateOf<MailAccountTarget?>(null) }
     val openAppPasswords = {
         runCatching {
             context.startActivity(
@@ -783,7 +826,7 @@ internal fun AccountGmailFeature(
         Unit
     }
     FeaturePage(
-        title = stringResource(R.string.gerin_account_gmail_title),
+        title = stringResource(R.string.gerin_account_mail_title),
         subtitle = "",
         onBack = onBack,
         busy = state.busy && connections == null,
@@ -795,191 +838,71 @@ internal fun AccountGmailFeature(
             item(key = "empty") { FeatureEmpty(stringResource(R.string.gerin_feature_empty)) }
         }
         if (gmail != null) {
-            item(key = "status") {
-                AppCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(HertzDimensions.CardPadding),
-                        verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-                                ) {
-                                    Text(
-                                        text = stringResource(
-                                            if (gmail.connected) R.string.gerin_account_status_connected
-                                            else R.string.gerin_account_status_not_connected,
-                                        ),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (gmail.connected) {
-                                            HertzGlass.accentText()
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(HertzShapes.Pill)
-                                            .background(HertzGlass.fillRaised())
-                                            .padding(horizontal = HertzDimensions.GridMedium, vertical = 2.dp),
-                                    ) {
-                                        Text(
-                                            text = "${gmail.accounts.size}/${GerinAccountContract.MAX_GMAIL_ACCOUNTS}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                                gmail.lastCheckAtEpochMs?.let {
-                                    Text(
-                                        text = "${stringResource(R.string.gerin_account_gmail_last_check_label)}: ${formatTimestamp(it)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(top = HertzDimensions.Grid),
-                                    )
-                                }
-                            }
+            item(key = "gmail-section") {
+                MailProviderCard(
+                    title = stringResource(R.string.gerin_account_gmail_title),
+                    subtitle = gmail.lastCheckAtEpochMs?.let {
+                        "${stringResource(R.string.gerin_account_gmail_last_check_label)}: ${formatTimestamp(it)}"
+                    },
+                    connected = gmail.connected,
+                    accounts = gmail.accounts,
+                    maxAccounts = GerinAccountContract.MAX_GMAIL_ACCOUNTS,
+                    lastError = gmail.lastError,
+                    connectLabel = stringResource(R.string.gerin_account_gmail_connect),
+                    limitText = stringResource(R.string.gerin_account_gmail_limit),
+                    busy = state.busy,
+                    onConnect = { connectGmailOpen = true },
+                    onRename = { account ->
+                        account.address?.let { addr ->
+                            renameTarget = MailAccountTarget(MailProviderKind.GMAIL, addr, account.label)
                         }
-                        AccountErrorLine(gmail.lastError)
-                        GlassPillButton(
-                            text = stringResource(R.string.gerin_account_gmail_connect),
-                            icon = HertzIcons.Plus,
-                            onClick = { connectOpen = true },
-                            enabled = !state.busy &&
-                                gmail.accounts.size < GerinAccountContract.MAX_GMAIL_ACCOUNTS,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        GlassPillButton(
-                            text = stringResource(R.string.gerin_account_gmail_open_app_passwords),
-                            icon = HertzIcons.ExternalLink,
-                            onClick = openAppPasswords,
-                            filled = false,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        if (gmail.accounts.size >= GerinAccountContract.MAX_GMAIL_ACCOUNTS) {
-                            Text(
-                                text = stringResource(R.string.gerin_account_gmail_limit),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                    },
+                    onDisconnect = { account ->
+                        account.address?.let { addr ->
+                            disconnectTarget = MailAccountTarget(MailProviderKind.GMAIL, addr, account.label)
                         }
-                    }
-                }
+                    },
+                )
             }
-            if (gmail.accounts.isNotEmpty()) {
-                item(key = "gmail-accounts-card") {
-                    AppCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = HertzDimensions.CardPadding, vertical = HertzDimensions.GridMedium),
-                        ) {
-                            gmail.accounts.forEachIndexed { index, account ->
-                                if (index > 0) GlassDivider()
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = HertzDimensions.GridLarge),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = account.label?.takeIf { it.isNotBlank() }
-                                                ?: account.address
-                                                ?: stringResource(R.string.gerin_account_gmail_unknown_account),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Medium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        if (!account.label.isNullOrBlank() && !account.address.isNullOrBlank()) {
-                                            Text(
-                                                text = account.address,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.padding(top = 2.dp),
-                                            )
-                                        }
-                                    }
-                                    if (account.address != null) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(HertzShapes.Pill)
-                                                .background(HertzGlass.fillRaised())
-                                                .clickable(enabled = !state.busy) {
-                                                    disconnectAddress = account.address
-                                                }
-                                                .padding(horizontal = HertzDimensions.GridLarge, vertical = HertzDimensions.GridMedium),
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.gerin_account_gmail_disconnect),
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.error,
-                                                maxLines = 1,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+        }
+        if (email != null) {
+            item(key = "email-section") {
+                MailProviderCard(
+                    title = stringResource(R.string.gerin_account_email_cz_title),
+                    subtitle = stringResource(R.string.gerin_account_email_cz_subtitle),
+                    connected = email.connected,
+                    accounts = email.accounts,
+                    maxAccounts = GerinAccountContract.MAX_EMAIL_ACCOUNTS,
+                    lastError = email.lastError,
+                    connectLabel = stringResource(R.string.gerin_account_email_cz_connect),
+                    limitText = stringResource(R.string.gerin_account_email_cz_limit),
+                    busy = state.busy,
+                    onConnect = { connectEmailOpen = true },
+                    onRename = { account ->
+                        account.address?.let { addr ->
+                            renameTarget = MailAccountTarget(MailProviderKind.EMAIL, addr, account.label)
                         }
-                    }
-                }
-            }
-            val email = connections.email
-            if (email != null && (email.accounts.isNotEmpty() || !email.lastError.isNullOrBlank())) {
-                item(key = "email-status") {
-                    AppCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(HertzDimensions.CardPadding),
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.gerin_account_email_title),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Text(
-                                    text = email.accounts.size.toString(),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            AccountErrorLine(email.lastError)
+                    },
+                    onDisconnect = { account ->
+                        account.address?.let { addr ->
+                            disconnectTarget = MailAccountTarget(MailProviderKind.EMAIL, addr, account.label)
                         }
-                    }
-                }
+                    },
+                )
             }
         }
     }
-    if (connectOpen) {
+
+    if (connectGmailOpen) {
         var address by remember { mutableStateOf("") }
         var appPassword by remember { mutableStateOf("") }
         var label by remember { mutableStateOf("") }
         val normalizedPassword = normalizeGmailAppPassword(appPassword)
         val addressValid = isValidGmailAddress(address.trim())
         val passwordValid = isValidGmailAppPassword(normalizedPassword)
+        val labelValid = isValidMailLabel(label.trim().ifBlank { null })
         HertzAlertDialog(
-            onDismissRequest = { connectOpen = false },
+            onDismissRequest = { connectGmailOpen = false },
             title = { Text(stringResource(R.string.gerin_account_gmail_connect)) },
             text = {
                 Column(
@@ -1015,30 +938,15 @@ internal fun AccountGmailFeature(
                         },
                         modifier = Modifier.padding(top = HertzDimensions.GridMedium),
                     )
-                    Row(
+                    GlassPillButton(
+                        text = stringResource(R.string.gerin_account_gmail_open_app_passwords),
+                        icon = HertzIcons.ExternalLink,
+                        filled = false,
+                        onClick = openAppPasswords,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = HertzDimensions.GridMedium)
-                            .clip(HertzShapes.Control)
-                            .clickable(onClick = openAppPasswords)
-                            .padding(vertical = HertzDimensions.Grid),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
-                    ) {
-                        Icon(
-                            imageVector = HertzIcons.ExternalLink,
-                            contentDescription = null,
-                            tint = HertzGlass.accentText(),
-                            modifier = Modifier.size(HertzDimensions.IconSizeSmall),
-                        )
-                        Text(
-                            text = stringResource(R.string.gerin_account_gmail_open_app_passwords),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = HertzGlass.accentText(),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                            .padding(top = HertzDimensions.GridMedium),
+                    )
                     HertzTextField(
                         value = label,
                         onValueChange = { label = it },
@@ -1050,7 +958,7 @@ internal fun AccountGmailFeature(
                 }
             },
             dismissButton = {
-                GlassTextButton(stringResource(R.string.common_cancel), onClick = { connectOpen = false })
+                GlassTextButton(stringResource(R.string.common_cancel), onClick = { connectGmailOpen = false })
             },
             confirmButton = {
                 GlassPillButton(
@@ -1058,36 +966,342 @@ internal fun AccountGmailFeature(
                     onClick = {
                         viewModel.connectGmail(address, normalizedPassword, label) { success ->
                             appPassword = ""
-                            if (success) connectOpen = false
+                            if (success) connectGmailOpen = false
                         }
                     },
-                    enabled = !state.busy && addressValid && passwordValid,
+                    enabled = !state.busy && addressValid && passwordValid && labelValid,
                 )
             },
         )
     }
-    val pendingDisconnect = disconnectAddress
-    if (pendingDisconnect != null) {
+
+    if (connectEmailOpen) {
+        var address by remember { mutableStateOf("") }
+        var password by remember { mutableStateOf("") }
+        var label by remember { mutableStateOf("") }
+        val addressValid = isValidEmailAddress(address.trim())
+        val passwordValid = isValidEmailPassword(password)
+        val labelValid = isValidMailLabel(label.trim().ifBlank { null })
         HertzAlertDialog(
-            onDismissRequest = { disconnectAddress = null },
-            title = { Text(stringResource(R.string.gerin_account_gmail_disconnect_title)) },
+            onDismissRequest = { connectEmailOpen = false },
+            title = { Text(stringResource(R.string.gerin_account_email_cz_connect)) },
             text = {
-                Text(stringResource(R.string.gerin_account_gmail_disconnect_body, pendingDisconnect))
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = HertzDimensions.DialogContentMaxHeight)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(
+                        text = stringResource(R.string.gerin_account_email_cz_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = HertzDimensions.GridMedium),
+                    )
+                    HertzTextField(
+                        value = address,
+                        onValueChange = { address = it },
+                        label = { Text(stringResource(R.string.gerin_account_gmail_address_input_label)) },
+                        singleLine = true,
+                        enabled = !state.busy,
+                        isError = address.isNotBlank() && !addressValid,
+                        supportingText = if (address.isNotBlank() && !addressValid) {
+                            { Text(stringResource(R.string.gerin_account_gmail_address_invalid)) }
+                        } else {
+                            null
+                        },
+                    )
+                    HertzTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text(stringResource(R.string.gerin_account_email_cz_password_label)) },
+                        singleLine = true,
+                        enabled = !state.busy,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.padding(top = HertzDimensions.GridMedium),
+                    )
+                    HertzTextField(
+                        value = label,
+                        onValueChange = { label = it },
+                        label = { Text(stringResource(R.string.gerin_account_gmail_label_input_label)) },
+                        singleLine = true,
+                        enabled = !state.busy,
+                        modifier = Modifier.padding(top = HertzDimensions.GridMedium),
+                    )
+                }
             },
             dismissButton = {
-                GlassTextButton(stringResource(R.string.common_cancel), onClick = { disconnectAddress = null })
+                GlassTextButton(stringResource(R.string.common_cancel), onClick = { connectEmailOpen = false })
+            },
+            confirmButton = {
+                GlassPillButton(
+                    text = stringResource(R.string.gerin_account_email_cz_connect),
+                    onClick = {
+                        viewModel.connectEmail(address, password, label) { success ->
+                            password = ""
+                            if (success) connectEmailOpen = false
+                        }
+                    },
+                    enabled = !state.busy && addressValid && passwordValid && labelValid,
+                )
+            },
+        )
+    }
+
+    val pendingRename = renameTarget
+    if (pendingRename != null) {
+        var newLabel by remember(pendingRename.address, pendingRename.kind) {
+            mutableStateOf(pendingRename.currentLabel.orEmpty())
+        }
+        val labelValid = isValidMailLabel(newLabel.trim())
+        HertzAlertDialog(
+            onDismissRequest = { renameTarget = null },
+            title = { Text(stringResource(R.string.gerin_account_mail_rename_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium)) {
+                    Text(
+                        text = pendingRename.address,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    HertzTextField(
+                        value = newLabel,
+                        onValueChange = { newLabel = it },
+                        label = { Text(stringResource(R.string.gerin_account_gmail_label_input_label)) },
+                        singleLine = true,
+                        enabled = !state.busy,
+                        isError = !labelValid,
+                    )
+                }
+            },
+            dismissButton = {
+                GlassTextButton(stringResource(R.string.common_cancel), onClick = { renameTarget = null })
+            },
+            confirmButton = {
+                GlassPillButton(
+                    text = stringResource(R.string.common_save),
+                    onClick = {
+                        val onDone: (Boolean) -> Unit = { success ->
+                            if (success) renameTarget = null
+                        }
+                        when (pendingRename.kind) {
+                            MailProviderKind.GMAIL -> viewModel.renameGmailAccount(
+                                pendingRename.address,
+                                newLabel,
+                                onDone,
+                            )
+                            MailProviderKind.EMAIL -> viewModel.renameEmailAccount(
+                                pendingRename.address,
+                                newLabel,
+                                onDone,
+                            )
+                        }
+                    },
+                    enabled = !state.busy && labelValid,
+                )
+            },
+        )
+    }
+
+    val pendingDisconnect = disconnectTarget
+    if (pendingDisconnect != null) {
+        HertzAlertDialog(
+            onDismissRequest = { disconnectTarget = null },
+            title = { Text(stringResource(R.string.gerin_account_mail_disconnect_title)) },
+            text = {
+                Text(stringResource(R.string.gerin_account_gmail_disconnect_body, pendingDisconnect.address))
+            },
+            dismissButton = {
+                GlassTextButton(stringResource(R.string.common_cancel), onClick = { disconnectTarget = null })
             },
             confirmButton = {
                 GlassPillButton(
                     text = stringResource(R.string.gerin_account_gmail_disconnect),
                     onClick = {
-                        viewModel.disconnectGmail(pendingDisconnect) { disconnectAddress = null }
+                        val onDone: (Boolean) -> Unit = { disconnectTarget = null }
+                        when (pendingDisconnect.kind) {
+                            MailProviderKind.GMAIL -> viewModel.disconnectGmail(pendingDisconnect.address, onDone)
+                            MailProviderKind.EMAIL -> viewModel.disconnectEmail(pendingDisconnect.address, onDone)
+                        }
                     },
                     enabled = !state.busy,
                     destructive = true,
                 )
             },
         )
+    }
+}
+
+@Composable
+private fun MailProviderCard(
+    title: String,
+    subtitle: String?,
+    connected: Boolean,
+    accounts: List<AccountMailAccount>,
+    maxAccounts: Int,
+    lastError: String?,
+    connectLabel: String,
+    limitText: String,
+    busy: Boolean,
+    onConnect: () -> Unit,
+    onRename: (AccountMailAccount) -> Unit,
+    onDisconnect: (AccountMailAccount) -> Unit,
+) {
+    AppCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(HertzDimensions.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = HertzGlass.contentOnGlass(),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(HertzShapes.Pill)
+                                .background(
+                                    if (connected || accounts.isNotEmpty()) HertzGlass.fillAccentTint()
+                                    else HertzGlass.fillRaised(),
+                                )
+                                .padding(horizontal = HertzDimensions.GridMedium, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = "${accounts.size}/$maxAccounts",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (connected || accounts.isNotEmpty()) {
+                                    HertzGlass.accentText()
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                    }
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = HertzDimensions.Grid),
+                        )
+                    }
+                }
+            }
+            AccountErrorLine(lastError)
+            GlassPillButton(
+                text = connectLabel,
+                icon = HertzIcons.Plus,
+                onClick = onConnect,
+                enabled = !busy && accounts.size < maxAccounts,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (accounts.size >= maxAccounts) {
+                Text(
+                    text = limitText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (accounts.isNotEmpty()) {
+                GlassDivider()
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    accounts.forEachIndexed { index, account ->
+                        if (index > 0) GlassDivider()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = HertzDimensions.GridMedium),
+                            verticalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = account.label?.takeIf { it.isNotBlank() }
+                                        ?: account.address
+                                        ?: stringResource(R.string.gerin_account_gmail_unknown_account),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (!account.label.isNullOrBlank() && !account.address.isNullOrBlank()) {
+                                    Text(
+                                        text = account.address,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 2.dp),
+                                    )
+                                }
+                            }
+                            if (account.address != null) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(HertzDimensions.GridMedium),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(HertzShapes.Pill)
+                                            .background(HertzGlass.fillRaised())
+                                            .clickable(
+                                                enabled = !busy,
+                                                interactionSource = remember { MutableInteractionSource() },
+                                                indication = null,
+                                            ) { onRename(account) }
+                                            .padding(
+                                                horizontal = HertzDimensions.GridLarge,
+                                                vertical = HertzDimensions.GridMedium,
+                                            ),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.gerin_account_mail_rename),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = HertzGlass.contentOnGlass(),
+                                            maxLines = 1,
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(HertzShapes.Pill)
+                                            .background(HertzGlass.fillRaised())
+                                            .clickable(
+                                                enabled = !busy,
+                                                interactionSource = remember { MutableInteractionSource() },
+                                                indication = null,
+                                            ) { onDisconnect(account) }
+                                            .padding(
+                                                horizontal = HertzDimensions.GridLarge,
+                                                vertical = HertzDimensions.GridMedium,
+                                            ),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.gerin_account_gmail_disconnect),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.error,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

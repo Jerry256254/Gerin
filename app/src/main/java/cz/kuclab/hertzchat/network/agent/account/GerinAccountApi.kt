@@ -383,6 +383,69 @@ class GerinAccountApi internal constructor(
         if (response.body.isNotBlank()) GerinAccountJson.parseMutationAck(response.body)
     }
 
+    /** PATCH /account/connections/gmail {address,label}. Requires write+vault scope. */
+    suspend fun patchGmailLabel(
+        accessToken: String,
+        vaultToken: String? = null,
+        address: String,
+        label: String?,
+    ) {
+        require(isValidGmailAddress(address)) { "Invalid gmail address" }
+        require(isValidMailLabel(label)) { "Invalid gmail label" }
+        val request = authorized(GerinAccountContract.GMAIL_PATH, accessToken, vaultToken)
+            .patch(GerinAccountJson.mailLabelPatchBody(address, label).jsonRequestBody())
+            .build()
+        val response = executeFeatureJson(client, request, allowEmpty = true)
+        if (response.body.isNotBlank()) GerinAccountJson.parseMutationAck(response.body)
+    }
+
+    /** POST /account/connections/email {address,password,label?}. Requires write+vault scope. */
+    suspend fun connectEmail(
+        accessToken: String,
+        vaultToken: String? = null,
+        address: String,
+        password: String,
+        label: String?,
+    ) {
+        require(isValidEmailAddress(address)) { "Invalid email address" }
+        require(isValidEmailPassword(password)) { "Invalid email password" }
+        require(isValidMailLabel(label)) { "Invalid email label" }
+        val request = authorized(GerinAccountContract.EMAIL_PATH, accessToken, vaultToken)
+            .post(GerinAccountJson.emailConnectBody(address, password, label).jsonRequestBody())
+            .build()
+        val response = executeFeatureJson(client, request, allowEmpty = true)
+        if (response.body.isNotBlank()) GerinAccountJson.parseMutationAck(response.body)
+    }
+
+    /** PATCH /account/connections/email {address,label}. Requires write+vault scope. */
+    suspend fun patchEmailLabel(
+        accessToken: String,
+        vaultToken: String? = null,
+        address: String,
+        label: String?,
+    ) {
+        require(isValidEmailAddress(address)) { "Invalid email address" }
+        require(isValidMailLabel(label)) { "Invalid email label" }
+        val request = authorized(GerinAccountContract.EMAIL_PATH, accessToken, vaultToken)
+            .patch(GerinAccountJson.mailLabelPatchBody(address, label).jsonRequestBody())
+            .build()
+        val response = executeFeatureJson(client, request, allowEmpty = true)
+        if (response.body.isNotBlank()) GerinAccountJson.parseMutationAck(response.body)
+    }
+
+    /** DELETE /account/connections/email?address=<address>. Requires write+vault scope. */
+    suspend fun disconnectEmail(accessToken: String, vaultToken: String? = null, address: String) {
+        require(isValidEmailAddress(address)) { "Invalid email address" }
+        val request = authorized(
+            GerinAccountContract.EMAIL_PATH,
+            accessToken,
+            vaultToken,
+            mapOf("address" to address),
+        ).delete().build()
+        val response = executeFeatureJson(client, request, allowEmpty = true)
+        if (response.body.isNotBlank()) GerinAccountJson.parseMutationAck(response.body)
+    }
+
     // ---------- write mutations (gerin.agent.write) ----------
 
     /** POST /account/connections/calendar/sync with write+vault scope. */

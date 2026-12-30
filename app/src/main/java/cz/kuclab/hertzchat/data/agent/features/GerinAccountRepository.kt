@@ -38,7 +38,10 @@ import cz.kuclab.hertzchat.network.agent.account.isValidCalendarEventInput
 import cz.kuclab.hertzchat.network.agent.account.isValidCalendarIcsUrl
 import cz.kuclab.hertzchat.network.agent.account.isValidConnectorProviderId
 import cz.kuclab.hertzchat.network.agent.account.isValidDreamFileName
+import cz.kuclab.hertzchat.network.agent.account.isValidEmailAddress
+import cz.kuclab.hertzchat.network.agent.account.isValidEmailPassword
 import cz.kuclab.hertzchat.network.agent.account.isValidGmailAddress
+import cz.kuclab.hertzchat.network.agent.account.isValidMailLabel
 import cz.kuclab.hertzchat.network.agent.account.isValidGmailAppPassword
 import cz.kuclab.hertzchat.network.agent.account.normalizeGmailAppPassword
 import cz.kuclab.hertzchat.network.agent.account.isValidIanaTimeZone
@@ -440,6 +443,82 @@ class GerinAccountRepository internal constructor(
         }
         val outcome = runScopedMutation(_connections) { session ->
             api.disconnectGmail(session.accessToken, address = address)
+        }
+        refreshAfterMutation(outcome) { loadConnections(outcome.resetGeneration) }
+        return outcome.success
+    }
+
+    /** PATCH /account/connections/gmail {address,label}. Refreshes connections on success. */
+    suspend fun renameGmailAccount(address: String, label: String?): Boolean {
+        val normalizedAddress = address.trim()
+        val normalizedLabel = label?.trim().orEmpty()
+        if (!isValidGmailAddress(normalizedAddress) || !isValidMailLabel(normalizedLabel)) {
+            publishLocalError(_connections, GerinAccountContract.E_INVALID_REQUEST)
+            return false
+        }
+        val outcome = runScopedMutation(_connections) { session ->
+            api.patchGmailLabel(
+                session.accessToken,
+                address = normalizedAddress,
+                label = normalizedLabel,
+            )
+        }
+        refreshAfterMutation(outcome) { loadConnections(outcome.resetGeneration) }
+        return outcome.success
+    }
+
+    /** POST /account/connections/email {address,password,label?}. Refreshes connections on success. */
+    suspend fun connectEmail(address: String, password: String, label: String?): Boolean {
+        val normalizedAddress = address.trim()
+        val normalizedLabel = label?.trim()?.ifBlank { null }
+        val accounts = _connections.value.data?.email?.accounts?.size ?: 0
+        if (!isValidEmailAddress(normalizedAddress) || !isValidEmailPassword(password) ||
+            !isValidMailLabel(normalizedLabel) ||
+            accounts >= GerinAccountContract.MAX_EMAIL_ACCOUNTS
+        ) {
+            publishLocalError(_connections, GerinAccountContract.E_INVALID_REQUEST)
+            return false
+        }
+        val outcome = runScopedMutation(_connections) { session ->
+            api.connectEmail(
+                session.accessToken,
+                address = normalizedAddress,
+                password = password,
+                label = normalizedLabel,
+            )
+        }
+        refreshAfterMutation(outcome) { loadConnections(outcome.resetGeneration) }
+        return outcome.success
+    }
+
+    /** PATCH /account/connections/email {address,label}. Refreshes connections on success. */
+    suspend fun renameEmailAccount(address: String, label: String?): Boolean {
+        val normalizedAddress = address.trim()
+        val normalizedLabel = label?.trim().orEmpty()
+        if (!isValidEmailAddress(normalizedAddress) || !isValidMailLabel(normalizedLabel)) {
+            publishLocalError(_connections, GerinAccountContract.E_INVALID_REQUEST)
+            return false
+        }
+        val outcome = runScopedMutation(_connections) { session ->
+            api.patchEmailLabel(
+                session.accessToken,
+                address = normalizedAddress,
+                label = normalizedLabel,
+            )
+        }
+        refreshAfterMutation(outcome) { loadConnections(outcome.resetGeneration) }
+        return outcome.success
+    }
+
+    /** DELETE /account/connections/email?address=<address>. Refreshes on success. */
+    suspend fun disconnectEmail(address: String): Boolean {
+        val normalizedAddress = address.trim()
+        if (!isValidEmailAddress(normalizedAddress)) {
+            publishLocalError(_connections, GerinAccountContract.E_INVALID_REQUEST)
+            return false
+        }
+        val outcome = runScopedMutation(_connections) { session ->
+            api.disconnectEmail(session.accessToken, address = normalizedAddress)
         }
         refreshAfterMutation(outcome) { loadConnections(outcome.resetGeneration) }
         return outcome.success

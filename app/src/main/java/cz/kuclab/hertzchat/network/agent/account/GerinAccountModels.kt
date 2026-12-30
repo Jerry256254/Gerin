@@ -28,6 +28,7 @@ object GerinAccountContract {
     const val CALENDAR_PATH = "$CONNECTIONS_PATH/calendar"
     const val CALENDAR_SYNC_PATH = "$CALENDAR_PATH/sync"
     const val GMAIL_PATH = "$CONNECTIONS_PATH/gmail"
+    const val EMAIL_PATH = "$CONNECTIONS_PATH/email"
     const val SCHEDULES_PATH = "$ACCOUNT_PATH/schedules"
     const val WATCHES_PATH = "$ACCOUNT_PATH/watches"
     const val BRAIN_PATH = "$ACCOUNT_PATH/brain"
@@ -89,9 +90,11 @@ object GerinAccountContract {
     const val MAX_WATCH_EXPRESSION_CHARS = 200
     const val MAX_WATCH_URL_CHARS = 2048
     const val MAX_GMAIL_ACCOUNTS = 10
+    const val MAX_EMAIL_ACCOUNTS = 10
     const val GMAIL_APP_PASSWORDS_URL = "https://myaccount.google.com/apppasswords"
     const val GMAIL_APP_PASSWORD_MIN_CHARS = 16
     const val GMAIL_APP_PASSWORD_MAX_CHARS = 64
+    const val EMAIL_PASSWORD_MAX_CHARS = 256
     const val MAX_GMAIL_ADDRESS_CHARS = 254
     const val MAX_GMAIL_LABEL_CHARS = 120
     const val MAX_SKILL_PATH_CHARS = 512
@@ -676,6 +679,34 @@ fun isValidGmailAppPassword(value: String): Boolean =
 
 fun isValidGmailAddress(value: String): Boolean =
     value.length <= GerinAccountContract.MAX_GMAIL_ADDRESS_CHARS && GMAIL_ADDRESS_REGEX.matches(value)
+
+fun isValidEmailAddress(value: String): Boolean = isValidGmailAddress(value)
+
+/** Email.cz / Email Profi IMAP password: any non-empty bounded control-free string. */
+fun isValidEmailPassword(value: String): Boolean =
+    value.isNotEmpty() &&
+        value.length <= GerinAccountContract.EMAIL_PASSWORD_MAX_CHARS &&
+        value.none { it.isISOControl() }
+
+fun isValidMailLabel(value: String?): Boolean =
+    value == null ||
+        (value.length <= GerinAccountContract.MAX_GMAIL_LABEL_CHARS && value.none { it.isISOControl() })
+
+/** Validates a connector docs / API key page URL before launching an external browser. */
+fun validConnectorDocsUrl(docs: String?): String? {
+    val trimmed = docs?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val resolved = if (trimmed.startsWith("/")) {
+        GerinAgentContract.BASE_URL + trimmed
+    } else {
+        trimmed
+    }
+    if (resolved.length > 2048 || resolved.any { it.isISOControl() || it.isWhitespace() }) return null
+    val uri = runCatching { URI(resolved) }.getOrNull() ?: return null
+    val scheme = uri.scheme?.lowercase() ?: return null
+    if (scheme != "https" && scheme != "http") return null
+    if (uri.host.isNullOrBlank() || uri.rawUserInfo != null) return null
+    return resolved
+}
 
 fun isValidWatchMode(value: String): Boolean = value in GerinAccountContract.WATCH_MODES
 

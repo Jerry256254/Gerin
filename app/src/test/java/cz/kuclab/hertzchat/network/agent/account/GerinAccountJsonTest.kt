@@ -502,6 +502,20 @@ class GerinAccountJsonTest {
         val gmail = GerinAccountJson.gmailConnectBody("user@gmail.com", "abcdefghijklmnop", null)
         assertTrue(gmail.contains("\"appPassword\":\"abcdefghijklmnop\""))
         assertFalse(gmail.contains("label"))
+        val emailCz = GerinAccountJson.emailConnectBody("info@firma.cz", "tajneheslo", "Firemní")
+        assertTrue(emailCz.contains("\"address\":\"info@firma.cz\""))
+        assertTrue(emailCz.contains("\"password\":\"tajneheslo\""))
+        assertTrue(emailCz.contains("\"label\":\"Firemní\""))
+        val emailCzNoLabel = GerinAccountJson.emailConnectBody("jarda@email.cz", "heslo", "   ")
+        assertFalse(emailCzNoLabel.contains("label"))
+        assertEquals(
+            """{"address":"jarda@email.cz","label":"Osobní"}""",
+            GerinAccountJson.mailLabelPatchBody("jarda@email.cz", " Osobní "),
+        )
+        assertEquals("https://github.com/settings/tokens", validConnectorDocsUrl("https://github.com/settings/tokens"))
+        assertEquals("https://heygerin.com/docs/github", validConnectorDocsUrl("/docs/github"))
+        assertNull(validConnectorDocsUrl("javascript:alert(1)"))
+        assertNull(validConnectorDocsUrl("   "))
         val schedule = GerinAccountJson.scheduleActionBody("pause", taskId)
         assertTrue(schedule.contains("\"action\":\"pause\""))
         assertTrue(schedule.contains("\"id\":\"$taskId\""))
