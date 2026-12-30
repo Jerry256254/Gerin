@@ -85,6 +85,7 @@
     <string name="gerin_account_email_cz_title">Email.cz</string>
     <string name="gerin_account_email_cz_subtitle">Osobní @email.cz, @seznam.cz i Email Profi na vlastní doméně</string>
     <string name="gerin_account_email_cz_connect">Připojit Email.cz</string>
+    <string name="gerin_account_email_cz_address_label">Email adresa</string>
     <string name="gerin_account_email_cz_password_label">Heslo</string>
     <string name="gerin_account_email_cz_limit">Dosažen maximální počet schránek Email.cz.</string>
 </resources>

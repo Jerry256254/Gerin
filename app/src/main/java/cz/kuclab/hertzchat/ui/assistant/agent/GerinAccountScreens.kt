@@ -1000,7 +1000,7 @@ internal fun AccountGmailFeature(
                     HertzTextField(
                         value = address,
                         onValueChange = { address = it },
-                        label = { Text(stringResource(R.string.gerin_account_gmail_address_input_label)) },
+                        label = { Text(stringResource(R.string.gerin_account_email_cz_address_label)) },
                         singleLine = true,
                         enabled = !state.busy,
                         isError = address.isNotBlank() && !addressValid,

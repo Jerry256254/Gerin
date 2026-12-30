@@ -85,6 +85,7 @@
     <string name="gerin_account_email_cz_title">Email.cz</string>
     <string name="gerin_account_email_cz_subtitle">Persönliche @email.cz, @seznam.cz und Email Profi mit eigener Domain</string>
     <string name="gerin_account_email_cz_connect">Email.cz verbinden</string>
+    <string name="gerin_account_email_cz_address_label">E-Mail-Adresse</string>
     <string name="gerin_account_email_cz_password_label">Passwort</string>
     <string name="gerin_account_email_cz_limit">Maximale Anzahl an Email.cz-Postfächern erreicht.</string>
 </resources>

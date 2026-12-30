@@ -105,13 +105,7 @@ fun HertzTextField(
                     enabled = enabled,
                     readOnly = readOnly,
                     textStyle = textStyle.copy(color = contentColor.copy(alpha = disabledAlpha)),
-                    cursorBrush = SolidColor(
-                        when {
-                            value.isEmpty() -> Color.Transparent
-                            isError -> scheme.error
-                            else -> contentColor
-                        },
-                    ),
+                    cursorBrush = SolidColor(if (isError) scheme.error else contentColor),
                     visualTransformation = visualTransformation,
                     keyboardOptions = keyboardOptions,
                     keyboardActions = keyboardActions,

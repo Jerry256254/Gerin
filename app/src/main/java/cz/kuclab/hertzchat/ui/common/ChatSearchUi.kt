@@ -77,9 +77,7 @@ fun ChatSearchBar(
                     .padding(horizontal = HertzDimensions.GridMedium),
                 singleLine = true,
                 textStyle = LocalTextStyle.current.copy(color = HertzGlass.contentOnGlass()),
-                cursorBrush = SolidColor(
-                    if (query.isEmpty()) Color.Transparent else HertzGlass.contentOnGlass(),
-                ),
+                cursorBrush = SolidColor(HertzGlass.contentOnGlass()),
                 interactionSource = fieldInteractionSource,
                 decorationBox = { inner ->
                     if (query.isEmpty()) {

@@ -85,6 +85,7 @@
     <string name="gerin_account_email_cz_title">Email.cz</string>
     <string name="gerin_account_email_cz_subtitle">Особисті @email.cz, @seznam.cz та Email Profi на власному домені</string>
     <string name="gerin_account_email_cz_connect">Підключити Email.cz</string>
+    <string name="gerin_account_email_cz_address_label">Адреса ел. пошти</string>
     <string name="gerin_account_email_cz_password_label">Пароль</string>
     <string name="gerin_account_email_cz_limit">Досягнуто ліміт скриньок Email.cz.</string>
 </resources>

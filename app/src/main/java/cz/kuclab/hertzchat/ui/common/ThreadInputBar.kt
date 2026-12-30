@@ -203,11 +203,7 @@ fun ThreadInputBar(
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
                             color = HertzGlass.contentOnGlass(),
                         ),
-                        // Keep the empty focused composer identical to its resting
-                        // placeholder. A visible caret appears only after typing.
-                        cursorBrush = SolidColor(
-                            if (draft.isEmpty()) Color.Transparent else HertzGlass.contentOnGlass(),
-                        ),
+                        cursorBrush = SolidColor(HertzGlass.contentOnGlass()),
                         maxLines = 5,
                         interactionSource = fieldInteractionSource,
                         decorationBox = { innerTextField ->

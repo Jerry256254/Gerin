@@ -85,6 +85,7 @@
     <string name="gerin_account_email_cz_title">Email.cz</string>
     <string name="gerin_account_email_cz_subtitle">Cuentas @email.cz, @seznam.cz y Email Profi con dominio propio</string>
     <string name="gerin_account_email_cz_connect">Conectar Email.cz</string>
+    <string name="gerin_account_email_cz_address_label">Dirección de correo</string>
     <string name="gerin_account_email_cz_password_label">Contraseña</string>
     <string name="gerin_account_email_cz_limit">Se alcanzó el máximo de buzones Email.cz.</string>
 </resources>
